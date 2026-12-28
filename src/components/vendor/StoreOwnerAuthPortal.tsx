@@ -15,28 +15,26 @@ import {
 } from 'firebase/auth';
 import {
   AlertTriangle,
-  ArrowLeft,
   ArrowRight,
-  BadgePercent,
+  ArrowUpRight,
   CheckCircle2,
-  Clock,
+  ChevronRight,
   Crown,
   Eye,
   EyeOff,
-  Flame,
   HelpCircle,
   Loader2,
   LogOut,
   Mail,
+  MapPin,
   Megaphone,
   MessageCircle,
   PauseCircle,
   Rocket,
   ShieldCheck,
-  Smartphone,
+  Sparkles,
   Store,
   Timer,
-  XCircle,
   Zap,
 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
@@ -94,59 +92,84 @@ function GoogleGIcon() {
   );
 }
 
-function SellerHeroMedia({ fallbackTag }: { fallbackTag: string }) {
+function SellerHeroCard({
+  capsule,
+  headline,
+  subheadline,
+  fallbackTag,
+}: {
+  capsule: string;
+  headline: string;
+  subheadline: string;
+  fallbackTag: string;
+}) {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
-  if (failed) {
-    return (
-      <div
-        role="img"
-        aria-label={fallbackTag}
-        className="relative flex aspect-[16/9] w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#1E3A8A] via-[#1D4ED8] to-[#047857] px-5 py-6 text-center text-white"
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-10 -right-10 h-36 w-36 rounded-full bg-[#F59E0B]/25 blur-2xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-10 -left-10 h-36 w-36 rounded-full bg-[#10B981]/25 blur-2xl"
-        />
-        <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur-xs">
-          <Store className="h-7 w-7 text-[#FCD34D]" aria-hidden="true" />
-        </div>
-        <p className="relative mt-3 text-sm font-semibold tracking-wide text-white/95">
-          {fallbackTag}
-        </p>
-      </div>
-    );
-  }
-
   return (
-    <div className="relative max-h-44 w-full overflow-hidden bg-[#14295F] sm:max-h-52">
-      {!loaded && (
+    <section
+      aria-labelledby="seller-hero-heading"
+      className="relative h-52 w-full overflow-hidden rounded-3xl border border-slate-200 bg-[#14295F] shadow-sm dark:border-slate-700 sm:h-56"
+    >
+      {failed ? (
         <div
-          aria-hidden="true"
-          className="absolute inset-0 animate-pulse bg-gradient-to-br from-slate-700/60 via-[#1E3A8A]/70 to-slate-800/70"
-        />
+          role="img"
+          aria-label={fallbackTag}
+          className="absolute inset-0 bg-gradient-to-br from-[#1E3A8A] via-[#1D4ED8] to-[#047857]"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-10 -right-10 h-36 w-36 rounded-full bg-[#F59E0B]/25 blur-2xl"
+          />
+          <Store
+            className="absolute top-6 right-6 h-12 w-12 text-white/25"
+            aria-hidden="true"
+          />
+        </div>
+      ) : (
+        <>
+          {!loaded && (
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 animate-pulse bg-gradient-to-br from-slate-700/60 via-[#1E3A8A]/70 to-slate-800/70"
+            />
+          )}
+          <img
+            src={HERO_IMAGE_PATH}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onLoad={() => setLoaded(true)}
+            onError={() => setFailed(true)}
+            className={`absolute inset-0 h-full w-full object-cover object-[78%_18%] transition-opacity duration-300 ${
+              loaded ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        </>
       )}
-      <img
-        src={HERO_IMAGE_PATH}
-        alt=""
-        loading="eager"
-        decoding="async"
-        onLoad={() => setLoaded(true)}
-        onError={() => setFailed(true)}
-        className={`h-44 w-full object-cover object-top transition-opacity duration-300 sm:h-52 ${
-          loaded ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
+
+      {/* Dark gradient scrim so bottom copy is always crisp WCAG AA */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#14295F] via-[#14295F]/65 to-transparent"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/92 via-slate-950/55 to-slate-950/15"
       />
-    </div>
+
+      <div className="relative z-10 flex h-full flex-col justify-end gap-1.5 p-4 sm:p-5">
+        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/18 px-2.5 py-1 text-[11px] font-medium text-[#FDE68A] ring-1 ring-white/25 backdrop-blur-xs">
+          <Megaphone className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+          <span>{capsule}</span>
+        </span>
+        <h2
+          id="seller-hero-heading"
+          className="text-xl font-bold leading-tight tracking-tight text-white sm:text-2xl"
+        >
+          {headline}
+        </h2>
+        <p className="text-xs font-normal text-slate-200 sm:text-sm">
+          {subheadline}
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -487,21 +510,9 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
 
   const phases = [t('phase1'), t('phase2'), t('phase3'), t('phase4')];
 
-  const utilityPills: Array<{
-    key: Exclude<SellerInfoSheetTab, null>;
-    icon: typeof Crown;
-    label: string;
-    accent?: boolean;
-  }> = [
-    { key: 'plans', icon: Crown, label: t('pillPlans'), accent: true },
-    { key: 'fees', icon: BadgePercent, label: t('pillFees') },
-    { key: 'setup', icon: Rocket, label: t('pillSetup') },
-    { key: 'help', icon: HelpCircle, label: t('pillHelp') },
-  ];
-
-  const benefits = [
+  const tools = [
     {
-      key: 'b1',
+      key: 't1',
       icon: Zap,
       title: t('b1Title'),
       desc: t('b1Desc'),
@@ -509,7 +520,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
         'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/70',
     },
     {
-      key: 'b2',
+      key: 't2',
       icon: Timer,
       title: t('b2Title'),
       desc: t('b2Desc'),
@@ -517,18 +528,26 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
         'bg-blue-50 text-[#1E3A8A] ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-800/70',
     },
     {
-      key: 'b3',
-      icon: MessageCircle,
+      key: 't3',
+      icon: MapPin,
       title: t('b3Title'),
       desc: t('b3Desc'),
       badgeClass:
         'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800/70',
     },
     {
-      key: 'b4',
-      icon: PauseCircle,
+      key: 't4',
+      icon: MessageCircle,
       title: t('b4Title'),
       desc: t('b4Desc'),
+      badgeClass:
+        'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/70',
+    },
+    {
+      key: 't5',
+      icon: PauseCircle,
+      title: t('b5Title'),
+      desc: t('b5Desc'),
       badgeClass:
         'bg-blue-50 text-[#1E3A8A] ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-800/70',
     },
@@ -554,38 +573,39 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
         </div>
       ) : null}
 
+      {/* 1. Minimal Header (No 4-pill top utility bar) */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm dark:border-slate-700 dark:bg-slate-800/95">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
-            <Link
-              href={`/${locale}`}
-              aria-label={t('backToPartner')}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-[#1E3A8A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <Link
-              href={`/${locale}`}
-              className="flex min-w-0 items-center gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
-            >
-              <HyloDirectLogo className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
-              <span className="min-w-0 leading-tight">
-                <span className="block truncate text-sm font-semibold tracking-tight text-[#1E3A8A] dark:text-blue-300 sm:text-base">
-                  Hylo<span className="text-[#F59E0B]">Direct</span>
-                </span>
-                <span className="block truncate text-[11px] font-medium text-slate-600 dark:text-slate-400">
-                  {t('portalSubtitle')}
-                </span>
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
+          <Link
+            href={`/${locale}`}
+            className="flex min-w-0 items-center gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+          >
+            <HyloDirectLogo className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-sm font-semibold tracking-tight text-[#1E3A8A] dark:text-blue-300 sm:text-base">
+                Hylo<span className="text-[#F59E0B]">Direct</span>
               </span>
-            </Link>
-          </div>
+              <span className="block truncate text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                {t('portalSubtitle')}
+              </span>
+            </span>
+          </Link>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <LanguageSwitcher compact denseMobile />
+            <button
+              type="button"
+              onClick={() => setActiveInfoSheet('help')}
+              aria-label={t('helpIconAria')}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 transition hover:border-[#1E3A8A]/40 hover:text-[#1E3A8A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
+            >
+              <HelpCircle className="h-4.5 w-4.5" aria-hidden="true" />
+            </button>
             {user && (
               <button
                 type="button"
                 onClick={() => void logout()}
+                aria-label={t('signOut')}
                 className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
               >
                 <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -594,37 +614,11 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
             )}
           </div>
         </div>
-
-        {/* Fixed Non-Scrollable 4-Item Utility Grid (Zero Horizontal Scroll on 360px EN & KN) */}
-        {isAuthView && (
-          <nav
-            aria-label={t('portalSubtitle')}
-            className="border-t border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900/90"
-          >
-            <div className="mx-auto grid max-w-6xl grid-cols-4 gap-1.5 px-2.5 py-1.5 sm:px-6">
-              {utilityPills.map(({ key, icon: Icon, label, accent }) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setActiveInfoSheet(key)}
-                  className={`flex min-h-[44px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-center text-[11px] font-medium leading-tight transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] sm:flex-row sm:gap-1.5 sm:text-xs dark:focus-visible:ring-[#F59E0B] ${
-                    accent
-                      ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/50'
-                      : 'border-slate-200 bg-white text-slate-700 hover:border-[#1E3A8A]/40 hover:text-[#1E3A8A] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-400/50 dark:hover:text-blue-200'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="truncate whitespace-nowrap">{label}</span>
-                </button>
-              ))}
-            </div>
-          </nav>
-        )}
       </header>
 
       <main
-        className={`mx-auto px-3 pt-3 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-5 ${
-          isAuthView ? 'max-w-6xl' : 'max-w-2xl'
+        className={`mx-auto px-3 pt-3 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-5 ${
+          isAuthView ? 'max-w-5xl' : 'max-w-2xl'
         }`}
       >
         {user && checkingStoreState ? (
@@ -671,11 +665,11 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
             <SellerOnboardingWizard locale={locale} />
           </div>
         ) : (
-          <div className="space-y-4 lg:space-y-5">
-            {/* Slim Launch Banner with 3px Trailing Running Gradient Border (Comet-Tail Beam) */}
+          <div className="space-y-3.5">
+            {/* 2. Slim Launch Strip with 3px Trailing Running Gradient Border */}
             <section
-              aria-label={t('foundingPill')}
-              className="relative overflow-hidden rounded-2xl bg-amber-200/70 p-[3px] shadow-sm dark:bg-amber-500/20"
+              aria-label={t('stripTitle')}
+              className="relative overflow-hidden rounded-2xl bg-amber-200/70 p-[3px] shadow-xs dark:bg-amber-500/20"
             >
               <div
                 aria-hidden="true"
@@ -685,71 +679,38 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                     'conic-gradient(from 0deg, transparent 0deg 215deg, #F59E0B 260deg, #F97316 305deg, #2563EB 340deg, #FEF08A 358deg, #FEF08A 360deg)',
                 }}
               />
-              <div className="relative z-10 flex flex-col gap-2 rounded-[13px] bg-white px-3.5 py-2.5 text-slate-900 dark:bg-slate-800 dark:text-slate-200 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
-                    <Flame className="h-3 w-3 shrink-0 motion-safe:animate-pulse" aria-hidden="true" />
-                    <span>{t('fomoBannerBadge')}</span>
+              <div className="relative z-10 flex items-center justify-between gap-2.5 rounded-[13px] bg-white px-3 py-2 dark:bg-slate-800 sm:px-4">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300">
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
                   </span>
-                  <p className="min-w-0 text-xs font-semibold leading-snug text-slate-900 dark:text-slate-200 sm:text-sm">
-                    {t('foundingPill')}
-                  </p>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-200 sm:text-sm">
+                      {t('stripTitle')}
+                    </p>
+                    <p className="truncate text-[11px] font-normal text-slate-600 dark:text-slate-400">
+                      {t('stripSubtitle')}
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
-                  onClick={scrollToRegisterForm}
-                  className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-medium text-white shadow-xs transition hover:bg-[#14295F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] sm:w-auto dark:bg-[#F59E0B] dark:text-slate-900 dark:hover:bg-amber-400"
+                  onClick={() => setActiveInfoSheet('plans')}
+                  className="inline-flex min-h-[36px] shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full border border-amber-300 bg-amber-50 px-3 text-xs font-medium text-amber-900 transition hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] dark:border-amber-600/60 dark:bg-amber-500/20 dark:text-amber-200 dark:hover:bg-amber-500/30"
                 >
-                  <span>{t('fomoBannerCta')}</span>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t('stripPlansBtn')}</span>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 </button>
               </div>
             </section>
 
-            {/* Above-the-fold Split: Compact Hero Branding Card + Auth Card */}
+            {/* Primary Conversion Grid: Auth Card FIRST (above the fold), Hero & Quick Row alongside on desktop */}
             <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12 lg:items-start lg:gap-5">
-              <div className="space-y-3.5 lg:col-span-7">
-                <section
-                  aria-labelledby="seller-hero-heading"
-                  className="overflow-hidden rounded-3xl border border-[#1E3A8A]/20 bg-[#14295F] text-white shadow-sm dark:border-slate-700"
-                >
-                  <SellerHeroMedia fallbackTag={t('heroFallbackTag')} />
-
-                  <div className="relative space-y-2 bg-gradient-to-br from-[#14295F] via-[#1E3A8A] to-[#0F3D5E] px-4 py-3 sm:px-5">
-                    <h1
-                      id="seller-hero-heading"
-                      className="text-base font-semibold leading-snug tracking-tight text-white sm:text-lg"
-                    >
-                      {t('heroHeadline')}
-                    </h1>
-
-                    <div className="flex flex-wrap gap-1.5">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-medium text-white ring-1 ring-white/20">
-                        <Clock className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
-                        <span>{t('trustChip1')}</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-medium text-white ring-1 ring-white/20">
-                        <Timer className="h-3.5 w-3.5 shrink-0 text-[#34D399]" aria-hidden="true" />
-                        <span>{t('trustChip2')}</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-medium text-white ring-1 ring-white/20">
-                        <Megaphone className="h-3.5 w-3.5 shrink-0 text-[#FDE68A]" aria-hidden="true" />
-                        <span>{t('trustChip3')}</span>
-                      </span>
-                    </div>
-                  </div>
-                </section>
-
-                <div className="hidden lg:block">
-                  <LaunchCompareStrip t={t} />
-                </div>
-              </div>
-
-              {/* Right Column: High-Conversion Auth Card */}
+              {/* 3. Auth Card (Above the Fold!) */}
               <div
                 ref={authCardRef}
                 id="seller-auth-form-card"
-                className="scroll-mt-32 space-y-2.5 lg:sticky lg:top-32 lg:col-span-5"
+                className="scroll-mt-20 space-y-2.5 lg:col-span-6"
               >
                 {claimedStoreName && (
                   <div
@@ -772,27 +733,12 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                 )}
 
                 <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-5">
+                  {/* 2-segment toggle: Seller Login | New Seller */}
                   <div
                     role="tablist"
                     aria-label={t('portalSubtitle')}
                     className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-900"
                   >
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={ownerMode === 'signup'}
-                      onClick={() => {
-                        setOwnerMode('signup');
-                        setBanner({ type: 'idle' });
-                      }}
-                      className={`inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
-                        ownerMode === 'signup'
-                          ? 'bg-[#1E3A8A] text-white shadow-xs dark:bg-blue-600'
-                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      {t('tabRegister')}
-                    </button>
                     <button
                       type="button"
                       role="tab"
@@ -809,10 +755,26 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                     >
                       {t('tabLogin')}
                     </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={ownerMode === 'signup'}
+                      onClick={() => {
+                        setOwnerMode('signup');
+                        setBanner({ type: 'idle' });
+                      }}
+                      className={`inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
+                        ownerMode === 'signup'
+                          ? 'bg-[#1E3A8A] text-white shadow-xs dark:bg-blue-600'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      {t('tabRegister')}
+                    </button>
                   </div>
 
                   {ownerMode === 'signup' && (
-                    <div className="mt-2.5 rounded-2xl border border-blue-100 bg-blue-50/70 px-3 py-2 dark:border-blue-900/60 dark:bg-blue-950/35">
+                    <div className="mt-3 rounded-2xl border border-blue-100 bg-blue-50/70 px-3 py-2 dark:border-blue-900/60 dark:bg-blue-950/35">
                       <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-[#1E3A8A] dark:text-blue-300">
                         <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
                         <span>{t('phaseLabel')}</span>
@@ -823,7 +785,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                             <span
                               className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums ${
                                 idx === 0
-                                  ? 'bg-[#1E3A8A] text-[#F59E0B] dark:bg-[#F59E0B] dark:text-slate-900'
+                                  ? 'bg-[#1E3A8A] text-white dark:bg-[#F59E0B] dark:text-slate-900'
                                   : 'bg-white text-slate-600 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:ring-slate-700'
                               }`}
                             >
@@ -837,39 +799,6 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                       </ol>
                     </div>
                   )}
-
-                  <div className="mt-2.5 grid grid-cols-2 gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEntryTab('seller');
-                        setBanner({ type: 'idle' });
-                      }}
-                      className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
-                        entryTab === 'seller'
-                          ? 'border-[#1E3A8A] bg-[#1E3A8A]/8 text-[#1E3A8A] dark:border-blue-400 dark:bg-blue-950/60 dark:text-blue-200'
-                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-700'
-                      }`}
-                    >
-                      <Smartphone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>{t('channelOtp')}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEntryTab('owner');
-                        setBanner({ type: 'idle' });
-                      }}
-                      className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
-                        entryTab === 'owner'
-                          ? 'border-[#1E3A8A] bg-[#1E3A8A]/8 text-[#1E3A8A] dark:border-blue-400 dark:bg-blue-950/60 dark:text-blue-200'
-                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-700'
-                      }`}
-                    >
-                      <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>{t('channelEmail')}</span>
-                    </button>
-                  </div>
 
                   {banner.type === 'error' && (
                     <div
@@ -892,13 +821,14 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                   )}
 
                   {entryTab === 'seller' ? (
-                    <div className="mt-3">
+                    <div className="mt-4 space-y-3.5">
                       <MobileOtpWidget
                         locale={locale}
                         mode="login"
                         portal="seller"
                         resetKey={`${entryTab}:${ownerMode}`}
                         submitLabel={ownerMode === 'signup' ? t('otpRegisterCta') : t('otpLoginCta')}
+                        helperText={t('otpHelper')}
                         onStageChange={(nextStage, meta) => {
                           setVerifyStage(nextStage);
                           setVerifyStageMeta(meta);
@@ -911,33 +841,61 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                         subtitle={ownerMode === 'signup' ? t('otpRegisterSubtitle') : t('otpLoginSubtitle')}
                         onVerified={handleOtpLoginSuccess}
                       />
-                    </div>
-                  ) : (
-                    <div className="mt-3.5 space-y-3">
-                      <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-200">
-                        {ownerMode === 'signup' ? t('emailRegisterTitle') : t('emailLoginTitle')}
-                      </h2>
 
-                      <button
-                        type="button"
-                        disabled={googleBusy || busy}
-                        onClick={() => void handleGoogleOwnerAuth()}
-                        className="flex min-h-[48px] w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 text-xs font-medium text-slate-900 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
-                      >
-                        {googleBusy ? (
-                          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
-                        ) : (
-                          <GoogleGIcon />
-                        )}
-                        <span>{t('googleCta')}</span>
-                      </button>
-
+                      {/* OR divider + 2 side-by-side buttons: Google | Email */}
                       <div className="flex items-center gap-3">
                         <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-                        <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
-                          {t('orEmail')}
+                        <span className="text-[11px] font-medium tracking-wider text-slate-500 uppercase dark:text-slate-400">
+                          {t('orDivider')}
                         </span>
                         <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          disabled={googleBusy || busy}
+                          onClick={() => void handleGoogleOwnerAuth()}
+                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
+                        >
+                          {googleBusy ? (
+                            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
+                          ) : (
+                            <GoogleGIcon />
+                          )}
+                          <span>{t('channelGoogle')}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={googleBusy || busy}
+                          onClick={() => {
+                            setEntryTab('owner');
+                            setBanner({ type: 'idle' });
+                          }}
+                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
+                        >
+                          <Mail className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
+                          <span>{t('channelEmail')}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-4 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <h1 className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-200">
+                          {ownerMode === 'signup' ? t('emailRegisterTitle') : t('emailLoginTitle')}
+                        </h1>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEntryTab('seller');
+                            setBanner({ type: 'idle' });
+                          }}
+                          className="min-h-[36px] whitespace-nowrap text-xs font-medium text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
+                        >
+                          {t('backToOtp')}
+                        </button>
                       </div>
 
                       <form onSubmit={handleEmailOwnerSubmit} className="space-y-2.5">
@@ -1018,7 +976,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                               <button
                                 type="button"
                                 onClick={() => void handleForgotPassword()}
-                                className="min-h-[44px] whitespace-nowrap px-1 text-xs font-medium text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
+                                className="min-h-[36px] whitespace-nowrap px-1 text-xs font-medium text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
                               >
                                 {t('forgotPassword')}
                               </button>
@@ -1035,10 +993,33 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                           <span>{ownerMode === 'signup' ? t('registerCta') : t('loginCta')}</span>
                         </button>
                       </form>
+
+                      <div className="flex items-center gap-3">
+                        <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+                        <span className="text-[11px] font-medium tracking-wider text-slate-500 uppercase dark:text-slate-400">
+                          {t('orDivider')}
+                        </span>
+                        <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={googleBusy || busy}
+                        onClick={() => void handleGoogleOwnerAuth()}
+                        className="flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 text-xs font-medium text-slate-900 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
+                      >
+                        {googleBusy ? (
+                          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
+                        ) : (
+                          <GoogleGIcon />
+                        )}
+                        <span>{t('googleCta')}</span>
+                      </button>
                     </div>
                   )}
                 </div>
 
+                {/* Centered Buyer Sign-In Link below card */}
                 <div className="text-center">
                   <Link
                     href={`/${locale}/login`}
@@ -1048,45 +1029,160 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                   </Link>
                 </div>
               </div>
-            </div>
 
-            <div className="lg:hidden">
-              <LaunchCompareStrip t={t} />
-            </div>
+              {/* Right Column on desktop / Below Auth Card on mobile: Visual Hero + 3-Col Quick Action Row */}
+              <div className="space-y-3.5 lg:col-span-6">
+                {/* 4. Compact Visual Hero Card */}
+                <SellerHeroCard
+                  capsule={t('heroCapsule')}
+                  headline={t('heroHeadline')}
+                  subheadline={t('heroSubheadline')}
+                  fallbackTag={t('heroFallbackTag')}
+                />
 
-            {/* Horizontal Large-Left-Icon + Right-Text Benefit Tiles */}
-            <section
-              aria-labelledby="why-sell-heading"
-              className="space-y-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-700 dark:bg-slate-800 sm:p-5"
-            >
-              <div className="flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <p className="text-xs font-medium tracking-wide text-[#1E3A8A] uppercase dark:text-blue-300">
-                    {t('benefitsEyebrow')}
-                  </p>
-                  <h2
-                    id="why-sell-heading"
-                    className="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-200"
-                  >
-                    {t('benefitsTitle')}
-                  </h2>
+                {/* 5. 3-Column Quick Action Row */}
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    {
+                      key: 'plans' as const,
+                      icon: Crown,
+                      label: t('quickPlansLabel'),
+                      iconClass: 'text-amber-600 dark:text-amber-300',
+                    },
+                    {
+                      key: 'setup' as const,
+                      icon: Rocket,
+                      label: t('quickGuideLabel'),
+                      iconClass: 'text-[#1E3A8A] dark:text-blue-300',
+                    },
+                    {
+                      key: 'help' as const,
+                      icon: HelpCircle,
+                      label: t('quickHelpLabel'),
+                      iconClass: 'text-[#047857] dark:text-emerald-300',
+                    },
+                  ].map(({ key, icon: Icon, label, iconClass }) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setActiveInfoSheet(key)}
+                      className="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-1.5 py-2.5 text-center shadow-2xs transition hover:border-[#1E3A8A]/35 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700/70 dark:focus-visible:ring-[#F59E0B]"
+                    >
+                      <Icon className={`h-5 w-5 shrink-0 ${iconClass}`} aria-hidden="true" />
+                      <span className="text-[11px] font-medium leading-tight text-slate-900 dark:text-slate-200 sm:text-xs">
+                        {label}
+                      </span>
+                    </button>
+                  ))}
                 </div>
-                <p className="text-xs font-normal leading-relaxed text-slate-600 dark:text-slate-400">
-                  {t('benefitsSubtitle')}
-                </p>
+              </div>
+            </div>
+
+            {/* 6. Comparison Table Card */}
+            <section
+              aria-labelledby="seller-compare-heading"
+              className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-700 dark:bg-slate-800 sm:p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2
+                  id="seller-compare-heading"
+                  className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-200 sm:text-lg"
+                >
+                  {t('compareTitle')}
+                </h2>
+                <span className="inline-flex items-center whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800 ring-1 ring-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/60">
+                  {t('comparePill')}
+                </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {benefits.map(({ key, icon: Icon, title, desc, badgeClass }) => (
+              <div className="mt-3 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700">
+                <table className="w-full table-fixed border-collapse text-left text-xs sm:text-sm">
+                  <thead className="bg-slate-50 text-slate-600 dark:bg-slate-900/80 dark:text-slate-400">
+                    <tr>
+                      <th scope="col" className="w-[34%] px-3 py-2 font-medium">
+                        {t('colFeature')}
+                      </th>
+                      <th scope="col" className="w-[32%] px-3 py-2 font-medium">
+                        {t('colOtherApps')}
+                      </th>
+                      <th scope="col" className="w-[34%] px-3 py-2 font-semibold text-[#1E3A8A] dark:text-blue-300">
+                        {t('colHyloDirect')}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
+                    <tr>
+                      <td className="px-3 py-2.5 font-medium text-slate-900 dark:text-slate-200">
+                        {t('rowCommission')}
+                      </td>
+                      <td className="px-3 py-2.5 font-semibold text-rose-600 dark:text-rose-400">
+                        {t('rowCommissionOther')}
+                      </td>
+                      <td className="px-3 py-2.5 font-semibold text-emerald-700 dark:text-emerald-300">
+                        {t('rowCommissionHylo')}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="px-3 py-2.5 font-medium text-slate-900 dark:text-slate-200">
+                        {t('rowPayouts')}
+                      </td>
+                      <td className="px-3 py-2.5 font-normal text-slate-600 dark:text-slate-400">
+                        {t('rowPayoutsOther')}
+                      </td>
+                      <td className="px-3 py-2.5 font-semibold text-emerald-700 dark:text-emerald-300">
+                        {t('rowPayoutsHylo')}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="px-3 py-2.5 font-medium text-slate-900 dark:text-slate-200">
+                        {t('rowBoost')}
+                      </td>
+                      <td className="px-3 py-2.5 font-normal text-slate-600 dark:text-slate-400">
+                        {t('rowBoostOther')}
+                      </td>
+                      <td className="px-3 py-2.5 font-semibold text-[#1E3A8A] dark:text-blue-300">
+                        {t('rowBoostHylo')}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <button
+                type="button"
+                onClick={scrollToRegisterForm}
+                className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-sm font-medium text-white shadow-xs transition hover:bg-[#14295F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] focus-visible:ring-offset-2 dark:bg-[#F59E0B] dark:text-slate-900 dark:hover:bg-amber-400"
+              >
+                <span>{t('fomoBannerCta')}</span>
+                <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </button>
+            </section>
+
+            {/* 7. Tools List (5 compact horizontal white cards) */}
+            <section aria-labelledby="seller-tools-heading" className="space-y-2.5">
+              <div className="px-0.5">
+                <p className="text-[11px] font-medium tracking-wider text-[#1E3A8A] uppercase dark:text-blue-300">
+                  {t('benefitsEyebrow')}
+                </p>
+                <h2
+                  id="seller-tools-heading"
+                  className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-200 sm:text-xl"
+                >
+                  {t('benefitsTitle')}
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {tools.map(({ key, icon: Icon, title, desc, badgeClass }) => (
                   <article
                     key={key}
-                    className="flex items-start gap-3.5 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 motion-safe:transition-all motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 hover:border-[#1E3A8A]/30 hover:bg-white hover:shadow-sm dark:border-slate-700 dark:bg-slate-900/70 dark:hover:border-blue-500/40 dark:hover:bg-slate-900"
+                    className="flex items-start gap-3.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs motion-safe:transition-transform motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 dark:border-slate-700 dark:bg-slate-800"
                   >
-                    <div
-                      className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ring-1 shadow-2xs ${badgeClass}`}
+                    <span
+                      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ${badgeClass}`}
                     >
-                      <Icon className="h-6 w-6" aria-hidden="true" />
-                    </div>
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
                     <div className="min-w-0">
                       <h3 className="text-sm font-semibold leading-snug text-slate-900 dark:text-slate-200">
                         {title}
@@ -1102,6 +1198,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
           </div>
         )}
 
+        {/* 8. Seller Footer */}
         <HyloTrustFooter
           locale={locale}
           variant="vendor"
@@ -1118,53 +1215,5 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
         onStartRegister={scrollToRegisterForm}
       />
     </div>
-  );
-}
-
-function LaunchCompareStrip({
-  t,
-}: {
-  t: ReturnType<typeof useTranslations<'sellerAuth'>>;
-}) {
-  return (
-    <section
-      aria-label={t('fomoTitle')}
-      className="rounded-3xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-700 dark:bg-slate-800 sm:p-4"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-200">
-          {t('fomoTitle')}
-        </h2>
-        <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800 ring-1 ring-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:ring-emerald-800/60">
-          {t('fomoBadge')}
-        </span>
-      </div>
-
-      <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <div className="flex items-start gap-2 rounded-xl border border-rose-200/80 bg-rose-50/70 px-3 py-2 dark:border-rose-900/60 dark:bg-rose-950/25">
-          <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
-          <div className="min-w-0">
-            <p className="text-[11px] font-medium text-rose-700 uppercase dark:text-rose-300">
-              {t('fomoOldLabel')}
-            </p>
-            <p className="text-xs font-normal leading-relaxed text-slate-700 dark:text-slate-300">
-              {t('fomoOldValue')}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 dark:border-emerald-800/70 dark:bg-emerald-950/35">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
-          <div className="min-w-0">
-            <p className="text-[11px] font-medium text-emerald-800 uppercase dark:text-emerald-300">
-              {t('fomoNewLabel')}
-            </p>
-            <p className="text-xs font-medium leading-relaxed text-slate-900 dark:text-slate-200">
-              {t('fomoNewValue')}
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
   );
 }
