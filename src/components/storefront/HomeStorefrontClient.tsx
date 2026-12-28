@@ -89,6 +89,11 @@ import {
 } from '@/components/storefront/PersonalizedShelvesSection';
 import { QuickProductPreviewModal } from '@/components/storefront/QuickProductPreviewModal';
 import { GuestLoginPromptModal } from '@/components/storefront/GuestLoginPromptModal';
+import {
+  readSavedTownChoice,
+  saveTownChoice,
+  TownDetectionPrompt,
+} from '@/components/storefront/TownDetectionPrompt';
 import { trackProductInteraction } from '@/lib/ranking/personalizationTracker';
 import {
   rankStoresForUser,
@@ -142,6 +147,12 @@ export function HomeStorefrontClient({
     [publicConfig.cities, publicConfig.updatedAt]
   );
   const [selectedCityId, setSelectedCityId] = useState('shiggaon');
+  useEffect(() => {
+    const saved = readSavedTownChoice();
+    if (saved && saved.cityId && saved.cityId !== 'shiggaon' && cities.some((c) => c.id === saved.cityId)) {
+      queueMicrotask(() => setSelectedCityId(saved.cityId));
+    }
+  }, [cities]);
   const [bundle, setBundle] = useState<CityCatalogBundle | null>(() => {
     if (initialBundle) return initialBundle;
     if (typeof window !== 'undefined') {
@@ -822,6 +833,11 @@ export function HomeStorefrontClient({
                   value={selectedCityId}
                   onChange={(cityId) => {
                     setSelectedCityId(cityId);
+                    const picked = cities.find((c) => c.id === cityId);
+                    const label = picked
+                      ? (isKn ? picked.name?.kn : picked.name?.en) || picked.name?.en || cityId
+                      : cityId;
+                    saveTownChoice({ cityId, townName: label, serviceable: true });
                     setLoading(true);
                     setCatalogError(null);
                   }}
@@ -1391,6 +1407,18 @@ export function HomeStorefrontClient({
         cityId={selectedCityId}
         returnTo={returnTo}
         onClose={() => setPreviewItem(null)}
+      />
+
+      <TownDetectionPrompt
+        locale={locale}
+        cities={cities}
+        onTownSelected={(cityId) => {
+          if (cityId !== selectedCityId) {
+            setSelectedCityId(cityId);
+            setLoading(true);
+            setCatalogError(null);
+          }
+        }}
       />
 
       <GuestLoginPromptModal

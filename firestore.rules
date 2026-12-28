@@ -506,5 +506,46 @@ service cloud.firestore {
     match /admin_audit_logs/{logId} {
       allow read, write: if false;
     }
+
+    match /town_waitlist/{entryId} {
+      // Unserviceable-town landing interest form (create-only; reads via server Admin SDK).
+      function isValidTownWaitlistEntry(data) {
+        let allowedFields = [
+          'townName', 'role', 'phone', 'email', 'pincode',
+          'lat', 'lng', 'locale', 'status', 'source', 'createdAt'
+        ];
+        return hasOnlyAllowedFields(data, allowedFields) &&
+          hasRequiredFields(data, ['townName', 'role', 'status', 'locale', 'createdAt']) &&
+          data.townName is string && data.townName.size() >= 2 && data.townName.size() <= 100 &&
+          data.townName.trim().size() >= 2 &&
+          data.role is string && data.role in ['customer', 'seller'] &&
+          data.status is string && data.status == 'NEW' &&
+          data.locale is string && data.locale in ['en', 'kn'] &&
+          isValidTicketTimestamp(data.createdAt) &&
+          (!('phone' in data) || (
+            data.phone is string &&
+            data.phone.size() >= 10 &&
+            data.phone.size() <= 15 &&
+            data.phone.matches('^[+]?[0-9]{10,15}$')
+          )) &&
+          (!('email' in data) || (
+            data.email is string &&
+            data.email.size() <= 160 &&
+            (data.email.size() == 0 ||
+             data.email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$'))
+          )) &&
+          (
+            ('phone' in data && data.phone is string && data.phone.size() > 0) ||
+            ('email' in data && data.email is string && data.email.size() > 0)
+          ) &&
+          (!('pincode' in data) || (data.pincode is string && data.pincode.size() <= 10)) &&
+          (!('lat' in data) || (data.lat is number && data.lat >= -90 && data.lat <= 90)) &&
+          (!('lng' in data) || (data.lng is number && data.lng >= -180 && data.lng <= 180)) &&
+          (!('source' in data) || (data.source is string && data.source.size() >= 1 && data.source.size() <= 40));
+      }
+
+      allow read, update, delete: if false;
+      allow create: if isValidTownWaitlistEntry(request.resource.data);
+    }
   }
 }

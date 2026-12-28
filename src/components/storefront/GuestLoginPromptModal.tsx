@@ -19,6 +19,10 @@ import {
   isLanguagePromptPending,
   LANG_PROMPT_RESOLVED_EVENT,
 } from '@/components/common/SmartLanguagePrompt';
+import {
+  isTownPromptPending,
+  TOWN_PROMPT_RESOLVED_EVENT,
+} from '@/components/storefront/TownDetectionPrompt';
 import { getSafeReturnPath } from '@/lib/auth/return-to';
 
 const DISMISS_STORAGE_KEY = 'hd_guest_login_prompt_v1';
@@ -96,9 +100,13 @@ export function GuestLoginPromptModal({
 
   useEffect(() => {
     queueMicrotask(() => setMounted(true));
-    const onLangResolved = () => setLangPromptTick((n) => n + 1);
-    window.addEventListener(LANG_PROMPT_RESOLVED_EVENT, onLangResolved);
-    return () => window.removeEventListener(LANG_PROMPT_RESOLVED_EVENT, onLangResolved);
+    const onPromptResolved = () => setLangPromptTick((n) => n + 1);
+    window.addEventListener(LANG_PROMPT_RESOLVED_EVENT, onPromptResolved);
+    window.addEventListener(TOWN_PROMPT_RESOLVED_EVENT, onPromptResolved);
+    return () => {
+      window.removeEventListener(LANG_PROMPT_RESOLVED_EVENT, onPromptResolved);
+      window.removeEventListener(TOWN_PROMPT_RESOLVED_EVENT, onPromptResolved);
+    };
   }, []);
 
   const isDirectCustomerHome =
@@ -124,8 +132,8 @@ export function GuestLoginPromptModal({
       return;
     }
 
-    // Never appear simultaneously with the one-time language prompt; language goes first.
-    if (isLanguagePromptPending(locale, pathname)) {
+    // Never appear simultaneously with the language or town prompt; Language -> Town -> Guest Login.
+    if (isLanguagePromptPending(locale, pathname) || isTownPromptPending(locale, pathname)) {
       return;
     }
 
@@ -134,7 +142,11 @@ export function GuestLoginPromptModal({
     }
 
     const timer = window.setTimeout(() => {
-      if (!isCooldownActive() && !isLanguagePromptPending(locale, pathname)) {
+      if (
+        !isCooldownActive() &&
+        !isLanguagePromptPending(locale, pathname) &&
+        !isTownPromptPending(locale, pathname)
+      ) {
         restoreFocusRef.current =
           document.activeElement instanceof HTMLElement ? document.activeElement : null;
         setOpen(true);

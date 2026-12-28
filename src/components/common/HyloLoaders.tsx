@@ -215,6 +215,7 @@ export function HyloButtonLoader({ label }: { label: string }) {
 
 export type HyloVerificationStage =
   | 'sending_otp'
+  | 'reading_otp'
   | 'verifying_otp'
   | 'refreshing_session'
   | 'resolving_profile'
@@ -237,10 +238,20 @@ const VERIFICATION_STAGE_COPY: Record<
       seller: 'OTP ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...',
     },
   },
+  reading_otp: {
+    en: {
+      customer: 'Reading OTP automatically...',
+      seller: 'Reading OTP automatically...',
+    },
+    kn: {
+      customer: 'OTP ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಓದಲಾಗುತ್ತಿದೆ...',
+      seller: 'OTP ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಓದಲಾಗುತ್ತಿದೆ...',
+    },
+  },
   verifying_otp: {
     en: {
-      customer: 'Verifying OTP...',
-      seller: 'Verifying OTP...',
+      customer: 'Validating OTP...',
+      seller: 'Validating OTP...',
     },
     kn: {
       customer: 'OTP ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...',
@@ -288,6 +299,8 @@ export function HyloVerificationStageLoader({
   variant = 'fullscreen',
   showSlowCancel = false,
   onCancelSlow,
+  showManualEntry = false,
+  onManualEntry,
 }: {
   locale?: 'en' | 'kn';
   stage: HyloVerificationStage;
@@ -297,6 +310,8 @@ export function HyloVerificationStageLoader({
   variant?: 'fullscreen' | 'inline';
   showSlowCancel?: boolean;
   onCancelSlow?: () => void;
+  showManualEntry?: boolean;
+  onManualEntry?: () => void;
 }) {
   const stageConfig = VERIFICATION_STAGE_COPY[stage];
   const dynamicSendMessage =
@@ -307,6 +322,13 @@ export function HyloVerificationStageLoader({
       : null;
   const message = customMessage || dynamicSendMessage || stageConfig[locale][portal];
   const cancelLabel = locale === 'kn' ? 'ಸಂಖ್ಯೆ ಬದಲಿಸಿ / ರದ್ದುಮಾಡಿ' : 'Change number / Cancel';
+  const manualEntryLabel = locale === 'kn' ? 'OTP ಸ್ವತಃ ನಮೂದಿಸಿ' : 'Enter OTP manually';
+  const readingHint =
+    stage === 'reading_otp'
+      ? locale === 'kn'
+        ? 'SMS ಬಂದಾಗ “Allow” ಒತ್ತಿ — ಕೋಡ್ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ತುಂಬುತ್ತದೆ.'
+        : 'Tap “Allow” when the SMS arrives to fill the code automatically.'
+      : null;
 
   const spinnerContent = (
     <>
@@ -323,11 +345,25 @@ export function HyloVerificationStageLoader({
       <p className="mt-1 text-sm font-medium leading-snug text-slate-900 dark:text-slate-200">
         {message}
       </p>
+      {readingHint && (
+        <p className="mt-1.5 text-xs font-normal leading-relaxed text-slate-600 dark:text-slate-400">
+          {readingHint}
+        </p>
+      )}
+      {showManualEntry && onManualEntry && stage === 'reading_otp' && (
+        <button
+          type="button"
+          onClick={onManualEntry}
+          className="mt-4 inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-4 text-xs font-medium text-[#1E3A8A] transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
+        >
+          {manualEntryLabel}
+        </button>
+      )}
       {showSlowCancel && onCancelSlow && (
         <button
           type="button"
           onClick={onCancelSlow}
-          className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-4 text-xs font-medium text-[#1E3A8A] transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-slate-700"
+          className="mt-4 inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-4 text-xs font-medium text-[#1E3A8A] transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
         >
           {cancelLabel}
         </button>

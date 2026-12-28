@@ -686,6 +686,8 @@ function CustomerAuthContent() {
           maskedPhone={verifyStageMeta?.maskedPhone}
           showSlowCancel={verifyStageMeta?.showSlowCancel}
           onCancelSlow={verifyStageMeta?.onCancelSlow}
+          showManualEntry={verifyStageMeta?.showManualEntry}
+          onManualEntry={verifyStageMeta?.onManualEntry}
         />
       ) : authStage ? (
         <div className="fixed inset-0 z-[120]">

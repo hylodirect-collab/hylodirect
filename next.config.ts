@@ -16,6 +16,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: '/(.*)',
+        headers: [
+          // Explicitly permit WebOTP and Geolocation on first-party origin so
+          // proxies/hosting defaults never silently block them.
+          { key: 'Permissions-Policy', value: 'otp-credentials=(self), geolocation=(self)' },
+        ],
+      },
+      {
         source: '/manifest.webmanifest',
         headers: [
           { key: 'Content-Type', value: 'application/manifest+json; charset=utf-8' },
