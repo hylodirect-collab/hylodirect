@@ -45,7 +45,6 @@ import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloActionLoader, HyloSpinner } from '@/components/common/HyloLoaders';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { getHyloMessage } from '@/lib/messages/catalog';
-import { HyloAsset } from '@/components/common/HyloBrandAssets';
 import { HyloOrderSkeleton } from '@/components/common/HyloSkeletons';
 import { CopyChip } from '@/components/ui/glass-controls';
 import { OrderPaymentFallbackCard } from '@/components/orders/OrderPaymentFallbackCard';
@@ -55,6 +54,8 @@ import { RichItemDetails } from '@/components/common/RichItemDetails';
 import { CodeText } from '@/components/common/CodeText';
 import { createSignInHref } from '@/lib/auth/return-to';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
+import { EmptyState } from '@/components/common/EmptyState';
+import { StatusPill } from '@/components/common/BrandUI';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { ACTIVE_ETA_STATUSES, OrderEtaBanner } from '@/components/orders/OrderEtaBanner';
 
@@ -473,7 +474,7 @@ export default function CustomerOrdersPage() {
         type="button"
         disabled={nudgeBusyOrderId === order.id || secondsLeft > 0}
         onClick={() => void handleNudgeSeller(order)}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand px-3.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
       >
         <Bell className="h-4 w-4" aria-hidden="true" />
         {nudgeBusyOrderId === order.id
@@ -496,7 +497,7 @@ export default function CustomerOrdersPage() {
         masterItemId: item.masterItemId || item.storeItemId,
         storeId: ord.storeId,
         storeName: ord.storeName,
-        cityId: ord.cityId || 'shiggaon',
+        cityId: ord.cityId || '',
         name: item.name,
         unit: item.unit,
         imageUrl: item.imageUrl || '',
@@ -594,20 +595,8 @@ export default function CustomerOrdersPage() {
     switch (activeFilter) {
       case 'active':
         return sortNewestFirst(orders.filter((o) => ACTIVE_STATUSES.has(o.status)));
-      case 'pickup':
-        return sortNewestFirst(orders.filter((o) => o.fulfillmentMode === 'SELF_PICKUP'));
-      case 'delivery':
-        return sortNewestFirst(
-          orders.filter(
-            (o) => o.fulfillmentMode === 'STORE_DELIVERY' || o.fulfillmentMode === 'SYSTEM_DELIVERY'
-          )
-        );
-      case 'cancelled':
-        return sortNewestFirst(orders.filter((o) => isCancelledStatus(o.status)));
       case 'completed':
-        return sortNewestFirst(
-          orders.filter((o) => o.status === 'DELIVERED' || o.status === 'COMPLETED')
-        );
+        return sortNewestFirst(orders.filter((o) => !ACTIVE_STATUSES.has(o.status)));
       default:
         return sortNewestFirst(orders);
     }
@@ -727,8 +716,8 @@ export default function CustomerOrdersPage() {
           />
           <Link href={`/${locale}`} className="flex items-center gap-1.5">
             <HyloDirectLogo className="h-6 w-6 shrink-0" />
-            <span className="text-sm font-extrabold tracking-tight text-[#1E3A8A] dark:text-blue-300">
-              Hylo<span className="text-[#F59E0B]">Direct</span>
+            <span className="text-sm font-bold tracking-tight text-brand dark:text-info">
+              Hylo<span className="text-accent">Direct</span>
             </span>
           </Link>
         </div>
@@ -737,8 +726,8 @@ export default function CustomerOrdersPage() {
       {pendingPayOrder && (
         <StickyBar position="top" maxWidthClass="max-w-4xl" ariaLabel="Pending UPI Payment">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2 text-xs font-bold text-[#1E3A8A] dark:text-blue-300">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-[#10B981]" />
+            <div className="flex min-w-0 items-center gap-2 text-xs font-bold text-brand dark:text-info">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-success" />
               <span className="truncate">
                 {isKn
                   ? `ಪಾವತಿ ಬಾಕಿ: ${formatInr(pendingPayOrder.grandTotal)} · UPI`
@@ -753,7 +742,7 @@ export default function CustomerOrdersPage() {
             />
             <a
               href={`#order-${pendingPayOrder.id}`}
-              className="inline-flex min-h-11 items-center rounded-xl bg-[#10B981] px-3 py-1.5 text-xs font-extrabold text-white"
+              className="inline-flex min-h-11 items-center rounded-xl bg-success px-3 py-1.5 text-xs font-bold text-white"
             >
               {isKn ? 'ಈಗ ಪಾವತಿಸಿ' : 'Pay Now'}
             </a>
@@ -785,7 +774,7 @@ export default function CustomerOrdersPage() {
               <div className="flex min-w-0 items-start gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-300" />
                 <div className="min-w-0">
-                  <h2 className="text-sm font-extrabold text-emerald-900 dark:text-emerald-200">
+                  <h2 className="text-sm font-bold text-emerald-900 dark:text-emerald-200">
                     {isKn ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗಿದೆ!' : 'Order placed successfully'}
                   </h2>
                   <p className="mt-0.5 text-xs text-emerald-900/85">
@@ -801,9 +790,9 @@ export default function CustomerOrdersPage() {
                         setCopiedRef(true);
                         window.setTimeout(() => setCopiedRef(false), 1800);
                       }}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-emerald-300 dark:border-emerald-700/60 bg-white dark:bg-slate-900 px-3 text-xs font-extrabold text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100/60 dark:hover:bg-emerald-900/45"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-emerald-300 dark:border-emerald-700/60 bg-white dark:bg-slate-900 px-3 text-xs font-bold text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100/60 dark:hover:bg-emerald-900/45"
                     >
-                      {copiedRef ? <Check className="h-3.5 w-3.5 text-[#10B981]" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copiedRef ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
                       <span className="font-mono">
                         {copiedRef
                           ? isKn ? 'ನಕಲಿಸಲಾಗಿದೆ' : 'Copied'
@@ -815,7 +804,7 @@ export default function CustomerOrdersPage() {
                     </button>
                     <Link
                       href={`/${locale}`}
-                      className="inline-flex min-h-[36px] items-center rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+                      className="inline-flex min-h-[36px] items-center rounded-xl bg-brand px-3.5 text-xs font-bold text-accent hover:bg-brand-hover"
                     >
                       {isKn ? 'ಖರೀದಿ ಮುಂದುವರಿಸಿ' : 'Continue Shopping'}
                     </Link>
@@ -834,11 +823,11 @@ export default function CustomerOrdersPage() {
           </section>
         )}
         <div>
-          <h1 className="text-xl font-extrabold text-[#1E3A8A] dark:text-blue-300">
+          <h1 className="text-xl font-bold text-brand dark:text-info">
             {isKn ? '\u0CA8\u0CA8\u0CCD\u0CA8 \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD\u200C\u0C97\u0CB3\u0CC1' : 'My Orders'}
           </h1>
           <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
-            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
             <span>
               {isKn
                 ? 'ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ UPI ಐಡಿ ಮತ್ತು ಲೈವ್ ಸ್ಥಿತಿ ಕಾಣಿಸುತ್ತದೆ'
@@ -850,102 +839,94 @@ export default function CustomerOrdersPage() {
         {loading ? (
           <HyloOrderSkeleton count={4} />
         ) : orders.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-            <HyloAsset kind="empty-orders" alt={isKn ? 'ಆರ್ಡರ್‌ಗಳಿಲ್ಲ' : 'No orders'} className="mx-auto h-32 w-44" />
-            {getHyloMessage('order', 'empty', locale)}
-            <Link
-              href={`/${locale}/stores`}
-              className="mx-auto mt-4 inline-flex min-h-[44px] items-center rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-white"
-            >
-              {isKn ? 'ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ' : 'Browse Stores'}
-            </Link>
-          </div>
+          <EmptyState
+            icon={Store}
+            title={isKn ? 'ಇನ್ನೂ ಯಾವುದೇ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ' : 'No orders yet'}
+            description={getHyloMessage('order', 'empty', locale)}
+            ctaLabel={isKn ? 'ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ' : 'Browse Stores'}
+            onCta={() => router.push(`/${locale}/stores`)}
+          />
         ) : (
           <div className="space-y-3.5">
-            {/* Compact Client-Side Filter Chip Rail (Zero Extra Firestore Reads) */}
+            {/* Clean 2-tab underline switcher: Active | Past */}
             <div
               role="tablist"
               aria-label={isKn ? 'ಆರ್ಡರ್ ಫಿಲ್ಟರ್‌ಗಳು' : 'Filter orders'}
-              className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="grid grid-cols-2 border-b border-line"
             >
               {(
                 [
-                  { id: 'all', labelEn: 'All', labelKn: 'ಎಲ್ಲಾ' },
-                  { id: 'active', labelEn: 'Active', labelKn: 'ಸಕ್ರಿಯ' },
-                  { id: 'pickup', labelEn: 'Pickup', labelKn: 'ಪಿಕಪ್' },
-                  { id: 'delivery', labelEn: 'Delivery', labelKn: 'ಡೆಲಿವರಿ' },
-                  { id: 'cancelled', labelEn: 'Cancelled', labelKn: 'ರದ್ದಾದವು' },
-                  { id: 'completed', labelEn: 'Completed', labelKn: 'ಪೂರ್ಣ' },
+                  { id: 'active', labelEn: 'Active', labelKn: 'ಸಕ್ರಿಯ', count: filterCounts.active },
+                  { id: 'completed', labelEn: 'Past', labelKn: 'ಹಿಂದಿನವು', count: Math.max(0, orders.length - filterCounts.active) },
                 ] as const
-              ).map((chip) => {
-                const selected = activeFilter === chip.id;
-                const count = filterCounts[chip.id];
+              ).map((tab) => {
+                const selected =
+                  tab.id === 'active'
+                    ? activeFilter === 'active'
+                    : activeFilter !== 'active';
                 return (
                   <button
-                    key={chip.id}
+                    key={tab.id}
                     type="button"
                     role="tab"
                     aria-selected={selected}
-                    onClick={() => setActiveFilter(chip.id)}
-                    className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-extrabold transition ${
+                    onClick={() => setActiveFilter(tab.id)}
+                    className={`relative inline-flex min-h-[44px] items-center justify-center gap-2 text-sm font-semibold leading-[1.5] transition ${
                       selected
-                        ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
-                        : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                        ? 'text-brand dark:text-info'
+                        : 'text-ink-secondary hover:text-ink'
                     }`}
                   >
-                    <span>{isKn ? chip.labelKn : chip.labelEn}</span>
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
-                        selected ? 'bg-white/15 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                      }`}
-                    >
-                      {count}
-                    </span>
+                    <span>{isKn ? tab.labelKn : tab.labelEn}</span>
+                    <StatusPill tone={selected ? 'brand' : 'neutral'} className="tabular-nums">
+                      {tab.count}
+                    </StatusPill>
+                    {selected && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute right-4 bottom-0 left-4 h-0.5 rounded-full bg-brand dark:bg-accent"
+                      />
+                    )}
                   </button>
                 );
               })}
             </div>
 
             {filteredOrders.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-7 text-center">
-                <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                  {activeFilter === 'active'
+              <EmptyState
+                icon={Clock}
+                title={
+                  activeFilter === 'active'
                     ? isKn
                       ? 'ಪ್ರಸ್ತುತ ಸಕ್ರಿಯ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.'
                       : 'No active orders right now.'
                     : isKn
-                    ? 'ಈ ಫಿಲ್ಟರ್‌ಗೆ ಹೊಂದಿಕೆಯಾಗುವ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.'
-                    : 'No loaded orders match this filter.'}
-                </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  {activeFilter === 'active'
+                      ? 'ಹಿಂದಿನ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.'
+                      : 'No past orders yet.'
+                }
+                description={
+                  activeFilter === 'active'
                     ? isKn
-                      ? 'ಹಳೆಯ ಅಥವಾ ಪೂರ್ಣಗೊಂಡ ಆರ್ಡರ್‌ಗಳನ್ನು ವೀಕ್ಷಿಸಿ, ಅಥವಾ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ.'
-                      : 'View past orders or browse local stores.'
+                      ? 'ಹಳೆಯ ಆರ್ಡರ್‌ಗಳನ್ನು ನೋಡಿ ಅಥವಾ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳನ್ನು ಅನ್ವೇಷಿಸಿ.'
+                      : 'Check your past orders or browse local stores.'
                     : isKn
-                    ? 'ಮತ್ತೊಂದು ಫಿಲ್ಟರ್ ಆಯ್ಕೆಮಾಡಿ ಅಥವಾ ಎಲ್ಲಾ ಆರ್ಡರ್‌ಗಳನ್ನು ನೋಡಿ.'
-                    : 'Try another filter or view all your orders.'}
-                </p>
-                <div className="mt-3 flex flex-wrap justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveFilter('all')}
-                    className="inline-flex min-h-[44px] items-center rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-white"
-                  >
-                    {activeFilter === 'active'
-                      ? (isKn ? 'ಹಿಂದಿನ ಆರ್ಡರ್‌ಗಳನ್ನು ನೋಡಿ' : 'View Past Orders')
-                      : (isKn ? 'ಎಲ್ಲಾ ಆರ್ಡರ್‌ಗಳನ್ನು ತೋರಿಸಿ' : 'Show All Orders')}
-                  </button>
-                  {activeFilter === 'active' && (
-                    <Link
-                      href={`/${locale}/stores`}
-                      className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300"
-                    >
-                      {isKn ? 'ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ' : 'Browse Stores'}
-                    </Link>
-                  )}
-                </div>
-              </div>
+                      ? 'ನಿಮ್ಮ ಸಕ್ರಿಯ ಆರ್ಡರ್‌ಗಳು ಪೂರ್ಣಗೊಂಡಾಗ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.'
+                      : 'Completed and cancelled orders will appear here.'
+                }
+                ctaLabel={
+                  activeFilter === 'active'
+                    ? isKn
+                      ? 'ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ'
+                      : 'Browse Stores'
+                    : isKn
+                      ? 'ಸಕ್ರಿಯ ಆರ್ಡರ್ ನೋಡಿ'
+                      : 'View Active Orders'
+                }
+                onCta={() => {
+                  if (activeFilter === 'active') router.push(`/${locale}/stores`);
+                  else setActiveFilter('active');
+                }}
+              />
             ) : (
               filteredOrders.map((ord) => {
                 const storeLabel = sanitizeCustomerDisplayLabel(
@@ -984,7 +965,7 @@ export default function CustomerOrdersPage() {
                     ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300'
                     : ord.status === 'NO_SHOW_DISPUTED'
                       ? 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200'
-                    : 'bg-[#1E3A8A]/10 dark:bg-blue-500/15 text-[#1E3A8A] dark:text-blue-300';
+                    : 'bg-info-surface dark:bg-blue-500/15 text-brand dark:text-info';
                 return (
                   <div
                     key={ord.id}
@@ -994,12 +975,12 @@ export default function CustomerOrdersPage() {
                     {/* Redesign 1 Order Card Header */}
                     <div className="space-y-1.5">
                       <div className="flex items-start justify-between gap-2">
-                        <p className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-extrabold leading-snug text-slate-950 dark:text-slate-50">
+                        <p className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-bold leading-snug text-slate-950 dark:text-slate-50">
                           <Store className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
                           <span className="truncate">{storeLabel}</span>
-                          <BadgeCheck className="h-4 w-4 shrink-0 text-[#10B981]" aria-label={isKn ? 'ಪರಿಶೀಲಿತ ಅಂಗಡಿ' : 'Verified store'} />
+                          <BadgeCheck className="h-4 w-4 shrink-0 text-success" aria-label={isKn ? 'ಪರಿಶೀಲಿತ ಅಂಗಡಿ' : 'Verified store'} />
                         </p>
-                        <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${statusBadgeCls}`}>
+                        <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ${statusBadgeCls}`}>
                           {getLocalizedStatusLabel(ord.status, isKn)}
                         </span>
                       </div>
@@ -1010,12 +991,12 @@ export default function CustomerOrdersPage() {
                             value={getOrderDisplayNumber(ord)}
                             locale={isKn ? 'kn' : 'en'}
                             label={`#${getOrderDisplayNumber(ord)}`}
-                            className="!min-h-7 h-7 rounded-md border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-2 font-code-id text-[11px]"
+                            className="!min-h-7 h-7 rounded-md border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-2 font-code-id text-xs"
                           />
                           {ticketsByOrderId[ord.id] && (
                             <Link
                               href={`/${locale}/account/tickets`}
-                              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/45 px-1.5 py-0.5 text-[11px] font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-100"
+                              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/45 px-1.5 py-0.5 text-xs font-bold text-brand dark:text-info hover:bg-blue-100"
                             >
                               <LifeBuoy className="h-3 w-3 shrink-0" aria-hidden="true" />
                               <span>{ticketsByOrderId[ord.id].ticketNo}</span>
@@ -1031,11 +1012,11 @@ export default function CustomerOrdersPage() {
                               </span>
                             </Link>
                           )}
-                          <span className={`shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-bold ${isPickup ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300' : 'bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300'}`}>
+                          <span className={`shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-bold ${isPickup ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300' : 'bg-blue-50 dark:bg-blue-950/45 text-brand dark:text-info'}`}>
                             {isPickup ? (isKn ? 'ಪಿಕಪ್' : 'Pickup') : isKn ? 'ಡೆಲಿವರಿ' : 'Delivery'}
                           </span>
                           {ord.couponCode && (
-                            <span className="shrink-0 whitespace-nowrap rounded-md bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
+                            <span className="shrink-0 whitespace-nowrap rounded-md bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
                               <CodeText>{ord.couponCode}</CodeText>{' '}
                               {ord.deliveryDiscountAmount && !(ord.discountAmount)
                                 ? isKn ? '· ಉಚಿತ' : '· Free'
@@ -1043,12 +1024,12 @@ export default function CustomerOrdersPage() {
                             </span>
                           )}
                           {(ord.referralCreditUsed || 0) > 0 && (
-                            <span className="shrink-0 whitespace-nowrap rounded-md bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 text-[11px] font-bold text-amber-900 dark:text-amber-200">
+                            <span className="shrink-0 whitespace-nowrap rounded-md bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 text-xs font-bold text-amber-900 dark:text-amber-200">
                               {tPay('referralCreditApplied')} · {formatInr(-(ord.referralCreditUsed || 0))}
                             </span>
                           )}
                         </div>
-                        <span className="shrink-0 whitespace-nowrap text-base font-extrabold tabular-nums text-slate-950 dark:text-slate-50">
+                        <span className="shrink-0 whitespace-nowrap text-base font-bold tabular-nums text-slate-950 dark:text-slate-50">
                           {formatInr(ord.grandTotal)}
                         </span>
                       </div>
@@ -1095,9 +1076,9 @@ export default function CustomerOrdersPage() {
                       >
                         {progressSteps.map((step, index) => (
                           <div key={`${ord.id}-step-${index}`} className="min-w-0">
-                            <div className={`h-1.5 rounded-full ${index < progressStep ? 'bg-[#10B981]' : 'bg-slate-200 dark:bg-slate-700'}`} />
+                            <div className={`h-1.5 rounded-full ${index < progressStep ? 'bg-success' : 'bg-slate-200 dark:bg-slate-700'}`} />
                             <p
-                              className={`mt-1 text-center text-[9.5px] font-semibold leading-tight break-words sm:text-xs ${
+                              className={`mt-1 text-center text-[9.5px] font-semibold leading-[1.5] break-words sm:text-xs ${
                                 index < progressStep ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-400'
                               }`}
                             >
@@ -1111,7 +1092,7 @@ export default function CustomerOrdersPage() {
                     {/* Notice Strip for Disputed / Cancelled / Auto-Cancelled */}
                     {ord.status === 'NO_SHOW_DISPUTED' && (
                       <div className="space-y-1 rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs text-amber-950 dark:text-amber-200">
-                        <p className="font-extrabold">
+                        <p className="font-bold">
                           {isKn ? 'ಆರ್ಡರ್ ವಿವಾದ ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ' : 'Order marked No-Show / Disputed'}
                         </p>
                         <p>
@@ -1148,7 +1129,7 @@ export default function CustomerOrdersPage() {
                       <>
                         {ord.status === 'PENDING_ACCEPTANCE' && (
                           <div className="space-y-2">
-                            <p className="flex items-center gap-1.5 rounded-xl bg-[#F59E0B]/15 px-3 py-2 text-xs text-[#1E3A8A] dark:text-blue-300">
+                            <p className="flex items-center gap-1.5 rounded-xl bg-accent-surface px-3 py-2 text-xs text-brand dark:text-info">
                               <Clock className="h-3.5 w-3.5 shrink-0" />
                               <span>
                                 {isKn ? (
@@ -1216,7 +1197,7 @@ export default function CustomerOrdersPage() {
                                       {ord.utrLast4 ? ` · UTR ****${ord.utrLast4}` : ''}
                                     </span>
                                   </span>
-                                  <span className="shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-900/45 px-2 py-0.5 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300">
+                                  <span className="shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-900/45 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
                                     {tPay('verified')}
                                   </span>
                                 </div>
@@ -1245,10 +1226,10 @@ export default function CustomerOrdersPage() {
                             );
 
                           return (
-                            <div className="space-y-3 rounded-xl border border-[#1E3A8A]/20 dark:border-blue-700/50 bg-[#1E3A8A]/5 dark:bg-blue-500/10 px-3 py-3 text-xs text-[#1E3A8A] dark:text-blue-300">
+                            <div className="space-y-3 rounded-xl border border-line-strong dark:border-blue-700/50 bg-info-surface dark:bg-blue-500/10 px-3 py-3 text-xs text-brand dark:text-info">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex min-w-0 items-center gap-2">
-                                  <Wallet className="h-4 w-4 shrink-0 text-[#10B981]" />
+                                  <Wallet className="h-4 w-4 shrink-0 text-success" />
                                   <span className="min-w-0 font-semibold">
                                     {selectedMethod === 'CASH'
                                       ? tPay('cashOnPickup')
@@ -1270,7 +1251,7 @@ export default function CustomerOrdersPage() {
                                   </span>
                                 </div>
                                 <span
-                                  className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+                                  className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${
                                     verificationStatus === 'MARKED_PAID'
                                       ? 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200'
                                       : 'bg-slate-200/80 text-slate-800 dark:text-slate-200'
@@ -1283,7 +1264,7 @@ export default function CustomerOrdersPage() {
                               </div>
 
                               {(ord.paymentMethod === 'CASH' || ord.utrLast4) && (
-                                <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
                                   {ord.paymentMethod === 'CASH' && (
                                     <span className="rounded-md bg-white dark:bg-slate-900 px-2 py-0.5 border border-slate-200 dark:border-slate-800">
                                       {tPay('cashOnPickup')}
@@ -1302,7 +1283,7 @@ export default function CustomerOrdersPage() {
                                   {directUpiLink && (
                                     <a
                                       href={directUpiLink}
-                                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#1E3A8A]/90"
+                                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-hover"
                                     >
                                       <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
                                       <span>
@@ -1310,7 +1291,7 @@ export default function CustomerOrdersPage() {
                                       </span>
                                     </a>
                                   )}
-                                  <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                                  <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                                     {tPay('upiDeclineHint')}
                                   </p>
                                   <OrderPaymentFallbackCard
@@ -1325,7 +1306,7 @@ export default function CustomerOrdersPage() {
                               )}
 
                               {verificationStatus === 'MARKED_PAID' && (
-                                <p className="text-[11px] font-semibold text-amber-900 dark:text-amber-200">
+                                <p className="text-xs font-semibold text-amber-900 dark:text-amber-200">
                                   {tPay('awaitingSellerVerification')}
                                 </p>
                               )}
@@ -1346,9 +1327,9 @@ export default function CustomerOrdersPage() {
                                                 [ord.id]: methodOption,
                                               }))
                                             }
-                                            className={`min-h-9 rounded-lg border px-3 text-[11px] font-extrabold transition ${
+                                            className={`min-h-9 rounded-lg border px-3 text-xs font-bold transition ${
                                               activeMethod
-                                                ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-white'
+                                                ? 'border-brand dark:border-blue-400 bg-brand text-white'
                                                 : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                                             }`}
                                           >
@@ -1361,7 +1342,7 @@ export default function CustomerOrdersPage() {
                                   <div className="flex flex-wrap items-end gap-2">
                                     {selectedMethod !== 'CASH' && (
                                       <label className="min-w-[140px] flex-1">
-                                        <span className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                                        <span className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
                                           {tPay('utrLast4Label')}
                                         </span>
                                         <input
@@ -1377,7 +1358,7 @@ export default function CustomerOrdersPage() {
                                             }))
                                           }
                                           placeholder={tPay('utrLast4Placeholder')}
-                                          className="min-h-11 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-bold tracking-widest text-slate-900 dark:text-slate-100 placeholder:tracking-normal focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none"
+                                          className="min-h-11 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-bold tracking-widest text-slate-900 dark:text-slate-100 placeholder:tracking-normal focus:border-brand dark:focus:border-accent focus:outline-none"
                                         />
                                       </label>
                                     )}
@@ -1385,7 +1366,7 @@ export default function CustomerOrdersPage() {
                                       type="button"
                                       disabled={markingPaidId === ord.id}
                                       onClick={() => void handleMarkPaid(ord)}
-                                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-white hover:bg-[#1E3A8A]/90 disabled:opacity-60"
+                                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-bold text-white hover:bg-brand-hover disabled:opacity-60"
                                     >
                                       {markingPaidId === ord.id ? (
                                         <HyloSpinner size="sm" label={null} />
@@ -1414,7 +1395,7 @@ export default function CustomerOrdersPage() {
                               type="button"
                               disabled={confirmingReceiptId === ord.id}
                               onClick={() => void handleConfirmReceived(ord)}
-                              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-extrabold text-white disabled:opacity-50"
+                              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-bold text-white disabled:opacity-50"
                             >
                               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                               {confirmingReceiptId === ord.id
@@ -1426,12 +1407,12 @@ export default function CustomerOrdersPage() {
 
                         {ord.status === 'COMPLETED' && (
                           <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/90 dark:bg-emerald-950/55 px-3 py-2">
-                            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-900 dark:text-emerald-200">
-                              <CheckCircle2 className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
+                            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-900 dark:text-emerald-200">
+                              <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
                               {isKn ? 'ತಲುಪಿಸಲಾಗಿದೆ & ಪೂರ್ಣಗೊಂಡಿದೆ' : 'Delivered'}
                             </span>
                             {ord.completedAt && (
-                              <span className="text-[11px] font-semibold text-emerald-800/80">
+                              <span className="text-xs font-semibold text-emerald-800/80">
                                 {new Date(ord.completedAt).toLocaleDateString(isKn ? 'kn-IN' : 'en-IN')}
                               </span>
                             )}
@@ -1448,17 +1429,17 @@ export default function CustomerOrdersPage() {
                                       key={star}
                                       className={`h-4 w-4 ${
                                         star <= (ord.rating?.stars || 0)
-                                          ? 'fill-[#F59E0B] text-[#F59E0B]'
+                                          ? 'fill-accent text-accent'
                                           : 'text-slate-300'
                                       }`}
                                       aria-hidden="true"
                                     />
                                   ))}
-                                  <span className="ml-1 text-xs font-extrabold text-slate-900 dark:text-slate-100">
+                                  <span className="ml-1 text-xs font-bold text-slate-900 dark:text-slate-100">
                                     {ord.rating.stars}/5
                                   </span>
                                 </div>
-                                <span className="text-[11px] font-bold text-amber-900 dark:text-amber-200">
+                                <span className="text-xs font-bold text-amber-900 dark:text-amber-200">
                                   {isKn ? 'ನಿಮ್ಮ ರೇಟಿಂಗ್' : 'Rated'}
                                 </span>
                               </div>
@@ -1469,7 +1450,7 @@ export default function CustomerOrdersPage() {
                           ) : (
                             <div className="space-y-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-3">
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
+                                <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
                                   {isKn ? 'ಈ ಆರ್ಡರ್‌ಗೆ ರೇಟಿಂಗ್ ನೀಡಿ' : 'Rate this order'}
                                 </span>
                                 <div className="flex items-center gap-1" role="group" aria-label={isKn ? 'ನಕ್ಷತ್ರ ರೇಟಿಂಗ್' : 'Star rating'}>
@@ -1487,7 +1468,7 @@ export default function CustomerOrdersPage() {
                                       >
                                         <Star
                                           className={`h-5 w-5 transition ${
-                                            active ? 'fill-[#F59E0B] text-[#F59E0B]' : 'text-slate-300'
+                                            active ? 'fill-accent text-accent' : 'text-slate-300'
                                           }`}
                                           aria-hidden="true"
                                         />
@@ -1509,13 +1490,13 @@ export default function CustomerOrdersPage() {
                                       }))
                                     }
                                     placeholder={isKn ? 'ಚಿಕ್ಕ ವಿಮರ್ಶೆ ಬರೆಯಿರಿ (ಐಚ್ಛಿಕ)...' : 'Add a short note (optional)...'}
-                                    className="min-h-10 min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none"
+                                    className="min-h-10 min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-brand dark:focus:border-accent focus:outline-none"
                                   />
                                   <button
                                     type="button"
                                     disabled={submittingRatingId === ord.id}
                                     onClick={() => void handleSubmitRating(ord)}
-                                    className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-white hover:bg-[#162C6B] disabled:opacity-50"
+                                    className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-brand px-3.5 text-xs font-bold text-white hover:bg-brand-hover disabled:opacity-50"
                                   >
                                     {submittingRatingId === ord.id
                                       ? isKn ? 'ಉಳಿಸಲಾಗುತ್ತಿದೆ...' : 'Saving...'
@@ -1600,13 +1581,13 @@ export default function CustomerOrdersPage() {
                                       rows={2}
                                       value={cancelRequestReason}
                                       onChange={(event) => setCancelRequestReason(event.target.value)}
-                                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+                                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-brand dark:focus:border-accent focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:focus-visible:ring-accent"
                                     />
                                     <div className="flex flex-wrap gap-2">
                                       <button
                                         type="submit"
                                         disabled={requestingCancellation}
-                                        className="min-h-11 rounded-xl bg-rose-700 px-3.5 text-xs font-extrabold text-white disabled:opacity-50"
+                                        className="min-h-11 rounded-xl bg-rose-700 px-3.5 text-xs font-bold text-white disabled:opacity-50"
                                       >
                                         {requestingCancellation
                                           ? (isKn ? 'ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...' : 'Submitting...')
@@ -1641,12 +1622,12 @@ export default function CustomerOrdersPage() {
                         {ord.fulfillmentMode === 'SELF_PICKUP' &&
                           ord.pickupCode &&
                           ACTIVE_STATUSES.has(ord.status) && (
-                          <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200/70 bg-[#10B981]/10 px-3 py-2 text-xs font-bold text-emerald-900 dark:text-emerald-200">
+                          <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200/70 bg-success-surface px-3 py-2 text-xs font-bold text-emerald-900 dark:text-emerald-200">
                             <span className="inline-flex min-w-0 items-center gap-1.5">
-                              <KeyRound className="h-4 w-4 shrink-0 text-[#10B981]" />
+                              <KeyRound className="h-4 w-4 shrink-0 text-success" />
                               <span className="truncate">
                                 {isKn ? 'ಪಿಕಪ್ OTP: ' : 'Self-Pickup OTP: '}
-                                <CodeText className="text-sm font-extrabold tracking-widest text-[#10B981]">
+                                <CodeText className="text-sm font-bold tracking-widest text-success">
                                   {ord.pickupCode}
                                 </CodeText>
                               </span>
@@ -1679,7 +1660,7 @@ export default function CustomerOrdersPage() {
                       <button
                         type="button"
                         onClick={() => setDetailsOrderTarget(ord)}
-                        className="hd-hit-expand inline-flex h-8 items-center gap-0.5 whitespace-nowrap text-xs font-extrabold text-slate-900 dark:text-slate-100 hover:text-[#1E3A8A] dark:hover:text-blue-300"
+                        className="hd-hit-expand inline-flex h-8 items-center gap-0.5 whitespace-nowrap text-xs font-bold text-slate-900 dark:text-slate-100 hover:text-brand dark:hover:text-info"
                       >
                         <span>
                           {isKn
@@ -1695,7 +1676,7 @@ export default function CustomerOrdersPage() {
                           onClick={() => setConcernOrder(ord)}
                           className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-700"
                         >
-                          <LifeBuoy className="h-3.5 w-3.5 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
+                          <LifeBuoy className="h-3.5 w-3.5 text-brand dark:text-info" aria-hidden="true" />
                           <span>{isKn ? 'ದೂರು ನೀಡಿ' : 'Raise Concern'}</span>
                         </button>
 
@@ -1704,7 +1685,7 @@ export default function CustomerOrdersPage() {
                             type="button"
                             disabled={reorderingId === ord.id}
                             onClick={() => void handleReorder(ord)}
-                            className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#1E3A8A]/35 bg-white dark:bg-slate-900 px-2.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 transition hover:bg-blue-50 dark:hover:bg-blue-900/45 disabled:opacity-50"
+                            className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-line-strong bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-brand dark:text-info transition hover:bg-blue-50 dark:hover:bg-blue-900/45 disabled:opacity-50"
                           >
                             <RotateCcw className={`h-3.5 w-3.5 ${reorderingId === ord.id ? 'animate-spin' : ''}`} aria-hidden="true" />
                             <span>{isKn ? 'ಮರು-ಆರ್ಡರ್' : 'Reorder'}</span>
@@ -1722,7 +1703,7 @@ export default function CustomerOrdersPage() {
                 type="button"
                 disabled={loadingMore}
                 onClick={() => void handleLoadMoreOrders()}
-                className="min-h-[44px] w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+                className="min-h-[44px] w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold text-brand dark:text-info shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
               >
                 {loadingMore
                   ? isKn
@@ -1845,11 +1826,11 @@ export default function CustomerOrdersPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="order-details-title"
-            className="w-full max-w-xl overflow-y-auto rounded-t-2xl bg-white dark:bg-slate-900 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl sm:max-h-[85dvh] sm:rounded-2xl"
+            className="w-full max-w-xl overflow-y-auto rounded-t-2xl bg-white dark:bg-slate-900 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lg sm:max-h-[85dvh] sm:rounded-2xl"
           >
             <div className="sticky top-0 z-10 -mx-4 -mt-4 flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3">
               <div>
-                <h2 id="order-details-title" className="text-base font-extrabold text-slate-950 dark:text-slate-50">
+                <h2 id="order-details-title" className="text-base font-bold text-slate-950 dark:text-slate-50">
                   {isKn ? 'ಆರ್ಡರ್ ವಿವರಗಳು' : 'Order Details'}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1928,13 +1909,13 @@ export default function CustomerOrdersPage() {
                   </div>
                 )}
                 <div className="flex justify-between gap-3 border-t border-slate-200 dark:border-slate-800 pt-2 text-sm">
-                  <span className="font-extrabold">{isKn ? 'ಪಾವತಿಸಬೇಕಾದ ಮೊತ್ತ' : 'Total payable'}</span>
+                  <span className="font-bold">{isKn ? 'ಪಾವತಿಸಬೇಕಾದ ಮೊತ್ತ' : 'Total payable'}</span>
                   <strong className="whitespace-nowrap tabular-nums">{formatInr(detailsOrderTarget.grandTotal)}</strong>
                 </div>
               </div>
 
               <div className="space-y-1 rounded-xl border border-slate-200 dark:border-slate-800 p-3 text-xs text-slate-700 dark:text-slate-300">
-                <p className="font-extrabold text-slate-900 dark:text-slate-100">
+                <p className="font-bold text-slate-900 dark:text-slate-100">
                   {isKn ? 'ಪಾವತಿ' : 'Payment'}: {detailsOrderTarget.paymentStatus === 'PAID_CONFIRMED'
                     ? detailsOrderTarget.status === 'COMPLETED'
                       ? (isKn ? 'ಪಾವತಿಸಲಾಗಿದೆ · ಪೂರ್ಣಗೊಂಡಿದೆ' : 'Paid · Completed')

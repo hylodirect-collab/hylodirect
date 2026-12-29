@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
   ArrowLeft,
@@ -11,7 +12,6 @@ import {
   ChevronDown,
   ChevronUp,
   Minus,
-  PackageCheck,
   Plus,
   Receipt,
   ShieldCheck,
@@ -48,11 +48,13 @@ import {
   type EtaCoordinates,
 } from '@/lib/logistics/eta';
 import { SmoothImage } from '@/components/common/SmoothImage';
+import { EmptyState } from '@/components/common/EmptyState';
 import type { StoreProfile } from '@/types/catalog';
 
 export function CartPageClient() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
+  const router = useRouter();
   const tEta = useTranslations('orderEta');
   const { user } = useAuthSession();
   const [cachedDeliveryCoords, setCachedDeliveryCoords] = useState<EtaCoordinates | null>(null);
@@ -288,7 +290,7 @@ export function CartPageClient() {
 
   const content = !cartReady ? (
     <div role="status" className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center">
-      <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-200 dark:border-slate-800 border-t-[#1E3A8A]" />
+      <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-200 dark:border-slate-800 border-t-brand" />
       <p className="mt-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
         {isKn ? 'ನಿಮ್ಮ ಬುಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ…' : 'Loading your cart…'}
       </p>
@@ -314,7 +316,7 @@ export function CartPageClient() {
       <button
         type="button"
         onClick={retryCartStorage}
-        className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#1E3A8A] px-5 text-sm font-bold text-white"
+        className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-5 text-sm font-bold text-white"
       >
         {isKn ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry'}
       </button>
@@ -323,44 +325,17 @@ export function CartPageClient() {
     <div className="space-y-4">
       {writeIssueNotice}
 
-      {/* Polished Empty Card */}
-      <section className="rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-xs dark:border-slate-700 dark:bg-slate-800 sm:p-8">
-        <div className="relative mx-auto flex h-16 w-16 items-center justify-center">
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 rounded-2xl bg-blue-100/70 blur-[2px] dark:bg-blue-900/40"
-          />
-          <span className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-[#1E3A8A] ring-1 ring-blue-200/70 dark:bg-blue-950/70 dark:text-blue-300 dark:ring-blue-800/60">
-            <ShoppingBag className="h-7 w-7" aria-hidden="true" />
-          </span>
-        </div>
-        <h2 className="mt-4 text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-200">
-          {isKn ? 'ನಿಮ್ಮ ಬುಟ್ಟಿ ಖಾಲಿಯಾಗಿದೆ' : 'Your cart is empty'}
-        </h2>
-        <p className="mx-auto mt-1 max-w-xs text-xs font-normal leading-relaxed text-slate-600 dark:text-slate-400">
-          {isKn
+      <EmptyState
+        icon={ShoppingBag}
+        title={isKn ? 'ನಿಮ್ಮ ಬುಟ್ಟಿ ಖಾಲಿಯಾಗಿದೆ' : 'Your cart is empty'}
+        description={
+          isKn
             ? 'ನಿಮ್ಮ ಹತ್ತಿರದ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳಿಂದ ತಾಜಾ ವಸ್ತುಗಳನ್ನು ಸೇರಿಸಿ — 15–30 ನಿಮಿಷಗಳಲ್ಲಿ ಡೆಲಿವರಿ.'
-            : 'Discover trusted neighborhood shops near you and get essentials delivered fast.'}
-        </p>
-        <div className="mt-5 flex flex-col items-center gap-2 sm:flex-row sm:justify-center">
-          <Link
-            href={`/${locale}/stores`}
-            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-5 text-sm font-medium text-white shadow-xs transition hover:bg-[#14295F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] dark:bg-[#F59E0B] dark:text-slate-900 dark:hover:bg-amber-400 sm:w-auto"
-          >
-            <span>{isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ' : 'Browse local stores'}</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          {user && (
-            <Link
-              href={`/${locale}/orders`}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-4 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 sm:w-auto"
-            >
-              <PackageCheck className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
-              <span>{isKn ? 'ನಿಮ್ಮ ಆರ್ಡರ್‌ಗಳನ್ನು ನೋಡಿ' : 'View your orders'}</span>
-            </Link>
-          )}
-        </div>
-      </section>
+            : 'Discover trusted neighborhood shops near you and get essentials delivered fast.'
+        }
+        ctaLabel={isKn ? 'ಶಾಪಿಂಗ್ ಪ್ರಾರಂಭಿಸಿ' : 'Start Shopping'}
+        onCta={() => router.push(`/${locale}/stores`)}
+      />
 
       {/* Compact 3-Item Trust Strip (Pan-India, zero reads) */}
       <section
@@ -372,7 +347,7 @@ export function CartPageClient() {
             key: 'delivery',
             icon: Truck,
             label: isKn ? '15–30 ನಿ. ಡೆಲಿವರಿ' : '15–30 min delivery',
-            tint: 'text-[#1E3A8A] bg-blue-50 dark:bg-blue-950/50 dark:text-blue-300',
+            tint: 'text-brand dark:text-info bg-info-surface',
           },
           {
             key: 'price',
@@ -394,7 +369,7 @@ export function CartPageClient() {
             <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${tint}`}>
               <TrustIcon className="h-4 w-4" aria-hidden="true" />
             </span>
-            <span className="mt-1.5 text-[11px] font-medium leading-tight text-slate-700 dark:text-slate-300">
+            <span className="mt-1.5 text-xs font-medium leading-[1.5] text-slate-700 dark:text-slate-300">
               {label}
             </span>
           </div>
@@ -411,7 +386,7 @@ export function CartPageClient() {
             <Link
               key={v.id}
               href={`/${locale}/stores?vertical=${encodeURIComponent(v.id)}`}
-              className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-full border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-800 shadow-2xs transition hover:border-[#1E3A8A]/40 hover:bg-blue-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-full border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-800 shadow-2xs transition hover:border-line-strong hover:bg-blue-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               {isKn ? v.labelKn : v.labelEn}
             </Link>
@@ -430,12 +405,12 @@ export function CartPageClient() {
               <Link
                 key={`${entry.storeId}:${entry.itemId}`}
                 href={`/${locale}/store/${encodeURIComponent(entry.storeId)}/product/${encodeURIComponent(entry.itemId)}`}
-                className="flex w-40 shrink-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs transition hover:border-[#1E3A8A]/40 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-blue-500/60"
+                className="flex w-40 shrink-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs transition hover:border-line-strong dark:border-slate-700 dark:bg-slate-800 dark:hover:border-blue-500/60"
               >
                 <p className="line-clamp-2 text-xs font-medium leading-snug text-slate-900 dark:text-slate-200">
                   {(isKn ? entry.nameKn : entry.nameEn) || entry.nameEn || entry.nameKn}
                 </p>
-                <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#1E3A8A] dark:text-blue-300">
+                <span className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-brand dark:text-info">
                   <span>{isKn ? 'ನೋಡಿ & ಸೇರಿಸಿ' : 'View & add'}</span>
                   <ArrowRight className="h-3 w-3 shrink-0" aria-hidden="true" />
                 </span>
@@ -470,19 +445,19 @@ export function CartPageClient() {
       <section className="overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)]">
         <div className="flex items-center justify-between gap-2 px-3 py-2.5">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-[#10B981]">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-success">
               <BadgeCheck className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h2 className="truncate text-sm font-extrabold text-slate-950 dark:text-slate-50">
+              <h2 className="truncate text-sm font-bold text-slate-950 dark:text-slate-50">
                 {sanitizeCustomerDisplayLabel(
                   (isKn ? cart.storeName.kn : cart.storeName.en) || cart.storeName.en,
                   isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' : 'Local store'
                 )}
               </h2>
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
                 <span className={`inline-flex items-center gap-1 font-bold ${storeAvail?.isOpen === false ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}`}>
-                  <span className={`h-1.5 w-1.5 rounded-full ${storeAvail?.isOpen === false ? 'bg-rose-500' : 'bg-[#10B981]'}`} />
+                  <span className={`h-1.5 w-1.5 rounded-full ${storeAvail?.isOpen === false ? 'bg-rose-500' : 'bg-success'}`} />
                   {storeAvail?.isOpen === false ? (isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed') : isKn ? 'ತೆರೆದಿದೆ' : 'Open'}
                 </span>
                 <span aria-hidden="true">•</span>
@@ -508,15 +483,15 @@ export function CartPageClient() {
           </div>
           <Link
             href={`/${locale}/store/${encodeURIComponent(cart.storeId)}`}
-            className="hd-hit-expand inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg px-2 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/45"
+            className="hd-hit-expand inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg px-2 text-xs font-bold text-brand dark:text-info hover:bg-blue-50 dark:hover:bg-blue-900/45"
           >
             + {isKn ? 'ಇನ್ನಷ್ಟು' : 'Add more'}
           </Link>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-emerald-100 bg-emerald-50/75 px-3 py-1.5 text-[11px] dark:border-emerald-700/70 dark:bg-emerald-950/75">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-emerald-100 bg-emerald-50/75 px-3 py-1.5 text-xs dark:border-emerald-700/70 dark:bg-emerald-950/75">
           <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-emerald-900 dark:text-emerald-200">
-            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#10B981] dark:text-emerald-400" aria-hidden="true" />
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success dark:text-emerald-400" aria-hidden="true" />
             <span className="truncate">
               {deliveryWaivedByCoupon
                 ? isKn
@@ -535,7 +510,7 @@ export function CartPageClient() {
                       : 'Free counter self-pickup available'}
             </span>
           </span>
-          <span className="shrink-0 whitespace-nowrap rounded-full bg-emerald-100 dark:bg-emerald-900/70 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:text-emerald-200">
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-emerald-100 dark:bg-emerald-900/70 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-200">
             {isKn ? 'ಗುಪ್ತ ಶುಲ್ಕವಿಲ್ಲ' : 'No markups'}
           </span>
         </div>
@@ -572,17 +547,17 @@ export function CartPageClient() {
                 ))}
               </div>
               <div className="min-w-0">
-                <p className="truncate text-xs font-extrabold text-slate-950 dark:text-slate-50">
+                <p className="truncate text-xs font-bold text-slate-950 dark:text-slate-50">
                   {formatItemCount(totalCount, locale)} · {formatInr(subtotal)}
                 </p>
-                <p className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <p className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">
                   {showItemsOpen
                     ? isKn ? 'ಪ್ರಮಾಣ ಬದಲಿಸಲು − / + ಬಳಸಿ' : 'Tap − / + to adjust quantities'
                     : isKn ? 'ವಸ್ತುಗಳನ್ನು ನೋಡಲು / ಬದಲಿಸಲು ಒತ್ತಿ' : 'Tap to view or edit items'}
                 </p>
               </div>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
+            <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-bold text-brand dark:text-info">
               <span>{showItemsOpen ? (isKn ? 'ಮುಚ್ಚಿ' : 'Hide') : isKn ? 'ತೋರಿಸಿ' : 'Edit'}</span>
               {showItemsOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
             </span>
@@ -610,10 +585,10 @@ export function CartPageClient() {
               ))}
             </div>
             <div className="min-w-0">
-              <p className="truncate text-xs font-extrabold text-slate-950 dark:text-slate-50">
+              <p className="truncate text-xs font-bold text-slate-950 dark:text-slate-50">
                 {formatItemCount(totalCount, locale)} · {formatInr(subtotal)}
               </p>
-              <p className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              <p className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">
                 {isKn ? 'ಪ್ರಮಾಣ ಬದಲಿಸಲು − / + ಬಳಸಿ' : 'Tap − / + to adjust quantities'}
               </p>
             </div>
@@ -668,10 +643,10 @@ export function CartPageClient() {
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
-                          <h3 className="line-clamp-1 text-xs font-extrabold text-slate-950 dark:text-slate-50 sm:text-sm">
+                          <h3 className="line-clamp-1 text-xs font-bold text-slate-950 dark:text-slate-50 sm:text-sm">
                             {name}
                           </h3>
-                          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                             {item.isCombo
                               ? isKn
                                 ? `ಕಾಂಬೊ · ${formatItemCount(item.bundleConstituents?.length || 0, locale)}`
@@ -695,15 +670,15 @@ export function CartPageClient() {
 
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="whitespace-nowrap text-xs font-extrabold text-slate-950 dark:text-slate-50 tabular-nums sm:text-sm">
+                          <span className="whitespace-nowrap text-xs font-bold text-slate-950 dark:text-slate-50 tabular-nums sm:text-sm">
                             {formatInr(item.sellingPrice * item.qty)}
                           </span>
                           {item.mrp > item.sellingPrice && (
                             <>
-                              <span className="whitespace-nowrap text-[11px] text-slate-400 line-through tabular-nums">
+                              <span className="whitespace-nowrap text-xs text-slate-400 line-through tabular-nums">
                                 {formatInr(item.mrp * item.qty)}
                               </span>
-                              <span className="whitespace-nowrap rounded bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300">
+                              <span className="whitespace-nowrap rounded bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                                 {isKn ? `${formatInr(itemSavings)} ಉಳಿತಾಯ` : `Save ${formatInr(itemSavings)}`}
                               </span>
                             </>
@@ -711,7 +686,7 @@ export function CartPageClient() {
                         </div>
 
                         <div
-                          className="inline-flex h-7 shrink-0 items-center rounded-full border border-[#1E3A8A]/25 dark:border-blue-700/55 bg-white dark:bg-slate-900"
+                          className="inline-flex h-7 shrink-0 items-center rounded-full border border-line-strong dark:border-blue-700/55 bg-white dark:bg-slate-900"
                           onClick={(event) => event.stopPropagation()}
                         >
                           <button
@@ -721,11 +696,11 @@ export function CartPageClient() {
                               updateQty(item.storeItemId, -1);
                             }}
                             aria-label={isKn ? `${name} ಪ್ರಮಾಣ ಕಡಿಮೆ ಮಾಡಿ` : `Decrease ${name} quantity`}
-                            className="hd-hit-expand inline-flex h-7 w-7 items-center justify-center rounded-l-full text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/45"
+                            className="hd-hit-expand inline-flex h-7 w-7 items-center justify-center rounded-l-full text-brand dark:text-info hover:bg-blue-50 dark:hover:bg-blue-900/45"
                           >
                             <Minus className="h-3 w-3" />
                           </button>
-                          <span aria-live="polite" className="min-w-4 text-center text-xs font-extrabold text-slate-950 dark:text-slate-50 tabular-nums">
+                          <span aria-live="polite" className="min-w-4 text-center text-xs font-bold text-slate-950 dark:text-slate-50 tabular-nums">
                             {item.qty}
                           </span>
                           <button
@@ -735,7 +710,7 @@ export function CartPageClient() {
                               updateQty(item.storeItemId, 1);
                             }}
                             aria-label={isKn ? `${name} ಪ್ರಮಾಣ ಹೆಚ್ಚಿಸಿ` : `Increase ${name} quantity`}
-                            className="hd-hit-expand inline-flex h-7 w-7 items-center justify-center rounded-r-full text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/45"
+                            className="hd-hit-expand inline-flex h-7 w-7 items-center justify-center rounded-r-full text-brand dark:text-info hover:bg-blue-50 dark:hover:bg-blue-900/45"
                           >
                             <Plus className="h-3 w-3" />
                           </button>
@@ -751,12 +726,12 @@ export function CartPageClient() {
       </section>
 
       {/* Collapsible Coupons Section inside Soft Warm Gold/Cream Container */}
-      <div className="rounded-2xl border border-amber-200/70 dark:border-amber-800/60 bg-[#FEF9EC] dark:bg-amber-950/35 p-2 sm:p-2.5">
+      <div className="rounded-2xl border border-amber-200/70 dark:border-amber-800/60 bg-accent-surface dark:bg-amber-950/35 p-2 sm:p-2.5">
         <CouponApplyBox
           locale={locale}
           subtotal={subtotal}
           deliveryFee={preCouponEstDeliveryFee}
-          pincode={storeMeta?.pincodes?.[0] || '581205'}
+          pincode={storeMeta?.pincodes?.[0] || ''}
           items={cart.items.map((item) => ({
             storeItemId: item.storeItemId,
             qty: item.qty,
@@ -777,8 +752,8 @@ export function CartPageClient() {
 
       {/* Compact Order Summary Card */}
       <section className="space-y-2 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)]">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-slate-950 dark:text-slate-50 sm:text-sm">
-          <Receipt className="h-4 w-4 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
+        <div className="flex items-center gap-2 text-xs font-bold text-slate-950 dark:text-slate-50 sm:text-sm">
+          <Receipt className="h-4 w-4 text-brand dark:text-info" aria-hidden="true" />
           <h2>{isKn ? 'ಆರ್ಡರ್ ಸಾರಾಂಶ' : 'Order Summary'}</h2>
         </div>
 
@@ -805,7 +780,7 @@ export function CartPageClient() {
                 {totalSavings > 0 && (
                   <div className="flex items-center justify-between gap-2 font-semibold text-emerald-700 dark:text-emerald-300">
                     <span>{isKn ? 'ವಸ್ತುಗಳ ರಿಯಾಯಿತಿ' : 'Item discount'}</span>
-                    <span className="whitespace-nowrap font-extrabold tabular-nums">
+                    <span className="whitespace-nowrap font-bold tabular-nums">
                       {formatInr(-totalSavings)}
                     </span>
                   </div>
@@ -816,14 +791,14 @@ export function CartPageClient() {
                       {isKn ? 'ಕೂಪನ್ ರಿಯಾಯಿತಿ' : 'Coupon discount'}{' '}
                       <span className="font-code-id">({appliedCoupon?.code})</span>
                     </span>
-                    <span className="whitespace-nowrap font-extrabold tabular-nums">
+                    <span className="whitespace-nowrap font-bold tabular-nums">
                       {formatInr(-couponItemDiscount)}
                     </span>
                   </div>
                 )}
                 <div className="flex items-center justify-between gap-2 text-slate-600 dark:text-slate-300">
                   <span>{isKn ? 'ಡೆಲಿವರಿ / ಪಿಕಪ್' : 'Delivery / Pickup'}</span>
-                  <span className="font-extrabold text-emerald-700 dark:text-emerald-300">
+                  <span className="font-bold text-emerald-700 dark:text-emerald-300">
                     {couponDeliveryWaiver > 0 ? (
                       <>
                         <span className="mr-1 font-medium text-slate-400 line-through">
@@ -839,7 +814,7 @@ export function CartPageClient() {
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-dashed border-slate-200 dark:border-slate-800 pt-2 text-sm font-extrabold text-slate-950 dark:text-slate-50">
+                <div className="flex items-center justify-between border-t border-dashed border-slate-200 dark:border-slate-800 pt-2 text-sm font-bold text-slate-950 dark:text-slate-50">
                   <span>{isKn ? 'ಅಂದಾಜು ಒಟ್ಟು' : 'Estimated total'}</span>
                   <span className="whitespace-nowrap text-base tabular-nums">
                     {formatInr(estimatedPayable)}
@@ -847,8 +822,8 @@ export function CartPageClient() {
                 </div>
 
                 {totalOrderSavings > 0 && (
-                  <div className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200/90 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1.5 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300">
-                    <span aria-hidden="true">🎉</span>
+                  <div className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200/90 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                    <Tag className="h-3.5 w-3.5 shrink-0 text-success" strokeWidth={1.75} aria-hidden="true" />
                     <span>
                       {isKn
                         ? `ಈ ಆರ್ಡರ್‌ನಲ್ಲಿ ನೀವು ${formatInr(totalOrderSavings)} ಉಳಿಸುತ್ತೀರಿ`
@@ -861,8 +836,8 @@ export function CartPageClient() {
           })()}
         </div>
 
-        <div className="flex items-center gap-2 rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-[#EFF6FF] dark:bg-blue-950/45 px-2.5 py-1.5 text-[11px] font-semibold text-[#1E3A8A] dark:text-blue-300">
-          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
+        <div className="flex items-center gap-2 rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-info-surface dark:bg-blue-950/45 px-2.5 py-1.5 text-xs font-semibold text-brand dark:text-info">
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-brand dark:text-info" aria-hidden="true" />
           <span>
             {isKn
               ? 'ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರವೇ UPI ಮೂಲಕ ಪಾವತಿಸಿ.'
@@ -874,13 +849,13 @@ export function CartPageClient() {
   );
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-[#F8FAFC] dark:bg-slate-950">
+    <div className="flex min-h-[100dvh] flex-col bg-canvas dark:bg-slate-950">
       <header className="sticky top-0 z-30 border-b border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
         <div className="mx-auto flex h-12 max-w-5xl items-center justify-between gap-3 px-3.5 sm:h-14 sm:px-6">
           <Link href={`/${locale}`} className="flex items-center gap-2">
             <HyloDirectLogo className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" />
-            <span className="text-sm font-extrabold tracking-tight text-[#1E3A8A] dark:text-blue-300 sm:text-base">
-              Hylo<span className="text-[#F59E0B]">Direct</span>
+            <span className="text-sm font-bold tracking-tight text-brand dark:text-info sm:text-base">
+              Hylo<span className="text-accent">Direct</span>
             </span>
           </Link>
         </div>
@@ -892,39 +867,39 @@ export function CartPageClient() {
           <div className="mx-auto max-w-md">
             <div className="grid grid-cols-[auto_1fr_auto_1fr_auto] items-center gap-1.5">
               <div className="flex flex-col items-center gap-0.5">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#F59E0B] bg-amber-50 dark:bg-amber-950/40 text-[11px] font-extrabold text-[#1E3A8A] dark:text-blue-300">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-accent bg-amber-50 dark:bg-amber-950/40 text-xs font-bold text-brand dark:text-info">
                   1
                 </span>
-                <span className="whitespace-nowrap text-[10px] font-extrabold text-[#1E3A8A] dark:text-blue-300">
+                <span className="whitespace-nowrap text-xs font-bold text-brand dark:text-info">
                   {isKn ? '1. ಬುಟ್ಟಿ & ಕೂಪನ್' : '1. Cart & Coupons'}
                 </span>
               </div>
               <div className="h-0.5 rounded-full bg-slate-200 dark:bg-slate-700" />
               {canProceedToCheckout ? (
                 <Link href={`/${locale}/checkout`} className="flex flex-col items-center gap-0.5">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-[11px] font-bold text-slate-400">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-xs font-bold text-slate-400">
                     2
                   </span>
-                  <span className="whitespace-nowrap text-[10px] font-semibold text-slate-400">
+                  <span className="whitespace-nowrap text-xs font-semibold text-slate-400">
                     {isKn ? '2. ಡೆಲಿವರಿ' : '2. Delivery'}
                   </span>
                 </Link>
               ) : (
                 <div aria-disabled="true" className="flex flex-col items-center gap-0.5 opacity-60">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-slate-400">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-400">
                     2
                   </span>
-                  <span className="whitespace-nowrap text-[10px] font-semibold text-slate-400">
+                  <span className="whitespace-nowrap text-xs font-semibold text-slate-400">
                     {isKn ? '2. ಡೆಲಿವರಿ' : '2. Delivery'}
                   </span>
                 </div>
               )}
               <div className="h-0.5 rounded-full bg-slate-200 dark:bg-slate-700" />
               <div className="flex flex-col items-center gap-0.5">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-[11px] font-bold text-slate-400">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-xs font-bold text-slate-400">
                   3
                 </span>
-                <span className="whitespace-nowrap text-[10px] font-semibold text-slate-400">
+                <span className="whitespace-nowrap text-xs font-semibold text-slate-400">
                   {isKn ? '3. ದೃಢೀಕರಣ' : '3. Review'}
                 </span>
               </div>
@@ -935,13 +910,13 @@ export function CartPageClient() {
 
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-2.5 px-3 py-3 pb-[calc(5.25rem+env(safe-area-inset-bottom))]">
         <div className="flex items-baseline justify-between gap-2">
-          <h1 className="text-lg font-extrabold tracking-tight text-slate-950 dark:text-slate-50">
+          <h1 className="text-lg font-bold tracking-tight text-slate-950 dark:text-slate-50">
             {isKn ? 'ನಿಮ್ಮ ಬುಟ್ಟಿ' : 'Your Cart'}
           </h1>
           {totalCount > 0 && (
-            <p className="flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <p className="flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
               <span>{formatItemCount(totalCount, locale)}</span>
-              <BadgeCheck className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
+              <BadgeCheck className="h-3.5 w-3.5 text-success" aria-hidden="true" />
               <span>{isKn ? 'ಪರಿಶೀಲಿತ ಅಂಗಡಿ' : 'verified store'}</span>
             </p>
           )}
@@ -958,10 +933,10 @@ export function CartPageClient() {
         >
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="truncate text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
+              <p className="truncate text-sm font-bold text-brand dark:text-info tabular-nums">
                 {formatInr(estimatedPayable)}
               </p>
-              <p className="truncate text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              <p className="truncate text-xs font-semibold text-slate-500 dark:text-slate-400">
                 {formatItemCount(totalCount, locale)}
               </p>
             </div>
@@ -969,7 +944,7 @@ export function CartPageClient() {
             <div className="flex shrink-0 items-center gap-2">
               <Link
                 href={`/${locale}/store/${encodeURIComponent(cart.storeId)}`}
-                className="inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-extrabold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{isKn ? 'ಅಂಗಡಿ' : 'Shop'}</span>
@@ -977,7 +952,7 @@ export function CartPageClient() {
               {canProceedToCheckout ? (
                 <Link
                   href={`/${locale}/checkout`}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#14295F]"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl bg-brand px-4 text-xs font-bold text-accent shadow-xs transition hover:bg-brand-hover"
                 >
                   <span>{isKn ? 'ಮುಂದುವರಿಯಿರಿ' : 'Continue'}</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -987,7 +962,7 @@ export function CartPageClient() {
                   type="button"
                   disabled
                   aria-disabled="true"
-                  className="inline-flex min-h-[44px] cursor-not-allowed items-center gap-1.5 whitespace-nowrap rounded-xl bg-slate-200 dark:bg-slate-700 px-4 text-xs font-extrabold text-slate-500 dark:text-slate-400"
+                  className="inline-flex min-h-[44px] cursor-not-allowed items-center gap-1.5 whitespace-nowrap rounded-xl bg-slate-200 dark:bg-slate-700 px-4 text-xs font-bold text-slate-500 dark:text-slate-400"
                 >
                   <span>{isKn ? 'ಮುಂದುವರಿಯಿರಿ' : 'Continue'}</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

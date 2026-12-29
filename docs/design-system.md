@@ -244,8 +244,8 @@ Execute cleanly in this sequence—no legacy shims:
    - [x] Refined `CustomerBottomDock` into floating pill dock with pinned high-contrast right-side `Cart` action pill; added rotating localized search placeholders (`homeDiscovery`), mounted `TodayInTownStrip`, added compact `4×2` flat tile grid + 3-item featured strip + underline category tabs + circular chevron section headers; stripped all raw hexes, `font-extrabold`, tight `leading-*`, `<12px` micro-text, and hardcoded town/PIN literals across all 5 files (`136 → 0`).
 4. **Batch 3 — Storefront & PDP (`StorefrontClient.tsx`, `StoreTemplateCatalogue.tsx`, `ProductDetailClient.tsx` — Completed 2026-12-29):**
    - [x] Renamed local seller-color `--hd-accent` → `--hd-store-accent`, switched PDP gallery to shared `MediaCarousel` (`aspect-[4/3]`, `1/N` `tabular-nums` counter), added `Pick 1` `StatusPill` on variant groups, added `tabular-nums` to every `₹` figure, and stripped all arbitrary hexes, `<12px` micro-text, `font-extrabold`, and tight `leading-*` (`100 → 0`).
-5. **Batch 4 — Cart, Checkout & Orders (`CartPageClient.tsx`, `checkout/page.tsx`, `orders/page.tsx`):**
-   - Replace arbitrary hexes (`70` + `58` hits), micro-text, emoji `🎉` chrome, and enforce `tabular-nums` on every subtotal/fee/UPI amount.
+5. **Batch 4 — Cart, Checkout & Orders (`CartPageClient.tsx`, `checkout/page.tsx`, `orders/page.tsx` — Completed 2026-12-29):**
+   - [x] Replaced arbitrary hexes, `font-extrabold`/`font-black`, `<12px` micro-text, `shadow-2xl`, tight `leading-*`, emoji `🎉` chrome, and hardcoded town/PIN literals (`242 → 0`); wired `EmptyState` in Cart & Orders and upgraded Orders to a clean 2-tab underline switcher (`Active | Past`) with `StatusPill` counts; preserved all cart math, coupons, UPI/QR fallback, and terminal-state hiding rules.
 6. **Batch 5 — Auth, Seller & Admin Cleanup (`login/page.tsx`, `StoreOwnerAuthPortal.tsx`, `VendorInventoryManager.tsx`, `PlatformSettingsManager.tsx`):**
    - Convert remaining 6 centered-only mobile modals to `ActionBottomSheet`, extract `GoogleMark`, and remove footer/admin emoji defaults.
 
