@@ -725,8 +725,8 @@ export function CartPageClient() {
         )}
       </section>
 
-      {/* Collapsible Coupons Section inside Soft Warm Gold/Cream Container */}
-      <div className="rounded-2xl border border-amber-200/70 dark:border-amber-800/60 bg-accent-surface dark:bg-amber-950/35 p-2 sm:p-2.5">
+      {/* Collapsible Coupons Section inside Borderless Soft Tonal Surface */}
+      <div className="rounded-2xl bg-accent-surface p-2 dark:bg-accent/10 sm:p-2.5">
         <CouponApplyBox
           locale={locale}
           subtotal={subtotal}

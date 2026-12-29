@@ -315,7 +315,7 @@ test.describe.serial('CR-51 Local Emulator Full-Lifecycle Suite', () => {
       timeout: 15_000,
     });
 
-    const rsvpBtn = page.getByRole('button', { name: /i'm going|rsvp|going|join/i }).first();
+    const rsvpBtn = page.getByRole('button', { name: /i'm going|rsvp|going|join|view 4-digit pass/i }).first();
     await expect(rsvpBtn).toBeVisible({ timeout: 15_000 });
     await rsvpBtn.click();
     // Wait for the RSVP API response and 4-digit check-in pass modal/sheet

@@ -247,7 +247,9 @@ export default function CheckoutPage() {
   const [addressLabel, setAddressLabel] = useState('Home');
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState('');
+  const [baseSavedAddress, setBaseSavedAddress] = useState<SavedAddress | null>(null);
   const [saveNewAddress, setSaveNewAddress] = useState(false);
+  const [saveEditedRecipientAsNew, setSaveEditedRecipientAsNew] = useState(true);
   const [addressMessage, setAddressMessage] = useState<string | null>(null);
   const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResult | null>(null);
   const [couponStatusNotice, setCouponStatusNotice] = useState<string | null>(null);
@@ -488,6 +490,7 @@ export default function CheckoutPage() {
         const defaultAddress = addresses.find((item) => item.isDefault);
         if (defaultAddress) {
           setSelectedAddressId(defaultAddress.id);
+          setBaseSavedAddress(defaultAddress);
           setRecipientNameOverride(defaultAddress.recipientName);
           if (defaultAddress.phone) {
             setDeliveryContactPhone(defaultAddress.phone);
@@ -1070,33 +1073,88 @@ export default function CheckoutPage() {
         }
       }
 
-      if (
+      const normalizedRecipient = recipientName.trim();
+      const basePhone = baseSavedAddress ? normalizeIndianMobile(baseSavedAddress.phone) : '';
+      const editedPhone = normalizeIndianMobile(effectiveDeliveryContact);
+      const isRecipientOrPhoneEdited = Boolean(
+        baseSavedAddress &&
+          address.trim().toLowerCase() === (baseSavedAddress.line1 || '').trim().toLowerCase() &&
+          (normalizedRecipient.toLowerCase() !== (baseSavedAddress.recipientName || '').trim().toLowerCase() ||
+            editedPhone !== basePhone)
+      );
+      const shouldCloneEditedAddress = Boolean(
+        isRecipientOrPhoneEdited &&
+          saveEditedRecipientAsNew &&
+          !selectedAddressId &&
+          mode !== 'SELF_PICKUP' &&
+          store &&
+          savedAddresses.length < 10 &&
+          isValidIndianMobile(effectiveDeliveryContact) &&
+          normalizedRecipient.length >= 1
+      );
+      const shouldSaveManualNewAddress = Boolean(
         saveNewAddress &&
-        !selectedAddressId &&
-        mode !== 'SELF_PICKUP' &&
-        store &&
-        isValidIndianMobile(effectiveDeliveryContact) &&
-        address.trim().length >= 3 &&
-        /^\d{6}$/.test(pincode.trim())
-      ) {
-        try {
-          await apiFetch('/api/v1/customer/addresses', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              label: addressLabel.trim() || 'Home',
-              recipientName: recipientName.trim() || 'Customer',
-              phone: effectiveDeliveryContact,
-              line1: address.trim(),
-              landmark: landmark.trim(),
-              ...(deliveryLocation ? { deliveryLocation } : {}),
-              pincode: pincode.trim(),
-              cityId: store.cityId,
-              isDefault: savedAddresses.length === 0,
-            }),
-          });
-        } catch {
-          // Order succeeded; ignore optional address save failure.
+          !selectedAddressId &&
+          !isRecipientOrPhoneEdited &&
+          mode !== 'SELF_PICKUP' &&
+          store &&
+          isValidIndianMobile(effectiveDeliveryContact) &&
+          address.trim().length >= 3 &&
+          /^\d{6}$/.test(pincode.trim())
+      );
+
+      if (shouldCloneEditedAddress || shouldSaveManualNewAddress) {
+        const targetLine1 = shouldCloneEditedAddress
+          ? (baseSavedAddress!.line1 || address).trim()
+          : address.trim();
+        const targetLandmark = shouldCloneEditedAddress
+          ? (baseSavedAddress!.landmark || landmark).trim()
+          : landmark.trim();
+        const targetPincode = shouldCloneEditedAddress
+          ? (baseSavedAddress!.pincode || pincode).trim()
+          : pincode.trim();
+        const targetCityId = shouldCloneEditedAddress
+          ? baseSavedAddress!.cityId || store!.cityId
+          : store!.cityId;
+        const targetLocation = shouldCloneEditedAddress
+          ? baseSavedAddress!.deliveryLocation || deliveryLocation
+          : deliveryLocation;
+
+        const normStr = (v: string | undefined | null) =>
+          String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const duplicateExists = savedAddresses.some(
+          (item) =>
+            normStr(item.line1) === normStr(targetLine1) &&
+            normStr(item.pincode) === normStr(targetPincode) &&
+            normalizeIndianMobile(item.phone) === editedPhone &&
+            normStr(item.recipientName) === normStr(normalizedRecipient)
+        );
+
+        if (!duplicateExists && targetLine1.length >= 3 && /^\d{6}$/.test(targetPincode)) {
+          const firstName = normalizedRecipient.split(/\s+/)[0] || 'Recipient';
+          const streetShort = targetLine1.split(',')[0].trim().slice(0, 20);
+          const smartLabel = shouldCloneEditedAddress
+            ? `${firstName} · ${streetShort}`.slice(0, 40)
+            : addressLabel.trim() || 'Home';
+          try {
+            await apiFetch('/api/v1/customer/addresses', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                label: smartLabel,
+                recipientName: normalizedRecipient || 'Customer',
+                phone: effectiveDeliveryContact,
+                line1: targetLine1,
+                landmark: targetLandmark,
+                ...(targetLocation ? { deliveryLocation: targetLocation } : {}),
+                pincode: targetPincode,
+                cityId: targetCityId,
+                isDefault: savedAddresses.length === 0,
+              }),
+            });
+          } catch {
+            // Order succeeded; ignore optional address save failure.
+          }
         }
       }
 
@@ -1120,8 +1178,10 @@ export default function CheckoutPage() {
     setSelectedAddressId(addressId);
     if (!addressId) return;
     setSaveNewAddress(false);
+    setSaveEditedRecipientAsNew(true);
     const saved = savedAddresses.find((item) => item.id === addressId);
     if (!saved) return;
+    setBaseSavedAddress(saved);
     setRecipientNameOverride(saved.recipientName);
     if (saved.phone) {
       setDeliveryContactPhone(saved.phone);
@@ -1718,13 +1778,42 @@ export default function CheckoutPage() {
                     className="hd-field h-10 w-full pl-11 pr-3 text-xs font-bold tabular-nums"
                   />
                 </div>
-                <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-                  {isKn
-                    ? 'ಈ ಆರ್ಡರ್‌ಗೆ ಮಾತ್ರ — ನಿಮ್ಮ ಖಾತೆ ಫೋನ್ ಬದಲಾಗುವುದಿಲ್ಲ.'
-                    : 'Saved for this order only — never overwrites your account phone.'}
+                <p className="mt-0.5 text-xs font-medium text-ink-secondary">
+                  {mode !== 'SELF_PICKUP' &&
+                  baseSavedAddress &&
+                  address.trim().toLowerCase() === (baseSavedAddress.line1 || '').trim().toLowerCase() &&
+                  (recipientName.trim().toLowerCase() !== (baseSavedAddress.recipientName || '').trim().toLowerCase() ||
+                    normalizeIndianMobile(deliveryContactPhone) !== normalizeIndianMobile(baseSavedAddress.phone)) &&
+                  saveEditedRecipientAsNew
+                    ? isKn
+                      ? 'ಮೂಲ ವಿಳಾಸವನ್ನು ಬದಲಾಯಿಸದೆ ಹೊಸ ಡೆಲಿವರಿ ವಿಳಾಸವಾಗಿ ಉಳಿಸಲಾಗುತ್ತದೆ.'
+                      : 'Will be saved as a new delivery address without overwriting your original address.'
+                    : isKn
+                      ? 'ಈ ಆರ್ಡರ್‌ಗೆ ಮಾತ್ರ — ನಿಮ್ಮ ಖಾತೆ ಫೋನ್ ಬದಲಾಗುವುದಿಲ್ಲ.'
+                      : 'Saved for this order only — never overwrites your account phone.'}
                 </p>
               </div>
               </div>
+
+              {mode !== 'SELF_PICKUP' &&
+                baseSavedAddress &&
+                address.trim().toLowerCase() === (baseSavedAddress.line1 || '').trim().toLowerCase() &&
+                (recipientName.trim().toLowerCase() !== (baseSavedAddress.recipientName || '').trim().toLowerCase() ||
+                  normalizeIndianMobile(deliveryContactPhone) !== normalizeIndianMobile(baseSavedAddress.phone)) && (
+                  <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl bg-info-surface/70 px-3 py-2 text-xs font-semibold leading-[1.45] text-ink">
+                    <input
+                      type="checkbox"
+                      checked={saveEditedRecipientAsNew}
+                      onChange={(e) => setSaveEditedRecipientAsNew(e.target.checked)}
+                      className="h-4 w-4 shrink-0 accent-brand dark:accent-accent"
+                    />
+                    <span>
+                      {isKn
+                        ? 'ಭವಿಷ್ಯದ ಆರ್ಡರ್‌ಗಳಿಗಾಗಿ ಹೊಸ ವಿಳಾಸವಾಗಿ ಉಳಿಸಿ'
+                        : 'Save as a new address for future orders'}
+                    </span>
+                  </label>
+                )}
             </div>
             )}
 

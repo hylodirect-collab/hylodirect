@@ -81,7 +81,7 @@
     touch-action: manipulation;
     -webkit-text-size-adjust: 100%;
     -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: auto;
+    overscroll-behavior-y: contain;
     max-width: 100%;
     overflow-x: clip;
   }

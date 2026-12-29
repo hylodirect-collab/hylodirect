@@ -236,12 +236,15 @@ export function CategoriesExplorerView({
 
   const visibleCategories = useMemo(
     () =>
-      categories.filter(
-        (cat) =>
-          cat.isActive !== false &&
-          ((cat.itemCount ?? 0) > 0 || cat.id.toLowerCase() === slug)
-      ),
-    [categories, slug]
+      categories
+        .filter((cat) => cat.isActive !== false)
+        .sort((a, b) => {
+          const aStocked = (a.itemCount ?? 0) > 0 ? 0 : 1;
+          const bStocked = (b.itemCount ?? 0) > 0 ? 0 : 1;
+          if (aStocked !== bStocked) return aStocked - bStocked;
+          return (a.sortOrder ?? 99) - (b.sortOrder ?? 99);
+        }),
+    [categories]
   );
 
   const resultDisplayCount =
@@ -495,6 +498,7 @@ export function CategoriesExplorerView({
               {visibleCategories.map((cat) => {
                 const active = cat.id.toLowerCase() === slug;
                 const catName = (isKn ? cat.name?.kn : cat.name?.en) || cat.name?.en || cat.id;
+                const isSoon = (cat.itemCount ?? 0) === 0;
                 return (
                   <button
                     key={cat.id}
@@ -512,18 +516,22 @@ export function CategoriesExplorerView({
                         src={cat.imageUrl || DEFAULT_CATEGORY_PLACEHOLDER}
                         fallbackSrc={DEFAULT_CATEGORY_PLACEHOLDER}
                         alt={catName}
-                        className="h-9 w-9 shrink-0 rounded-xl bg-surface p-0.5 sm:h-8 sm:w-8"
+                        className={`h-9 w-9 shrink-0 rounded-xl bg-surface p-0.5 sm:h-8 sm:w-8 ${isSoon && !active ? 'opacity-65' : ''}`}
                         imgClassName="object-contain"
                       />
-                      <span className={`line-clamp-2 min-w-0 text-xs leading-[1.25] ${active ? 'font-bold' : 'font-medium'}`}>
+                      <span className={`line-clamp-2 min-w-0 text-xs leading-[1.25] ${active ? 'font-bold' : isSoon ? 'font-medium text-muted' : 'font-medium'}`}>
                         {catName}
                       </span>
                     </span>
-                    {typeof cat.itemCount === 'number' && (
+                    {isSoon ? (
+                      <span className="rounded-full bg-surface-subtle px-1.5 py-0.5 text-xs font-medium leading-[1.15] text-muted sm:shrink-0">
+                        {isKn ? 'ಶೀಘ್ರ' : 'Soon'}
+                      </span>
+                    ) : typeof cat.itemCount === 'number' ? (
                       <span className="hidden shrink-0 rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-muted tabular-nums sm:inline-flex">
                         {cat.itemCount}
                       </span>
-                    )}
+                    ) : null}
                   </button>
                 );
               })}
@@ -546,6 +554,7 @@ export function CategoriesExplorerView({
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
                 {visibleCategories.map((cat) => {
                   const catName = (isKn ? cat.name?.kn : cat.name?.en) || cat.name?.en || cat.id;
+                  const isSoon = (cat.itemCount ?? 0) === 0;
                   return (
                     <button
                       key={`tile-${cat.id}`}
@@ -558,16 +567,20 @@ export function CategoriesExplorerView({
                           src={cat.imageUrl || DEFAULT_CATEGORY_PLACEHOLDER}
                           fallbackSrc={DEFAULT_CATEGORY_PLACEHOLDER}
                           alt={catName}
-                          className="h-full w-full"
+                          className={`h-full w-full ${isSoon ? 'opacity-65' : ''}`}
                           imgClassName="object-contain transition-transform duration-150 group-hover:scale-105"
                         />
-                        {typeof cat.itemCount === 'number' && cat.itemCount > 0 && (
+                        {isSoon ? (
+                          <span className="absolute right-0.5 bottom-0.5 rounded-md bg-surface-subtle px-1 py-0.5 text-xs font-medium leading-[1.1] text-muted">
+                            {isKn ? 'ಶೀಘ್ರ' : 'Soon'}
+                          </span>
+                        ) : typeof cat.itemCount === 'number' && cat.itemCount > 0 ? (
                           <span className="absolute right-0.5 bottom-0.5 rounded-md bg-brand/90 px-1 py-0.5 text-xs font-bold leading-[1.1] text-white tabular-nums dark:bg-indigo-700">
                             {cat.itemCount}
                           </span>
-                        )}
+                        ) : null}
                       </div>
-                      <span className="line-clamp-2 w-full text-xs font-medium leading-[1.3] text-ink">
+                      <span className={`line-clamp-2 w-full text-xs font-medium leading-[1.3] ${isSoon ? 'text-muted' : 'text-ink'}`}>
                         {catName}
                       </span>
                     </button>

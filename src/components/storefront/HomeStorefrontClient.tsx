@@ -1681,25 +1681,25 @@ const HomeCategoryStrip = memo(function HomeCategoryStrip({
     const widthCls = isPinned
       ? 'w-auto min-w-[66px] shrink-0 px-1.5 md:min-w-[88px] md:max-w-[96px]'
       : 'w-auto min-w-[60px] max-w-[88px] shrink-0 snap-start px-1.5 md:w-[calc((100%-56px)/8)] md:min-w-[76px] md:max-w-[92px]';
-    const tileCls = `group relative flex h-auto min-h-[74px] ${widthCls} flex-col items-center justify-center gap-1 rounded-xl pt-1.5 pb-1.5 text-center transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:focus-visible:outline-accent md:min-h-[76px] ${
+    const tileCls = `group relative flex h-auto min-h-[74px] ${widthCls} flex-col items-center justify-center gap-1.5 rounded-xl pt-1.5 pb-1.5 text-center transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:focus-visible:outline-accent md:min-h-[76px] ${
       active
-        ? 'bg-brand text-white dark:bg-indigo-700 dark:text-white'
-        : 'bg-transparent text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+        ? 'bg-transparent text-brand dark:text-white'
+        : 'bg-transparent text-ink-secondary hover:bg-surface-subtle/70 hover:text-ink'
     }`;
 
     const content = (
       <>
         <span
-          className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors duration-150 md:h-[38px] md:w-[38px] ${
+          className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-all duration-150 md:h-[42px] md:w-[42px] ${
             active
-              ? 'bg-white/15 text-white'
+              ? 'bg-brand/90 text-white shadow-2xs dark:bg-indigo-600 dark:text-white'
               : isTownHub
                 ? 'bg-info-surface text-brand dark:text-info'
                 : 'bg-surface-subtle text-ink-secondary group-hover:text-ink'
           }`}
         >
           <TileIcon
-            className="h-[18px] w-[18px] md:h-5 md:w-5"
+            className={active ? 'h-[22px] w-[22px]' : 'h-[19px] w-[19px] md:h-5 md:w-5'}
             strokeWidth={active ? 2 : 1.75}
             aria-hidden="true"
           />
@@ -1717,7 +1717,7 @@ const HomeCategoryStrip = memo(function HomeCategoryStrip({
           className={`block max-w-full pb-0.5 text-xs leading-[1.35] ${
             isPinned ? 'whitespace-nowrap' : 'truncate'
           } ${
-            active ? 'font-bold text-white' : 'font-medium text-ink-secondary group-hover:text-ink'
+            active ? 'font-bold text-brand dark:text-white' : 'font-medium text-ink-secondary group-hover:text-ink'
           }`}
         >
           {tile.label}
@@ -1761,7 +1761,7 @@ const HomeCategoryStrip = memo(function HomeCategoryStrip({
     const active = tile.href === null && tile.verticalId !== null && selectedVertical === tile.verticalId;
     const chipCls = `relative inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold leading-[1.45] transition-colors duration-150 ${
       active
-        ? 'bg-brand text-white dark:bg-indigo-700 dark:text-white'
+        ? 'bg-brand/90 text-white dark:bg-indigo-600 dark:text-white'
         : isTownHub
           ? 'bg-info-surface text-brand hover:bg-info-surface/80 dark:text-info'
           : 'bg-surface-subtle text-ink-secondary hover:text-ink'
