@@ -166,7 +166,7 @@ export function VerifiedNoticeCard({
               aria-pressed={myVote === 'helpful'}
               aria-label={`${helpfulLabel} (${helpfulCount})`}
               onClick={() => onVote('helpful')}
-              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold leading-[1.45] transition-all duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.95] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold leading-[1.45] transition-all duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 myVote === 'helpful'
                   ? 'bg-brand text-white shadow-xs dark:bg-info dark:text-canvas'
                   : 'text-ink-secondary hover:text-ink'
@@ -188,7 +188,7 @@ export function VerifiedNoticeCard({
               aria-pressed={myVote === 'not_helpful'}
               aria-label={`${notHelpfulLabel} (${notHelpfulCount})`}
               onClick={() => onVote('not_helpful')}
-              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold leading-[1.45] transition-all duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.95] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold leading-[1.45] transition-all duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 myVote === 'not_helpful'
                   ? 'bg-danger text-white shadow-xs'
                   : 'text-ink-secondary hover:text-ink'

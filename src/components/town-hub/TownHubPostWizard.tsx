@@ -557,7 +557,7 @@ function TownHubPostWizardInner({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] px-4 py-6">
         <div className="mx-auto w-full max-w-lg space-y-5">
           {createdInfo ? (
             <div className="space-y-4 rounded-2xl border border-line bg-surface p-6 text-center">

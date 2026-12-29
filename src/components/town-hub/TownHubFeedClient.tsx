@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -115,7 +115,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   const [shareListing, setShareListing] = useState<PublicTownListing | null>(null);
   const [reportTargetId, setReportTargetId] = useState<string | null>(null);
   const [reportingBusy, setReportingBusy] = useState(false);
-  const [votingId, setVotingId] = useState<string | null>(null);
+  const voteVersionRef = useRef<Record<string, number>>({});
   const [rsvpSheetEvent, setRsvpSheetEvent] = useState<(Omit<TownEventListing, 'ownerUid'> & { myRsvpPassCode?: string; hasRsvped?: boolean }) | null>(null);
   const [rsvpBusyId, setRsvpBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -258,8 +258,51 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
       setGuestSheetOpen(true);
       return;
     }
-    if (votingId === listingId) return;
-    setVotingId(listingId);
+
+    const current = items.find((entry) => entry.id === listingId);
+    if (!current) return;
+
+    const snapshot = {
+      myFeedbackVote: current.myFeedbackVote ?? null,
+      helpfulCount: Math.max(0, Number(current.helpfulCount ?? 0)),
+      notHelpfulCount: Math.max(0, Number(current.notHelpfulCount ?? 0)),
+    };
+
+    let nextVote: TownFeedbackVote | null = vote;
+    let nextHelpful = snapshot.helpfulCount;
+    let nextNotHelpful = snapshot.notHelpfulCount;
+
+    if (snapshot.myFeedbackVote === vote) {
+      nextVote = null;
+      if (vote === 'helpful') nextHelpful = Math.max(0, nextHelpful - 1);
+      else nextNotHelpful = Math.max(0, nextNotHelpful - 1);
+    } else if (snapshot.myFeedbackVote) {
+      if (snapshot.myFeedbackVote === 'helpful') nextHelpful = Math.max(0, nextHelpful - 1);
+      else nextNotHelpful = Math.max(0, nextNotHelpful - 1);
+      if (vote === 'helpful') nextHelpful += 1;
+      else nextNotHelpful += 1;
+    } else {
+      if (vote === 'helpful') nextHelpful += 1;
+      else nextNotHelpful += 1;
+    }
+
+    const reqVersion = (voteVersionRef.current[listingId] ?? 0) + 1;
+    voteVersionRef.current[listingId] = reqVersion;
+
+    // 0ms optimistic update
+    setItems((prev) =>
+      prev.map((entry) =>
+        entry.id === listingId
+          ? {
+              ...entry,
+              myFeedbackVote: nextVote,
+              helpfulCount: nextHelpful,
+              notHelpfulCount: nextNotHelpful,
+            }
+          : entry
+      )
+    );
+
     try {
       const res = await apiFetch(
         `/api/v1/town-hub/listings/${encodeURIComponent(listingId)}/feedback`,
@@ -275,7 +318,13 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
         notHelpfulCount?: number;
         error?: string;
       };
+      if (voteVersionRef.current[listingId] !== reqVersion) return;
       if (!res.ok) {
+        setItems((prev) =>
+          prev.map((entry) =>
+            entry.id === listingId ? { ...entry, ...snapshot } : entry
+          )
+        );
         showToast(json.error || t('feedbackError'));
         return;
       }
@@ -285,17 +334,24 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             ? {
                 ...entry,
                 myFeedbackVote: json.myFeedbackVote ?? null,
-                helpfulCount: typeof json.helpfulCount === 'number' ? json.helpfulCount : entry.helpfulCount,
+                helpfulCount:
+                  typeof json.helpfulCount === 'number' ? json.helpfulCount : entry.helpfulCount,
                 notHelpfulCount:
-                  typeof json.notHelpfulCount === 'number' ? json.notHelpfulCount : entry.notHelpfulCount,
+                  typeof json.notHelpfulCount === 'number'
+                    ? json.notHelpfulCount
+                    : entry.notHelpfulCount,
               }
             : entry
         )
       );
     } catch {
+      if (voteVersionRef.current[listingId] !== reqVersion) return;
+      setItems((prev) =>
+        prev.map((entry) =>
+          entry.id === listingId ? { ...entry, ...snapshot } : entry
+        )
+      );
       showToast(t('feedbackError'));
-    } finally {
-      setVotingId(null);
     }
   };
 
@@ -773,7 +829,6 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                   helpfulCount={item.helpfulCount ?? 0}
                   notHelpfulCount={item.notHelpfulCount ?? 0}
                   myVote={item.myFeedbackVote ?? null}
-                  voteBusy={votingId === item.id}
                   onVote={(vote) => void handleUpdateVote(item.id, vote)}
                   onShare={() => setShareListing(item)}
                   onReport={() => handleOpenReport(item.id)}
