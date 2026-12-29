@@ -831,5 +831,27 @@
       "wizardViewListing": "View Listing",
       "wizardErrorGeneric": "Please check your inputs and try again.",
       "wizardPlanLabel": "Plan: {plan}"
+    },
+    "homeDiscovery": {
+      "searchPlaceholder1": "Search groceries, milk & daily needs...",
+      "searchPlaceholder2": "Search tiffins, hotels & bakery...",
+      "searchPlaceholder3": "Search local stores in {town}...",
+      "searchPlaceholder4": "Search medicines, hardware & more...",
+      "tileAll": "All",
+      "tileKirana": "Kirana",
+      "tileHotels": "Hotels",
+      "tileDairy": "Dairy",
+      "tileFresh": "Fresh",
+      "tilePharmacy": "Health",
+      "tileHardware": "Hardware",
+      "tileTownHub": "Town Hub",
+      "featuredTownHub": "Town Hub",
+      "featuredFlashDeals": "Flash Deals",
+      "featuredOffers": "Offers",
+      "storesSubtitle": "Verified shops for delivery or counter pickup",
+      "dealsSubtitle": "Value essentials from verified {town} shops",
+      "pulseAllClear": "All clear in {town} today",
+      "pulseAria": "Today in {town} updates",
+      "pulseLive": "Today"
     }
   }

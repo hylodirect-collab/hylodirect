@@ -58,7 +58,7 @@ export function StoresDirectoryClient({
   const activeCartStoreId = cart && cart.items.length > 0 ? cart.storeId : null;
   const { config } = usePublicConfig();
 
-  const [cityId, setCityId] = useState(initialData?.cityId || 'shiggaon');
+  const [cityId, setCityId] = useState(initialData?.cityId || '');
   const [categoryId, setCategoryId] = useState('all');
   const [openOnly, setOpenOnly] = useState(false);
   const [searchInput, setSearchInput] = useState('');
@@ -198,10 +198,18 @@ export function StoresDirectoryClient({
   const initialConsumedRef = useRef(false);
 
   useEffect(() => {
+    if (cityId) return;
+    const ids = Object.keys(config.cities || {});
+    if (ids.length > 0) {
+      queueMicrotask(() => setCityId(ids[0]));
+    }
+  }, [cityId, config.cities]);
+
+  useEffect(() => {
     if (
       !initialConsumedRef.current &&
       initialData &&
-      cityId === (initialData.cityId || 'shiggaon') &&
+      cityId === (initialData.cityId || '') &&
       categoryId === 'all' &&
       !openOnly &&
       debouncedSearch === ''
@@ -287,15 +295,15 @@ export function StoresDirectoryClient({
               href={`/${locale}`}
               prefetch
               aria-label={isKn ? 'ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ' : 'Back to Home'}
-              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 text-xs font-semibold leading-[1.5] text-brand hover:bg-surface-subtle dark:text-info"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               <span className="hidden sm:inline">{isKn ? 'ಮುಖಪುಟ' : 'Home'}</span>
             </Link>
             <Link href={`/${locale}`} prefetch className="flex min-w-0 items-center gap-2">
               <HyloDirectLogo className="h-8 w-8 shrink-0" />
-              <span className="truncate text-sm font-extrabold tracking-tight text-[#1E3A8A] dark:text-blue-300 sm:text-base">
-                Hylo<span className="text-[#F59E0B]">Direct</span>
+              <span className="truncate text-sm font-bold leading-[1.5] text-brand dark:text-info sm:text-base">
+                Hylo<span className="text-accent">Direct</span>
               </span>
             </Link>
           </div>
@@ -313,7 +321,7 @@ export function StoresDirectoryClient({
               onChange={(e) => handleSearchChange(e.target.value)}
               placeholder={isKn ? 'ಅಂಗಡಿ ಹೆಸರು ಹುಡುಕಿ...' : 'Search store name...'}
               aria-label={isKn ? 'ಅಂಗಡಿ ಹೆಸರು ಹುಡುಕಿ' : 'Search store name'}
-              className="min-h-11 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 pr-11 pl-9 text-xs font-semibold text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+              className="min-h-11 w-full rounded-xl border border-line bg-surface-subtle pr-11 pl-9 text-sm leading-[1.5] text-ink placeholder:text-muted focus:border-brand focus:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             />
             {searchInput && (
               <button
@@ -331,9 +339,9 @@ export function StoresDirectoryClient({
             <Link
               href={`/${locale}/categories`}
               prefetch
-              className="hidden min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-50 dark:hover:bg-slate-800 md:inline-flex"
+              className="hidden min-h-[44px] items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-semibold leading-[1.5] text-brand hover:bg-surface-subtle dark:text-info md:inline-flex"
             >
-              <LayoutGrid className="h-3.5 w-3.5 text-[#F59E0B]" />
+              <LayoutGrid className="h-4 w-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
               <span>{isKn ? 'ವರ್ಗಗಳು' : 'Categories'}</span>
             </Link>
           </div>
@@ -354,7 +362,7 @@ export function StoresDirectoryClient({
               onChange={(e) => handleSearchChange(e.target.value)}
               placeholder={isKn ? 'ಅಂಗಡಿ ಹೆಸರು ಹುಡುಕಿ...' : 'Search store name...'}
               aria-label={isKn ? 'ಅಂಗಡಿ ಹೆಸರು ಹುಡುಕಿ' : 'Search store name'}
-              className="min-h-11 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 pr-11 pl-9 text-xs font-semibold text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+              className="min-h-11 w-full rounded-xl border border-line bg-surface-subtle pr-11 pl-9 text-sm leading-[1.5] text-ink placeholder:text-muted focus:border-brand focus:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             />
             {searchInput && (
               <button
@@ -375,11 +383,11 @@ export function StoresDirectoryClient({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg font-extrabold tracking-tight text-slate-950 dark:text-slate-50 sm:text-xl">
+                <h1 className="text-xl font-bold leading-[1.45] text-ink">
                   {isKn ? 'ನಿಮ್ಮ ಊರಿನ ಎಲ್ಲಾ ಅಂಗಡಿಗಳು' : 'All Neighbourhood Shops'}
                 </h1>
-                <StatusPill tone="accent">
-                  <Store className="h-3 w-3" aria-hidden="true" />
+                <StatusPill tone="accent" className="tabular-nums">
+                  <Store className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                   {totalCount} {isKn ? 'ಅಂಗಡಿಗಳು' : 'stores'}
                 </StatusPill>
               </div>
@@ -411,14 +419,14 @@ export function StoresDirectoryClient({
               type="button"
               aria-pressed={openOnly}
               onClick={() => setOpenOnly((prev) => !prev)}
-              className={`inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-bold transition ${
+              className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold leading-[1.5] transition ${
                 openOnly
-                  ? 'border-[#10B981] bg-[#10B981] text-white'
-                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  ? 'border-success bg-success text-white dark:text-canvas'
+                  : 'border-line bg-surface text-ink hover:bg-surface-subtle'
               }`}
             >
               <span
-                className={`h-1.5 w-1.5 rounded-full ${openOnly ? 'bg-white dark:bg-slate-900' : 'bg-[#10B981]'}`}
+                className={`h-2 w-2 rounded-full ${openOnly ? 'bg-surface' : 'bg-success'}`}
                 aria-hidden="true"
               />
               {isKn ? 'ಈಗ ತೆರೆದಿವೆ' : 'Open Now'}
@@ -427,10 +435,10 @@ export function StoresDirectoryClient({
             <button
               type="button"
               onClick={() => setCategoryId('all')}
-              className={`min-h-10 shrink-0 rounded-full border px-3 text-xs font-bold transition ${
+              className={`min-h-[44px] shrink-0 rounded-full border px-3.5 text-xs font-semibold leading-[1.5] transition ${
                 categoryId === 'all'
-                  ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-[#F59E0B]'
-                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  ? 'border-brand bg-brand text-white dark:border-info dark:bg-info dark:text-canvas'
+                  : 'border-line bg-surface text-ink hover:bg-surface-subtle'
               }`}
             >
               {isKn ? 'ಎಲ್ಲಾ ವರ್ಗಗಳು' : 'All Categories'}
@@ -441,10 +449,10 @@ export function StoresDirectoryClient({
                 key={c.id}
                 type="button"
                 onClick={() => setCategoryId(categoryId === c.id ? 'all' : c.id)}
-                className={`min-h-10 shrink-0 rounded-full border px-3 text-xs font-bold transition ${
+                className={`min-h-[44px] shrink-0 rounded-full border px-3.5 text-xs font-semibold leading-[1.5] transition ${
                   categoryId === c.id
-                    ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-[#F59E0B]'
-                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    ? 'border-brand bg-brand text-white dark:border-info dark:bg-info dark:text-canvas'
+                    : 'border-line bg-surface text-ink hover:bg-surface-subtle'
                 }`}
               >
                 {(isKn ? c.name?.kn : c.name?.en) || c.name?.en}
@@ -475,7 +483,7 @@ export function StoresDirectoryClient({
           </div>
         ) : rankedStores.length === 0 ? (
           <section className="rounded-2xl border border-line bg-surface p-8 text-center">
-            <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
+            <p className="text-sm font-bold leading-[1.5] text-ink">
               {debouncedSearch
                 ? isKn
                   ? `"${debouncedSearch}" ಗೆ ಹೊಂದಿಕೆಯಾಗುವ ಅಂಗಡಿಗಳು ಕಂಡುಬಂದಿಲ್ಲ`
@@ -498,7 +506,7 @@ export function StoresDirectoryClient({
                 setCategoryId('all');
                 setOpenOnly(false);
               }}
-              className="mt-4 min-h-11 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B]"
+              className="mt-4 min-h-[44px] rounded-xl bg-brand px-4 text-xs font-semibold leading-[1.5] text-white hover:bg-brand-hover"
             >
               {isKn ? 'ಎಲ್ಲಾ ಫಿಲ್ಟರ್ ತೆರವುಗೊಳಿಸಿ' : 'Clear all filters'}
             </button>
@@ -517,7 +525,7 @@ export function StoresDirectoryClient({
                     key={store.id}
                     href={`/${locale}/store/${store.id}`}
                     prefetch
-                    className="group block w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+                    className="group block w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <div
                       className="flex h-full flex-col justify-between rounded-2xl border border-line bg-surface p-3 transition hover:border-line-strong sm:p-4"
@@ -533,7 +541,7 @@ export function StoresDirectoryClient({
                               />
                             ) : (
                               <div
-                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/10 dark:bg-blue-500/15 text-[#1E3A8A] dark:text-blue-300"
+                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-info-surface text-brand dark:text-info"
                                 style={
                                   store.accentHex
                                     ? { backgroundColor: `${store.accentHex}18`, color: store.accentHex }
@@ -546,7 +554,7 @@ export function StoresDirectoryClient({
                             <div className="min-w-0 flex-1">
                               <h2
                                 title={storeName}
-                                className="line-clamp-2 break-words text-sm font-extrabold leading-snug text-slate-950 dark:text-slate-50 group-hover:text-[#1E3A8A] dark:group-hover:text-blue-300 sm:text-base"
+                                className="line-clamp-2 break-words text-sm font-semibold leading-[1.5] text-ink group-hover:text-brand dark:group-hover:text-info sm:text-base"
                               >
                                 {storeName}
                               </h2>
@@ -575,8 +583,8 @@ export function StoresDirectoryClient({
                         </div>
 
                         {(store.maxDiscountPercent || 0) > 0 && (
-                          <div className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 text-xs font-extrabold text-emerald-800 dark:text-emerald-300">
-                            <BadgePercent className="h-3 w-3 shrink-0 text-[#10B981]" aria-hidden="true" />
+                          <div className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-success/30 bg-success-surface px-2.5 py-0.5 text-xs font-semibold leading-[1.5] text-success tabular-nums">
+                            <BadgePercent className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                             {isKn
                               ? `${store.maxDiscountPercent}% ವರೆಗೆ ಉಳಿತಾಯ`
                               : `Up to ${store.maxDiscountPercent}% OFF`}
@@ -599,7 +607,7 @@ export function StoresDirectoryClient({
                         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
                           {store.hasOwnDelivery && (
                             <span className="inline-flex items-center gap-1">
-                              <Truck className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
+                              <Truck className="h-3.5 w-3.5 shrink-0 text-brand dark:text-info" strokeWidth={1.75} aria-hidden="true" />
                               {store.freeDeliveryMinCart > 0
                                 ? isKn
                                   ? `₹${store.freeDeliveryMinCart}+ ಉಚಿತ ಡೆಲಿವರಿ`
@@ -610,7 +618,7 @@ export function StoresDirectoryClient({
                             </span>
                           )}
                           <span className="inline-flex items-center gap-1">
-                            <ShoppingBag className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
+                            <ShoppingBag className="h-3.5 w-3.5 shrink-0 text-success" strokeWidth={1.75} aria-hidden="true" />
                             {isKn
                               ? `ಪಿಕಪ್ ~${store.pickupPrepMinutes ?? 15} ನಿ.`
                               : `Pickup ~${store.pickupPrepMinutes ?? 15}m`}
@@ -625,10 +633,10 @@ export function StoresDirectoryClient({
                       </div>
 
                       <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-2">
-                        <span className="truncate text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        <span className="truncate text-xs font-medium leading-[1.5] text-muted tabular-nums">
                           {store.itemCount ? `${store.itemCount} ${isKn ? 'ಉತ್ಪನ್ನಗಳು' : store.itemCount === 1 ? 'item' : 'items'}` : isKn ? 'ಅಂಗಡಿ' : 'Verified'}
                         </span>
-                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 transition group-hover:translate-x-0.5">
+                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold leading-[1.5] text-brand transition group-hover:translate-x-0.5 dark:text-info">
                           <span>{isKn ? 'ಅಂಗಡಿ ತೆರೆಯಿರಿ' : 'Shop Store'}</span>
                           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </span>
@@ -645,7 +653,7 @@ export function StoresDirectoryClient({
                   type="button"
                   disabled={loadingMore}
                   onClick={() => void loadStoresPage(nextCursor, true)}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1E3A8A]/25 dark:border-blue-700/55 bg-white dark:bg-slate-900 px-5 py-2 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 shadow-2xs transition hover:bg-blue-50 dark:hover:bg-blue-900/45 disabled:opacity-50"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line-strong bg-surface px-5 py-2 text-xs font-semibold leading-[1.5] text-brand transition hover:bg-surface-subtle disabled:opacity-50 dark:text-info"
                 >
                   {loadingMore
                     ? isKn

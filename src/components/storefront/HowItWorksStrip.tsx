@@ -65,21 +65,21 @@ export function HowItWorksStrip({ locale, defaultExpanded = false }: HowItWorksS
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <StatusPill tone="success">
-              <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-              {isKn ? 'ಸರಳ ಪ್ರಕ್ರಿಯೆ' : 'Simple & Risk-Free'}
+            <StatusPill tone="success" className="leading-[1.5]">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span>{isKn ? 'ಸರಳ ಪ್ರಕ್ರಿಯೆ' : 'Simple & Risk-Free'}</span>
             </StatusPill>
             <h2
               id="how-it-works-heading"
-              className="text-sm font-extrabold tracking-tight text-slate-950 dark:text-slate-50 sm:text-base"
+              className="text-base font-semibold leading-[1.5] text-ink"
             >
               {isKn ? 'HyloDirect ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ?' : 'How HyloDirect Works'}
             </h2>
           </div>
-          <p className="text-xs text-slate-700 dark:text-slate-300">
+          <p className="text-xs leading-[1.55] text-ink-secondary">
             {isKn
-              ? 'ಸ್ಥಳೀಯ ಮಳಿಗೆ ಹುಡುಕಿ → ಡೆಲಿವರಿ ಅಥವಾ ಪಿಕಪ್ ಆರಿಸಿ → ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ UPI ಪಾವತಿ.'
-              : 'Pick a local shop or hotel → Choose delivery or free pickup → Pay UPI only after acceptance.'}
+              ? 'ಸ್ಥಳೀಯ ಮಳಿಗೆ ಹುಡುಕಿ, ಡೆಲಿವರಿ ಅಥವಾ ಪಿಕಪ್ ಆರಿಸಿ, ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ UPI ಪಾವತಿ.'
+              : 'Pick a local shop, choose delivery or counter pickup, pay UPI only after acceptance.'}
           </p>
         </div>
 
@@ -89,19 +89,23 @@ export function HowItWorksStrip({ locale, defaultExpanded = false }: HowItWorksS
             aria-expanded={expanded}
             aria-controls="how-it-works-steps"
             onClick={handleToggle}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 transition hover:bg-slate-100 dark:hover:bg-slate-700 focus-visible:outline-2"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line bg-surface-subtle px-3.5 text-xs font-semibold leading-[1.5] text-ink transition duration-150 ease-out hover:border-line-strong active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-accent"
           >
             <span>{expanded ? (isKn ? 'ಕಡಿಮೆ ನೋಡಿ' : 'Hide steps') : isKn ? 'ಹಂತಗಳನ್ನು ನೋಡಿ' : 'See steps'}</span>
-            {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            {expanded ? (
+              <ChevronUp className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            )}
           </button>
 
           <Link
             href={`/${locale}/how-it-works`}
             onClick={() => trackDiscoveryEvent('how_it_works_cta')}
-            className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-[#1E3A8A] px-3.5 py-1.5 text-xs font-extrabold text-[#F59E0B] transition hover:bg-[#14295F] focus-visible:outline-2"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-brand px-3.5 text-xs font-semibold leading-[1.5] text-white transition duration-150 ease-out hover:bg-brand-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-accent"
           >
             <span>{isKn ? 'ಪೂರ್ಣ ಮಾರ್ಗದರ್ಶಿ' : 'Full guide'}</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           </Link>
         </div>
       </div>
@@ -116,18 +120,18 @@ export function HowItWorksStrip({ locale, defaultExpanded = false }: HowItWorksS
             return (
               <div
                 key={st.stepNumber}
-                className="w-[240px] shrink-0 rounded-2xl border border-line bg-surface p-3.5 sm:w-auto"
+                className="w-[240px] shrink-0 rounded-2xl border border-line bg-surface-subtle p-3.5 sm:w-auto"
               >
-                <div className="flex items-center gap-2">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] text-xs font-extrabold text-[#F59E0B]">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold leading-[1.5] text-white tabular-nums">
                     {st.stepNumber}
                   </span>
-                  <StepIcon className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
-                  <h3 className="text-xs font-extrabold text-slate-950 dark:text-slate-50">
+                  <StepIcon className="h-4 w-4 shrink-0 text-success" strokeWidth={1.75} aria-hidden="true" />
+                  <h3 className="min-w-0 text-xs font-semibold leading-[1.5] text-ink">
                     {isKn ? st.titleKn : st.titleEn}
                   </h3>
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                <p className="mt-2 text-xs leading-[1.6] text-ink-secondary">
                   {isKn ? st.hintKn : st.hintEn}
                 </p>
               </div>

@@ -107,37 +107,28 @@ export function CustomerBottomDock({
     router.push(`/${locale}/account`);
   };
 
-  const itemClass = (active: boolean) =>
-    `relative flex min-h-[54px] flex-col items-center justify-center py-1.5 text-center transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1E3A8A] ${
-      active ? 'text-[#1E3A8A] dark:text-blue-300' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-    }`;
-
-  const indicatorClass = (active: boolean) =>
-    `absolute top-0 left-1/2 h-[3px] w-9 -translate-x-1/2 rounded-b-full bg-[#F59E0B] transition-[transform,opacity] ${
-      active ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0'
+  const navItemClass = (active: boolean) =>
+    `relative flex min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center rounded-full px-1 py-1 text-center transition duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
+      active
+        ? 'bg-info-surface text-brand dark:text-info'
+        : 'text-ink-secondary hover:text-ink'
     }`;
 
   return (
     <nav
       aria-label={isKn ? 'ಗ್ರಾಹಕ ಸಂಚರಣೆ' : 'Customer navigation'}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_-12px_rgba(15,23,42,0.14)] backdrop-blur-md sm:hidden"
+      className="fixed inset-x-3 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-full border border-line bg-surface/95 p-1.5 shadow-sm backdrop-blur-sm sm:hidden"
     >
-      <div className="mx-auto grid max-w-xl grid-cols-5">
+      <div className="flex items-center gap-1">
         <Link
           href={`/${locale}`}
           prefetch
           aria-current={activeTab === 'home' ? 'page' : undefined}
-          className={itemClass(activeTab === 'home')}
+          className={navItemClass(activeTab === 'home')}
         >
-          <span aria-hidden="true" className={indicatorClass(activeTab === 'home')} />
-          <span className="relative">
-            <Home className="h-5 w-5" strokeWidth={activeTab === 'home' ? 2.4 : 1.9} />
-            {activeTab === 'home' && (
-              <span aria-hidden="true" className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-[#F59E0B]" />
-            )}
-          </span>
-          <span className={`mt-0.5 whitespace-nowrap text-[11px] ${activeTab === 'home' ? 'font-extrabold' : 'font-semibold'}`}>
-            {isKn ? 'ಮುಖಪುಟ' : 'Home'}
+          <Home className="h-4 w-4 shrink-0" strokeWidth={activeTab === 'home' ? 2 : 1.75} aria-hidden="true" />
+          <span className={`truncate text-xs leading-[1.5] ${activeTab === 'home' ? 'font-bold' : 'font-medium'}`}>
+            {isKn ? 'ಹೋಮ್' : 'Home'}
           </span>
         </Link>
 
@@ -145,32 +136,11 @@ export function CustomerBottomDock({
           href={`/${locale}/categories`}
           prefetch
           aria-current={activeTab === 'categories' ? 'page' : undefined}
-          className={itemClass(activeTab === 'categories')}
+          className={navItemClass(activeTab === 'categories')}
         >
-          <span aria-hidden="true" className={indicatorClass(activeTab === 'categories')} />
-          <LayoutGrid className="h-5 w-5" strokeWidth={activeTab === 'categories' ? 2.4 : 1.9} />
-          <span className={`mt-0.5 whitespace-nowrap text-[11px] ${activeTab === 'categories' ? 'font-extrabold' : 'font-semibold'}`}>
-            {isKn ? 'ವರ್ಗಗಳು' : 'Categories'}
-          </span>
-        </Link>
-
-        <Link
-          href={`/${locale}/cart`}
-          prefetch
-          aria-current={activeTab === 'cart' ? 'page' : undefined}
-          className={itemClass(activeTab === 'cart')}
-        >
-          <span aria-hidden="true" className={indicatorClass(activeTab === 'cart')} />
-          <span className="relative">
-            <ShoppingBag className="h-5 w-5" strokeWidth={activeTab === 'cart' ? 2.4 : 1.9} />
-            {cartCount > 0 && (
-              <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-extrabold leading-none text-white tabular-nums ring-2 ring-white">
-                {cartCount > 99 ? '99+' : cartCount}
-              </span>
-            )}
-          </span>
-          <span className={`mt-0.5 whitespace-nowrap text-[11px] ${activeTab === 'cart' ? 'font-extrabold' : 'font-semibold'}`}>
-            {isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}
+          <LayoutGrid className="h-4 w-4 shrink-0" strokeWidth={activeTab === 'categories' ? 2 : 1.75} aria-hidden="true" />
+          <span className={`truncate text-xs leading-[1.5] ${activeTab === 'categories' ? 'font-bold' : 'font-medium'}`}>
+            {isKn ? 'ವರ್ಗ' : 'Explore'}
           </span>
         </Link>
 
@@ -182,21 +152,18 @@ export function CustomerBottomDock({
               ? `${isKn ? 'ಆರ್ಡರ್‌ಗಳು' : 'Orders'}, ${activeOrdersCount} ${isKn ? 'ಸಕ್ರಿಯ' : 'active'}`
               : undefined
           }
-          className={itemClass(activeTab === 'orders')}
+          className={navItemClass(activeTab === 'orders')}
         >
-          <span aria-hidden="true" className={indicatorClass(activeTab === 'orders')} />
           <span className="relative">
-            <ReceiptText className="h-5 w-5" strokeWidth={activeTab === 'orders' ? 2.4 : 1.9} />
+            <ReceiptText className="h-4 w-4 shrink-0" strokeWidth={activeTab === 'orders' ? 2 : 1.75} aria-hidden="true" />
             {activeOrdersCount !== null && activeOrdersCount > 0 && (
               <span
                 aria-hidden="true"
-                className="absolute -top-1.5 -right-2.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-extrabold leading-none text-white tabular-nums ring-2 ring-white"
-              >
-                {activeOrdersCount > 99 ? '99+' : activeOrdersCount}
-              </span>
+                className="absolute -top-1 -right-1.5 h-2 w-2 rounded-full bg-danger"
+              />
             )}
           </span>
-          <span className={`mt-0.5 whitespace-nowrap text-[11px] ${activeTab === 'orders' ? 'font-extrabold' : 'font-semibold'}`}>
+          <span className={`truncate text-xs leading-[1.5] ${activeTab === 'orders' ? 'font-bold' : 'font-medium'}`}>
             {isKn ? 'ಆರ್ಡರ್' : 'Orders'}
           </span>
         </Link>
@@ -205,25 +172,39 @@ export function CustomerBottomDock({
           type="button"
           onClick={navigateAccount}
           aria-current={activeTab === 'account' || activeTab === 'wishlist' ? 'page' : undefined}
-          className={itemClass(activeTab === 'account' || activeTab === 'wishlist')}
+          className={navItemClass(activeTab === 'account' || activeTab === 'wishlist')}
         >
-          <span aria-hidden="true" className={indicatorClass(activeTab === 'account' || activeTab === 'wishlist')} />
-          <span className="relative">
-            <UserIcon className="h-5 w-5" strokeWidth={activeTab === 'account' || activeTab === 'wishlist' ? 2.4 : 1.9} />
-            {(activeTab === 'account' || activeTab === 'wishlist') && (
-              <span aria-hidden="true" className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-[#F59E0B]" />
-            )}
-          </span>
-          <span className={`mt-0.5 whitespace-nowrap text-[11px] ${activeTab === 'account' || activeTab === 'wishlist' ? 'font-extrabold' : 'font-semibold'}`}>
-            {user
-              ? isKn
-                ? 'ಖಾತೆ'
-                : 'Account'
-              : isKn
-              ? 'ಲಾಗಿನ್'
-              : 'Account'}
+          <UserIcon
+            className="h-4 w-4 shrink-0"
+            strokeWidth={activeTab === 'account' || activeTab === 'wishlist' ? 2 : 1.75}
+            aria-hidden="true"
+          />
+          <span className={`truncate text-xs leading-[1.5] ${activeTab === 'account' || activeTab === 'wishlist' ? 'font-bold' : 'font-medium'}`}>
+            {isKn ? 'ಖಾತೆ' : 'Account'}
           </span>
         </button>
+
+        {/* Pinned high-contrast Cart action pill on right */}
+        <Link
+          href={`/${locale}/cart`}
+          prefetch
+          aria-current={activeTab === 'cart' ? 'page' : undefined}
+          aria-label={
+            cartCount > 0
+              ? `${isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}, ${cartCount}`
+              : isKn
+                ? 'ಬುಟ್ಟಿ'
+                : 'Cart'
+          }
+          className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-brand px-3.5 text-white transition duration-150 ease-out hover:bg-brand-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+            activeTab === 'cart' ? 'ring-2 ring-accent' : ''
+          }`}
+        >
+          <ShoppingBag className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+          <span className="text-xs font-bold leading-[1.5] tabular-nums">
+            {cartCount > 0 ? (cartCount > 99 ? '99+' : cartCount) : isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}
+          </span>
+        </Link>
       </div>
     </nav>
   );

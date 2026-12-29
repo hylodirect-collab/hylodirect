@@ -66,7 +66,11 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
   selectedCategory,
   onSelectCategory,
   inputRef,
-}: Omit<Props, 'searchHits' | 'onQuickPreview'> & { onClearImmediate?: () => void }) {
+  placeholder,
+}: Omit<Props, 'searchHits' | 'onQuickPreview'> & {
+  onClearImmediate?: () => void;
+  placeholder?: string;
+}) {
   const isKn = locale === 'kn';
   const { user, ready: authReady } = useAuthSession();
   const uid = authReady ? user?.uid : undefined;
@@ -255,9 +259,10 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
               setFocused(true);
             }}
             placeholder={
-              isKn
+              placeholder ||
+              (isKn
                 ? 'ಅಂಗಡಿ ಅಥವಾ ಉತ್ಪನ್ನ ಹುಡುಕಿ...'
-                : 'Search stores or products...'
+                : 'Search stores or products...')
             }
             aria-label={isKn ? 'ಅಂಗಡಿಗಳು, ಹೋಟೆಲ್ ಅಥವಾ ಉತ್ಪನ್ನ ಹುಡುಕಿ' : 'Search stores, hotels, items, or categories'}
             className="h-full w-full min-w-0 border-0 bg-transparent py-1.5 pr-22 pl-10 text-sm text-slate-900 dark:text-slate-100 outline-none placeholder:text-ellipsis placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0"

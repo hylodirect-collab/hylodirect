@@ -831,5 +831,27 @@
     "wizardViewListing": "ಪಟ್ಟಿ ನೋಡಿ",
     "wizardErrorGeneric": "ದಯವಿಟ್ಟು ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
     "wizardPlanLabel": "ಯೋಜನೆ: {plan}"
+  },
+  "homeDiscovery": {
+    "searchPlaceholder1": "ಕಿರಾಣಿ, ಹಾಲು ಮತ್ತು ದಿನಸಿ ಹುಡುಕಿ...",
+    "searchPlaceholder2": "ಟಿಫಿನ್, ಹೋಟೆಲ್ ಮತ್ತು ಬೇಕರಿ ಹುಡುಕಿ...",
+    "searchPlaceholder3": "{town} ನಲ್ಲಿನ ಸ್ಥಳೀಯ ಅಂಗಡಿ ಹುಡುಕಿ...",
+    "searchPlaceholder4": "ಔಷಧಿ, ಹಾರ್ಡ್‌ವೇರ್ ಮತ್ತು ಇನ್ನಷ್ಟು ಹುಡುಕಿ...",
+    "tileAll": "ಎಲ್ಲಾ",
+    "tileKirana": "ಕಿರಾಣಿ",
+    "tileHotels": "ಹೋಟೆಲ್",
+    "tileDairy": "ಡೈರಿ",
+    "tileFresh": "ತಾಜಾ",
+    "tilePharmacy": "ಆರೋಗ್ಯ",
+    "tileHardware": "ಹಾರ್ಡ್‌ವೇರ್",
+    "tileTownHub": "ಟೌನ್ ಹಬ್",
+    "featuredTownHub": "ಟೌನ್ ಹಬ್",
+    "featuredFlashDeals": "ಫ್ಲ್ಯಾಶ್ ಡೀಲ್ಸ್",
+    "featuredOffers": "ಆಫರ್‌ಗಳು",
+    "storesSubtitle": "ಡೆಲಿವರಿ ಅಥವಾ ಪಿಕಪ್‌ಗಾಗಿ ಪರಿಶೀಲಿತ ಅಂಗಡಿಗಳು",
+    "dealsSubtitle": "{town} ನ ಪರಿಶೀಲಿತ ಅಂಗಡಿಗಳಿಂದ ಉಳಿತಾಯ",
+    "pulseAllClear": "{town} ನಲ್ಲಿ ಇಂದು ಎಲ್ಲವೂ ಸಾಮಾನ್ಯವಾಗಿದೆ",
+    "pulseAria": "{town} ಇಂದಿನ ಸೂಚನೆಗಳು",
+    "pulseLive": "ಇಂದು"
   }
 }

@@ -240,8 +240,8 @@ Execute cleanly in this sequence—no legacy shims:
 2. **Batch 1 — Town Hub Phase 1 Primitives (`US-34`–`US-37` — Completed 2026-12-29):**
    - [x] Built pure, zero-hardcoded-copy primitives in `src/components/town-hub/ui/`: `TodayInTownStrip`, `VerifiedNoticeCard`, `MediaCarousel`, `ExpiryBadge`, `ListingCard`, `ListingSkeleton`, `ContactActionBar`, and `index.ts`.
    - [x] Reused `StatusPill`, `ActionBottomSheet`, `EmptyState`, and `NOTICE_CATEGORY_STYLES` from `src/lib/design-config.ts`; verified `0` raw hexes, `0` glows/heavy shadows, Kannada-safe line-heights (`1.5`–`1.6`), `text-xs` floor, max `font-bold`, and `tabular-nums` across all 5 states in Light & Dark.
-3. **Batch 2 — Customer Home & Discovery (`HomeStorefrontClient.tsx`, `DiscoveryProductCard.tsx`, `StoresDirectoryClient.tsx`, `HowItWorksStrip.tsx`):**
-   - Strip arbitrary hex, `GlowCard`, micro-text (`< 12px`), tight Kannada leading, and hardcoded town copy; mount `TodayInTownStrip`.
+3. **Batch 2 — Customer Home & Discovery (`HomeStorefrontClient.tsx`, `DiscoveryProductCard.tsx`, `StoresDirectoryClient.tsx`, `HowItWorksStrip.tsx`, `CustomerBottomDock.tsx` — Completed 2026-12-29):**
+   - [x] Refined `CustomerBottomDock` into floating pill dock with pinned high-contrast right-side `Cart` action pill; added rotating localized search placeholders (`homeDiscovery`), mounted `TodayInTownStrip`, added compact `4×2` flat tile grid + 3-item featured strip + underline category tabs + circular chevron section headers; stripped all raw hexes, `font-extrabold`, tight `leading-*`, `<12px` micro-text, and hardcoded town/PIN literals across all 5 files (`136 → 0`).
 4. **Batch 3 — Storefront & PDP (`StorefrontClient.tsx`, `StoreTemplateCatalogue.tsx`, `ProductDetailClient.tsx`):**
    - Add `tabular-nums` to all `₹` prices, enforce `font-semibold`/`font-bold` hierarchy, unify `MediaCarousel` framing.
 5. **Batch 4 — Cart, Checkout & Orders (`CartPageClient.tsx`, `checkout/page.tsx`, `orders/page.tsx`):**
