@@ -83,17 +83,17 @@ const DEFAULT_CONFIG: PublicRuntimeConfig = {
   },
   verticalTemplateDefaults: { ...DEFAULT_VERTICAL_TEMPLATE_MAP },
   priceCompareMarketplaces: DEFAULT_PRICE_COMPARE_MARKETPLACES.map((m) => ({ ...m })),
-  cities: {
-    shiggaon: {
-      id: 'shiggaon',
-      name: { en: 'Shiggaon', kn: 'ಶಿಗ್ಗಾಂವ್' },
-      pincodes: ['581205'],
-      systemDeliveryFee: 25,
-      autoCancelMinutes: 20,
-      isActive: true,
-      timezone: 'Asia/Kolkata',
-    },
-  },
+  cities: {},
+};
+
+const EMPTY_CITY_RULE: PublicCityRule = {
+  id: '',
+  name: { en: '', kn: '' },
+  pincodes: [],
+  systemDeliveryFee: 25,
+  autoCancelMinutes: 20,
+  isActive: false,
+  timezone: 'Asia/Kolkata',
 };
 
 const CONFIG_CHANNEL_NAME = 'hylo_public_config_sync';
@@ -256,7 +256,7 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
 
   const getCityRule = useCallback(
     (cityId: string): PublicCityRule => {
-      return config.cities[cityId] || config.cities.shiggaon || DEFAULT_CONFIG.cities.shiggaon;
+      return config.cities[cityId] || Object.values(config.cities)[0] || EMPTY_CITY_RULE;
     },
     [config.cities]
   );
@@ -284,7 +284,8 @@ export function usePublicConfig(): PublicConfigContextValue {
       ready: false,
       lastSyncedAt: 0,
       refreshConfig: async () => DEFAULT_CONFIG,
-      getCityRule: (cityId: string) => DEFAULT_CONFIG.cities[cityId] || DEFAULT_CONFIG.cities.shiggaon,
+      getCityRule: (cityId: string) =>
+        DEFAULT_CONFIG.cities[cityId] || Object.values(DEFAULT_CONFIG.cities)[0] || EMPTY_CITY_RULE,
     };
   }
   return ctx;

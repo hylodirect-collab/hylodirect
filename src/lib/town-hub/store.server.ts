@@ -407,7 +407,7 @@ export async function getTownPulseSummary(townId: string): Promise<TownPulseSumm
   for (const doc of alertsSnap.docs) {
     const data = doc.data() as TownListing;
     if (isListingExpired(data, nowMs)) continue;
-    if (data.type === 'alert' && data.alertTag === 'Blood Donor') {
+    if (data.type === 'alert') {
       activeUrgentAlertsCount += 1;
       urgentUpdatesCount += 1;
     }

@@ -160,14 +160,19 @@ export function HomeStorefrontClient({
         })),
     [publicConfig.cities, publicConfig.updatedAt]
   );
-  const initialCityId = initialBundle?.cityId || cities[0]?.id || '';
+  const initialCityId = initialBundle?.cityId || '';
   const [selectedCityId, setSelectedCityId] = useState(initialCityId);
   useEffect(() => {
     const saved = readSavedTownChoice();
     if (saved?.cityId && cities.some((c) => c.id === saved.cityId)) {
       queueMicrotask(() => setSelectedCityId((prev) => (prev === saved.cityId ? prev : saved.cityId)));
+      return;
     }
-  }, [cities]);
+    if (!selectedCityId && cities[0]?.id) {
+      const firstId = cities[0].id;
+      queueMicrotask(() => setSelectedCityId((prev) => prev || firstId));
+    }
+  }, [cities, selectedCityId]);
   const [bundle, setBundle] = useState<CityCatalogBundle | null>(() => {
     if (initialBundle) return initialBundle;
     if (typeof window !== 'undefined' && initialCityId) {
@@ -256,6 +261,7 @@ export function HomeStorefrontClient({
   }, [selectedCityId]);
 
   useEffect(() => {
+    if (!selectedCityId) return;
     let active = true;
     fetch(`/api/v1/storefront/banners?cityId=${encodeURIComponent(selectedCityId)}&placement=homepage_highlight`)
       .then((r) => (r.ok ? r.json() : { banners: [] }))
@@ -484,6 +490,7 @@ export function HomeStorefrontClient({
   const activeSearchPlaceholder = rotatingPlaceholders[placeholderIdx] || rotatingPlaceholders[0];
 
   useEffect(() => {
+    if (!selectedCityId) return;
     let active = true;
     void apiFetch(`/api/v1/customer/recommendations?cityId=${encodeURIComponent(selectedCityId)}`)
       .then((r) => r.json())

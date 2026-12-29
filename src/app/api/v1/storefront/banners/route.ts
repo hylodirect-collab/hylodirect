@@ -10,8 +10,11 @@ import {
 export async function GET(req: NextRequest) {
   try {
     const storeId = req.nextUrl.searchParams.get('storeId')?.trim() || '';
-    const cityId = req.nextUrl.searchParams.get('cityId')?.trim() || 'shiggaon';
+    const cityId = req.nextUrl.searchParams.get('cityId')?.trim() || '';
     const placement = req.nextUrl.searchParams.get('placement')?.trim() || '';
+    if (!storeId && !cityId) {
+      return NextResponse.json({ banners: [] });
+    }
     const nowMs = Date.now();
 
     const raw = storeId

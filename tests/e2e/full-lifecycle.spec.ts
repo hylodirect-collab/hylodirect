@@ -29,11 +29,22 @@ const DEMO_ACCOUNTS = {
 interface PageDiagnostics {
   pageErrors: string[];
   unexpectedResponses: string[];
+  pilotTownRequests: string[];
 }
 
 function attachDiagnostics(page: Page): PageDiagnostics {
-  const diag: PageDiagnostics = { pageErrors: [], unexpectedResponses: [] };
+  const diag: PageDiagnostics = {
+    pageErrors: [],
+    unexpectedResponses: [],
+    pilotTownRequests: [],
+  };
   page.on('pageerror', (err) => diag.pageErrors.push(err.message));
+  page.on('request', (req) => {
+    const url = req.url();
+    if (/(?:townId|cityId)=shiggaon\b/i.test(url)) {
+      diag.pilotTownRequests.push(url);
+    }
+  });
   page.on('response', (res) => {
     const status = res.status();
     if (status < 400) return;
@@ -50,6 +61,10 @@ function attachDiagnostics(page: Page): PageDiagnostics {
 function assertCleanDiagnostics(diag: PageDiagnostics, label: string) {
   expect(diag.pageErrors, `${label}: uncaught page errors`).toEqual([]);
   expect(diag.unexpectedResponses, `${label}: unexpected 4xx/5xx responses`).toEqual([]);
+  expect(
+    diag.pilotTownRequests,
+    `${label}: unexpected pilot town fallback requests`
+  ).toEqual([]);
 }
 
 async function assertNoHorizontalOverflow(page: Page, label: string) {
@@ -151,38 +166,57 @@ test.describe.serial('CR-51 Local Emulator Full-Lifecycle Suite', () => {
     // Open demo store directly & add seeded item to cart
     await page.goto('/en/store/e2e-seller', { waitUntil: 'domcontentloaded' });
     await expect(page.getByText('Demo Corner Mart').first()).toBeVisible({ timeout: 20_000 });
-    const addBtn = page.getByRole('button', { name: /add/i }).first();
+    await expect(page.getByText('Demo Sona Rice').first()).toBeVisible({ timeout: 15_000 });
+    const addBtn = page.getByRole('button', { name: /^(?:\+\s*)?add$/i }).first();
     await expect(addBtn).toBeVisible({ timeout: 15_000 });
     await addBtn.click();
-    await page.waitForTimeout(350);
+    // Wait until cart reflects the added item before navigating to /en/cart
+    await expect(page.locator('body')).toContainText(/view cart|1\s*item|1\s*·\s*₹68/i, {
+      timeout: 10_000,
+    });
 
     // Cart -> Checkout
     await page.goto('/en/cart', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page.getByText(/Demo Fresh Apples|Demo Sona Rice|Demo Bakery Rusk/i).first()
+    ).toBeVisible({ timeout: 15_000 });
     await assertNoHorizontalOverflow(page, 'Customer Cart');
 
-    const checkoutLink = page.getByRole('link', { name: /checkout|proceed/i }).first();
-    if (await checkoutLink.isVisible().catch(() => false)) {
-      await checkoutLink.click();
-    } else {
-      await page.goto('/en/checkout', { waitUntil: 'domcontentloaded' });
-    }
-    await expect(page.locator('main').first()).toBeVisible({ timeout: 20_000 });
-    await page.waitForTimeout(400);
+    const checkoutLink = page
+      .getByRole('link', { name: /continue|checkout|proceed/i })
+      .or(page.getByRole('button', { name: /continue|checkout|proceed/i }))
+      .first();
+    await expect(checkoutLink).toBeVisible({ timeout: 15_000 });
+    await checkoutLink.click();
+    await expect(page).toHaveURL(/\/en\/checkout/i, { timeout: 15_000 });
+    // Step 2 (Delivery): select Pickup radio/label (no address required), then Review Order
+    const pickupOption = page
+      .getByRole('radio', { name: /pickup/i })
+      .or(page.getByText('Pickup', { exact: true }))
+      .first();
+    await expect(pickupOption).toBeVisible({ timeout: 20_000 });
+    await pickupOption.click();
 
-    // Select Self-Pickup if toggle exists
-    const pickupBtn = page.getByRole('button', { name: /self-pickup|pickup/i }).first();
-    if (await pickupBtn.isVisible().catch(() => false)) {
-      await pickupBtn.click();
-      await page.waitForTimeout(200);
-    }
+    const reviewBtn = page.getByRole('button', { name: /review order/i }).first();
+    await expect(reviewBtn).toBeVisible({ timeout: 15_000 });
+    await expect(reviewBtn).toBeEnabled({ timeout: 15_000 });
+    await reviewBtn.click();
 
-    // Place Order if button is enabled on checkout
-    const placeBtn = page.getByRole('button', { name: /place order|confirm order|send order/i }).first();
-    if (await placeBtn.isVisible().catch(() => false) && (await placeBtn.isEnabled().catch(() => false))) {
-      await placeBtn.click();
-      await page.waitForTimeout(800);
-    }
+    // Step 3 (Review): Confirm & Send Order
+    const confirmBtn = page
+      .getByRole('button', { name: /confirm\s*&\s*send\s*order|place order/i })
+      .first();
+    await expect(confirmBtn).toBeVisible({ timeout: 15_000 });
+    await expect(confirmBtn).toBeEnabled({ timeout: 15_000 });
+    await confirmBtn.click();
+
+    // Verify order confirmation / redirect to orders with boxed 4-digit Pickup OTP
+    await expect(page).toHaveURL(/\/en\/orders/i, { timeout: 20_000 });
+    await expect(page.getByText(/pickup|otp|code|received|awaiting/i).first()).toBeVisible({
+      timeout: 15_000,
+    });
+    const orderText = (await page.locator('body').textContent()) || '';
+    expect(orderText, 'Order view should display a 4-digit pickup code/OTP').toMatch(/\b\d\s*\d\s*\d\s*\d\b/);
 
     await saveMilestone(page, 'lifecycle-customer-order.png');
     await assertNoHorizontalOverflow(page, 'Customer Checkout/Order');
@@ -267,9 +301,9 @@ test.describe.serial('CR-51 Local Emulator Full-Lifecycle Suite', () => {
     await expect(page.locator('main').first()).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(800);
 
-    // Urgent alert seeded — verify strip surfaces alert (never stuck on "All clear")
-    const stripText = (await page.locator('main').textContent()) || '';
-    expect(stripText).toMatch(/urgent alert|alert|Demo Town/i);
+    // Urgent alert seeded — verify strip surfaces danger urgent alert copy (NOT green "1 notices")
+    const stripAlertText = page.getByText(/1 urgent alert active in Demo Town/i).first();
+    await expect(stripAlertText).toBeVisible({ timeout: 15_000 });
     await assertNoHorizontalOverflow(page, 'Town Hub Alerts');
 
     // Switch to Events tab & RSVP to sample event
