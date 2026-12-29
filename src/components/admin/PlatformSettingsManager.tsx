@@ -994,7 +994,7 @@ export function PlatformSettingsManager({
                 )}
               </div>
 
-              {/* Accordion 5: Plans & Feature Matrix (FREE / PRO / ULTRA) */}
+              {/* Accordion 5: Plans & Feature Matrix (Starter / Growth / Power) */}
               <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                 <button
                   type="button"
@@ -1004,7 +1004,7 @@ export function PlatformSettingsManager({
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                      Plans &amp; Feature Matrix (FREE / PRO / ULTRA)
+                      Plans &amp; Feature Matrix (Starter / Growth / Power)
                     </p>
                     <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
                       {matrixCounts.total > 0

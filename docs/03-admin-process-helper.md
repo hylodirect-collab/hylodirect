@@ -167,8 +167,8 @@ Follow **least privilege**:
 ## 7. SOP: Configuring Plans, Coupons & Growth Rules
 
 ### 7.1 Subscription Plans (`More → Plans & Payouts`)
-- Keep **exactly one** active plan marked `isDefault: true` (default: `starter-free`, ₹0, 50 SKUs, `1.0x` boost).
-- Paid plans (e.g., `growth-pro`, ₹199, 30 days, 350 SKUs, `2.0x` boost) have a hardcoded **3-day grace period** after expiry.
+- Keep **exactly one** active plan marked `isDefault: true` (default: `starter`, ₹0, 50 SKUs, `1.0x` boost).
+- Paid plans (`growth`: ₹399, 30 days, 350 SKUs, `2.0x` boost; `power`: ₹599, 30 days, 1000 SKUs, `3.0x` boost) have a hardcoded **3-day grace period** after expiry.
 - **Activating a Paid Plan for a Seller (Manual Pilot Flow):**
   1. Collect UPI payment from the store owner and verify UTR / bank receipt.
   2. Activate directly as Admin via `POST /api/v1/subscriptions/activate` with `{ storeId, planId, paymentReference }` (since there is no self-serve payment gateway or Admin payment-verification UI yet).

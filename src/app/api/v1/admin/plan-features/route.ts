@@ -32,7 +32,7 @@ function validateFeatureRulePayload(
     return { error: `Feature "${key}".enabled must be a boolean.` };
   }
   if (!isSellerPlan(src.minPlan)) {
-    return { error: `Feature "${key}".minPlan must be FREE, PRO, or ULTRA.` };
+    return { error: `Feature "${key}".minPlan must be STARTER, GROWTH, or POWER.` };
   }
 
   const labelEn =

@@ -412,8 +412,8 @@ export async function prepareReferralAttributionReadsInTransaction(
         rawSnapshot && typeof rawSnapshot === 'object'
           ? { ...(rawSnapshot as Record<string, unknown>) }
           : {
-              planId: String(referrerStoreSnap.get('subscriptionPlanId') || 'starter-free'),
-              planNameEn: 'Starter Free',
+              planId: String(referrerStoreSnap.get('subscriptionPlanId') || 'starter'),
+              planNameEn: 'Starter',
               maxItems: 50,
               searchBoostWeight: Number(referrerStoreSnap.get('searchBoostWeight') || 1),
               startsAt: new Date().toISOString(),

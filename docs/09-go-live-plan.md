@@ -49,7 +49,7 @@
 - [ ] **(OPS)** Confirm `platform_settings` & `cities/shiggaon` (+ `ranking_config/global`):
   - `autoCancelMinutes: 20`, `systemDeliveryFee`, `platformFeeInr: 0`, `minProductsBeforeSubmission: 10`, `maxPendingDuesInr: 2500` (read dynamically from `platform_settings.storeSuspensionRules.maxPendingDuesInr`).
   - Support phone/email and policy pages (`/about`, `/help`, `/privacy`, `/refunds`, `/terms`).
-  - Plans: `starter-free` (`isDefault: true`, ₹0, 50 SKUs) & `growth-pro` (₹199, 30d, 350 SKUs).
+  - Plans: `starter` (`isDefault: true`, ₹0, 50 SKUs), `growth` (₹399, 30d, 350 SKUs), & `power` (₹599, 30d, 1000 SKUs).
   - Referral rules: ₹25 customer coupon, ₹50 store dues credit + 7d extension, min order ₹149, max 10 rewards.
 
 ---
@@ -92,7 +92,7 @@ Run every scenario end-to-end on a real mobile phone (slow 4G tested too) and ti
 | 6 | **20-Min Auto-Cancel** | Place order with short test SLA (or adjust `acceptDeadlineAt` on staging) → wait → run sweep / reload Orders → `AUTO_CANCELLED` (`SLA_TIMEOUT`), stock & coupon restored. | [ ] |
 | 7 | **Seller Nudge & Cancel Req** | Tap `Nudge Seller` (check 5-min cooldown `429`) → post-accept `Request Cancellation` → Seller `Accept` / `Decline`. | [ ] |
 | 8 | **Dues Ledger & Auto-Pause** | Confirm `DELIVERED`/`COMPLETED` appends `ledger_entries` (3% of pre-discount subtotal) and increments `duesBalance`; hitting `getPlatformSettings().storeSuspensionRules.maxPendingDuesInr` pauses store. | [ ] |
-| 9 | **Plan Expiry & Shelf Cap** | Hit `maxItems` cap on Starter Free (blocked); verify paid plan activation + `graceUntil = expiresAt + 3d`; trigger `GET /api/v1/cron/subscriptions` with `CRON_SECRET` (`401` without secret!). | [ ] |
+| 9 | **Plan Expiry & Shelf Cap** | Hit `maxItems` cap on Starter (blocked); verify paid plan activation + `graceUntil = expiresAt + 3d`; trigger `GET /api/v1/cron/subscriptions` with `CRON_SECRET` (`401` without secret!). | [ ] |
 | 10 | **Store Change Diff & Preview** | Edit live approved store (e.g., tagline/hours) → confirm staged in `pendingChanges` while live store unchanged → check `/store/[id]?preview=1` blocks ordering → Admin approves diff → live updated. | [ ] |
 | 11 | **Referral Attribution & Wallet Offset** | Share `HYL...` link → new user places qualifying order `>= ₹149` → Confirm Received unlocks reward; test redeeming `referralCreditUsed` settles once at `ACCEPTED` (blocks concurrent double-spend) and refunds on `CANCELLED`/`REJECTED`/`AUTO_CANCELLED` before `COMPLETED`. | [ ] |
 | 12 | **Order Payment Verification (Run 1)** | Accept order → verify validated UPI link (`am` + `tn=<orderId>`); Buyer sets `MARKED_PAID` (+ optional 4-digit `utrLast4`; customer trying `VERIFIED` returns `403`); Store Owner/Admin confirms `VERIFIED` via `BrandedConfirmModal`; `CASH` only when `allowCashOnPickup` on self-pickup. | [ ] |

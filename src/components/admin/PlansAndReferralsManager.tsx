@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
+import { buildCanonicalDefaultPlans } from '@/lib/plans/labels';
 import { ReferralRuleConfig, SubscriptionPlan } from '@/types/growth';
 
 interface PlanDraftForm {
@@ -267,49 +268,9 @@ export function PlansAndReferralsManager() {
   };
 
   const resetDefaultPlans = async () => {
-    const now = new Date().toISOString();
     await persistPlans(
-      [
-        {
-          id: 'starter-free',
-          nameEn: 'Starter Free',
-          nameKn: 'ಸ್ಟಾರ್ಟರ್ ಉಚಿತ',
-          priceInr: 0,
-          durationDays: 365,
-          maxItems: 50,
-          searchBoostWeight: 1,
-          descriptionEn: 'Launch your local store with essential catalogue & UPI checkout.',
-          features: [
-            'Up to 50 shelf SKUs',
-            '1x standard directory visibility',
-            'Direct pay-after-acceptance UPI',
-          ],
-          displayOrder: 1,
-          isDefault: true,
-          isActive: true,
-          updatedAt: now,
-        },
-        {
-          id: 'growth-pro',
-          nameEn: 'Growth Pro',
-          nameKn: 'ಗ್ರೋತ್ ಪ್ರೋ',
-          priceInr: 199,
-          durationDays: 30,
-          maxItems: 350,
-          searchBoostWeight: 2,
-          descriptionEn: 'Expand catalogue capacity & boost store ranking in local search.',
-          features: [
-            'Up to 350 shelf SKUs',
-            '2x customer search & directory boost',
-            'Promotional store banners & combo bundles',
-          ],
-          displayOrder: 2,
-          isDefault: false,
-          isActive: true,
-          updatedAt: now,
-        },
-      ],
-      'Restored default Starter Free & Growth Pro plans.'
+      buildCanonicalDefaultPlans(new Date().toISOString()),
+      'Restored default Starter, Growth & Power plans.'
     );
   };
 
@@ -846,7 +807,7 @@ export function PlansAndReferralsManager() {
               Platform Payment / Receiving UPI
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              Company UPI &amp; QR details shown to sellers paying for PRO/ULTRA plans or dues. Leave blank to fall back to server environment defaults.
+              Company UPI &amp; QR details shown to sellers paying for Growth/Power plans or dues. Leave blank to fall back to server environment defaults.
             </p>
           </div>
         </div>

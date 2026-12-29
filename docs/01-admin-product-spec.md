@@ -113,8 +113,9 @@ Across list-heavy Admin sections (`MasterItemManager`, `CategoriesManager`, `Use
 - Dynamic CRUD on up to 25 plans stored in `platform_config/plans` (`PUT /api/v1/admin/plans`, requires `canManageSettings`).
 - Enforces **exactly one active default plan** (`isDefault: true`).
 - Defaults:
-  - `starter-free`: ₹0, `365` days, `maxItems: 50`, `searchBoostWeight: 1`, `isDefault: true`.
-  - `growth-pro`: ₹199, `30` days, `maxItems: 350`, `searchBoostWeight: 2`, `isDefault: false`.
+  - `starter`: ₹0, `365` days, `maxItems: 50`, `searchBoostWeight: 1`, `isDefault: true` (*Get Your Shop Online*).
+  - `growth`: ₹399, `30` days, `maxItems: 350`, `searchBoostWeight: 2`, `isDefault: false` (*Most Popular for Local Shops* — 3 months FREE launch promo).
+  - `power`: ₹599, `30` days, `maxItems: 1000`, `searchBoostWeight: 3`, `isDefault: false` (*For Top-Rated & Busy Stores*).
 - **Grace Period:** Hardcoded **3 days** after `expiresAt` (`graceUntil = expiresAt + 3 days`).
 - **Paid Plan & Seller UTR Verification (`SellerPaymentProofSheet` + `AdminPaymentsQueue`):** Sellers pay HyloDirect via the verified server-only Business UPI deep-link (`tn=PLAN-<storeId>`) and submit a 12-digit UTR proof (+ optional `/api/v1/media/upload` Cloudinary screenshot) via `POST /api/v1/vendor/payments`. Admins approve/reject via **Pending Payments** (`AdminPaymentsQueue` → `/api/v1/admin/payments`), which atomically extends plan expiry on approval (and supports `subscription_payment_verifications/{storeId}_{planId}` / Admin direct activation).
 
@@ -212,8 +213,8 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    NewStore(["Approved Store"]) --> Free["Default Plan: starter-free<br/>(₹0, 50 maxItems, boost 1.0x)"]
-    Free --> Buy["Seller Selects Paid Plan<br/>(e.g., growth-pro: ₹199, 30d,<br/>350 maxItems, boost 2.0x)"]
+    NewStore(["Approved Store"]) --> Free["Default Plan: starter<br/>(₹0, 50 maxItems, boost 1.0x)"]
+    Free --> Buy["Seller Selects Paid Plan<br/>(e.g., growth: ₹399, 30d,<br/>350 maxItems, boost 2.0x; power: ₹599)"]
 
     Buy --> Gate{"Admin-Verified Payment<br/>or Admin Direct Activation?"}
     Gate -- "No" --> Block["HTTP 403<br/>PAYMENT_VERIFICATION_REQUIRED<br/>(Logs PAID_PLAN_ACTIVATION_BLOCKED)"]
@@ -227,7 +228,7 @@ flowchart TD
     Grace -- "Renewed (resets startsAt)" --> Active
     Grace -- "now > graceUntil" --> Cron["Daily Cron 02:00 UTC<br/>(GET /api/v1/cron/subscriptions)<br/>or Dynamic Resolver"]
 
-    Cron --> Downgrade["Reverts to Default Plan<br/>(starter-free: maxItems 50, boost 1.0x;<br/>existing SKUs remain, new adds capped)"]
+    Cron --> Downgrade["Reverts to Default Plan<br/>(starter: maxItems 50, boost 1.0x;<br/>existing SKUs remain, new adds capped)"]
 ```
 
 ### 3.4 Atomic Dues Ledger, Auto-Pause & Seller Settlement Flow

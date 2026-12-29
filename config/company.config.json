@@ -14,11 +14,11 @@
   "policyEffectiveDate": "December 28, 2026",
   "pricing": {
     "commissionLabel": "0% Commission",
-    "launchOffer": "3 Months PRO FREE (open to all sellers)",
+    "launchOffer": "3 Months Growth FREE (open to all sellers)",
     "plans": [
-      { "id": "FREE", "name": "FREE", "price": "₹0" },
-      { "id": "PRO", "name": "PRO", "price": "₹399/mo" },
-      { "id": "ULTRA", "name": "ULTRA", "price": "₹599/mo" }
+      { "id": "starter", "name": "Starter", "price": "₹0" },
+      { "id": "growth", "name": "Growth", "price": "₹399/mo" },
+      { "id": "power", "name": "Power", "price": "₹599/mo" }
     ]
   },
   "isProductionReady": false

@@ -10,9 +10,9 @@
 HyloDirect helps local shops in Shiggaon receive direct orders from nearby customers under **Founding Partner terms** (**0% Commission**, direct UPI to your own account after you accept — no 7–10 day settlement waits).
 
 ### Seller Sign-In & Registration Page (Canonical `/vendor`; `/partner`, `/seller`, `/vendor/login`, `/vendor/register` redirect here)
-- **Minimal Header & Slim Launch Strip:** Top bar contains logo + `HyloDirect / Seller Portal`, compact **`EN | ಕನ್ನಡ`** switch, and circular `?` Help icon button (no 4-pill top utility bar). Directly beneath sits the slim **3px trailing running gradient border** strip (`3 Mo PRO Free · 0% Commission` · `Plans ›`, static under `prefers-reduced-motion`).
+- **Minimal Header & Slim Launch Strip:** Top bar contains logo + `HyloDirect / Seller Portal`, compact **`EN | ಕನ್ನಡ`** switch, and circular `?` Help icon button (no 4-pill top utility bar). Directly beneath sits the slim **3px trailing running gradient border** strip (`3 Mo Growth Free · 0% Commission` · `Plans ›`, static under `prefers-reduced-motion`).
 - **Above-the-Fold Auth Card & Seamless OTP:** 2-segment toggle (**`Seller Login`** | **`New Seller`** with upfront **Shop Name** (required) & optional **Owner Name** saved via `hd_pending_seller_signup_v1` to prefill onboarding), `Welcome back` mobile OTP input (`Send OTP →`), `OR` divider, and side-by-side **`Google`** | **`Email`** buttons (no duplicate sub-tabs or bottom channel links). Entering an existing seller's phone on **New Seller** calls rate-limited `POST /api/v1/auth/seller-lookup` (zero PII) and shows **`Welcome back, <name>`** on the OTP step, logging straight into the dashboard. `reconcile-phone` authenticates via Bearer ID token with a controlled `getIdToken(true)` retry (fixing unauthenticated CSRF errors). After **`Sending OTP...`**, the 6 visual digit boxes appear immediately over a **single visible `maxLength={6}` overlay `<input name="one-time-code" autoComplete="one-time-code" pattern="\d{6}">`** (`opacity-100 bg-transparent text-transparent caret-transparent`, enabling native Gboard / Samsung / iOS 1-tap SMS suggestion chips) plus a **1-tap `Paste OTP` button** (`navigator.clipboard.readText()` → extracts 6 digits & auto-verifies). Once 6 digits arrive or submit, the round CSS spinner runs strictly for active requests (`Validating OTP...` → `Refreshing your session...` → `Checking your store & access...` → `Opening your dashboard...`). *(Platform note — `BUG-26`: Firebase Phone Auth locks its SMS template to `<code> is your verification code for hylodirect.vercel.app.` without the W3C WebOTP origin-bound line, so `navigator.credentials.get({ otp })` was removed. If HyloDirect later migrates to a DLT-registered Indian SMS provider such as **MSG91** or **2Factor**, append `@hylodirect.in #<code>` as the last SMS line to re-enable true zero-tap WebOTP.)* Signed lead-claim links verify directly on `/vendor`. Raw Firebase errors are never shown — all auth errors map to friendly EN/KN messages.
-- **Visual Hero, 3-Column Quick Row & Comparison Table:** Compact rounded hero card (`/images/seller-login-hero.webp` with dark gradient scrim + graceful gradient fallback), 3 equal quick-action cards (**`Plans ₹0–₹599`**, **`5-Min Guide`**, **`Seller Help`**) opening in-page `SellerAuthInfoSheet` drawers without losing form inputs, flat 3-column comparison table (**`Why switch to HyloDirect?`**: Commission `10–25%` vs `0%`, Payouts `7-day wait` vs `Instant UPI`, Local Boost `Paid ads` vs `3 Mo PRO Free`), 5 horizontal **Tools that protect your margins** cards (`Instant Direct UPI`, `5-Min Shelf Setup`, `Local Shiggaon Reach`, `Direct WhatsApp store sharing`, `Simple open/pause shop controls`), and seller footer (`Built for Shiggaon shopkeepers · Direct UPI · 0% commission`).
+- **Visual Hero, 3-Column Quick Row & Comparison Table:** Compact rounded hero card (`/images/seller-login-hero.webp` with dark gradient scrim + graceful gradient fallback), 3 equal quick-action cards (**`Plans ₹0–₹599`**, **`5-Min Guide`**, **`Seller Help`**) opening in-page `SellerAuthInfoSheet` drawers without losing form inputs, flat 3-column comparison table (**`Why switch to HyloDirect?`**: Commission `10–25%` vs `0%`, Payouts `7-day wait` vs `Instant UPI`, Local Boost `Paid ads` vs `3 Mo Growth Free`), 5 horizontal **Tools that protect your margins** cards (`Instant Direct UPI`, `5-Min Shelf Setup`, `Local Shiggaon Reach`, `Direct WhatsApp store sharing`, `Simple open/pause shop controls`), and seller footer (`Built for Shiggaon shopkeepers · Direct UPI · 0% commission`).
 
 ---
 
@@ -165,13 +165,14 @@ Open the **Home** tab to see your **Platform Dues** progress bar.
 
 Go to **Account → Plans & Billing**.
 
-- **Starter Free Plan (Default):** ₹0 — up to **50 products** on My Shelf, standard search ranking (`1.0x`).
-- **Growth Pro Plan (Paid Example):** ₹199 for 30 days — up to **350 products** on My Shelf, **2.0x search boost** so your items appear higher in search results.
+- **Starter Plan (Default):** ₹0 — up to **50 products** on My Shelf, standard search ranking (`1.0x`). *Get Your Shop Online.*
+- **Growth Plan (Paid):** ₹399 for 30 days — up to **350 products** on My Shelf, **2.0x search boost** so your items appear higher in search results. *Most Popular for Local Shops — 3 Months Growth FREE launch offer.*
+- **Power Plan (Paid):** ₹599 for 30 days — up to **1,000 products** on My Shelf, **3.0x top spotlight boost**, and priority onboarding support. *For Top-Rated & Busy Stores.*
 - *(Note: Exact prices and limits are set by Admin and shown live on your screen.)*
 
 **Good to Know:**
 - **Shelf Limit:** If you hit your plan's product limit (e.g., 50/50), you cannot add new items until you remove old ones or upgrade.
-- **3-Day Grace Period:** After a paid plan expires, you get **3 extra days** to renew before your shop moves back to the Starter Free limits and `1.0x` ranking. Existing products stay on your shelf, but adding new ones follows the Starter cap.
+- **3-Day Grace Period:** After a paid plan expires, you get **3 extra days** to renew before your shop moves back to the Starter limits and `1.0x` ranking. Existing products stay on your shelf, but adding new ones follows the Starter cap.
 - **Paid Plan Activation:** Currently, paid plans are activated after our team verifies your payment reference. Contact HyloDirect support with your payment UTR.
 - **Tip on Renewing:** Wait until close to your expiry date before renewing, as early renewal starts fresh from the activation day.
 
@@ -200,7 +201,7 @@ Yes! HyloDirect is built mobile-first. You can manage orders, stock, prices, hou
 Turn on **Weekly Hours** in **Store Profile & Theme → Location & Hours**, and tick **Auto-resume** when closing early.
 
 **Q: Why did my new item count not increase when I added a product?**  
-Check if you have reached your plan limit (e.g., 50 items on Starter Free) or if your custom SKU is waiting for Admin approval.
+Check if you have reached your plan limit (e.g., 50 items on Starter) or if your custom SKU is waiting for Admin approval.
 
 **Q: Why did an order disappear from my Pending list?**  
 Orders that aren't accepted within **20 minutes** auto-cancel automatically so customers aren't kept waiting. Check the **Cancelled / Auto-Cancelled** filter in Orders.

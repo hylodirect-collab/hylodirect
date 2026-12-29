@@ -4,69 +4,14 @@ import { unstable_cache } from 'next/cache';
 import { adminDb } from '@/lib/firebase/admin';
 import { CACHE_TAGS } from '@/lib/cache/firestore-cache.server';
 import type { ActiveSubscriptionSnapshot, SubscriptionPlan } from '@/types/growth';
+import { buildCanonicalDefaultPlans } from '@/lib/plans/labels';
 
 export const PLANS_CONFIG_COLLECTION = 'platform_config';
 export const PLANS_CONFIG_DOC_ID = 'plans';
 
-export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
-  {
-    id: 'starter-free',
-    nameEn: 'Starter Free',
-    nameKn: 'ಸ್ಟಾರ್ಟರ್ ಉಚಿತ',
-    priceInr: 0,
-    durationDays: 365,
-    maxItems: 50,
-    searchBoostWeight: 1,
-    descriptionEn: 'Launch your local store with essential catalogue & UPI checkout.',
-    features: [
-      'Up to 50 shelf SKUs',
-      '1x standard directory visibility',
-      'Direct pay-after-acceptance UPI',
-    ],
-    displayOrder: 1,
-    isDefault: true,
-    isActive: true,
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  },
-  {
-    id: 'growth-pro',
-    nameEn: 'Growth Pro',
-    nameKn: 'ಗ್ರೋತ್ ಪ್ರೋ',
-    priceInr: 399,
-    durationDays: 30,
-    maxItems: 350,
-    searchBoostWeight: 2,
-    descriptionEn: 'Expand catalogue capacity & boost store ranking in local search.',
-    features: [
-      'Up to 350 shelf SKUs',
-      '2x customer search & directory boost',
-      'WhatsApp offer posters & repeat alerts',
-    ],
-    displayOrder: 2,
-    isDefault: false,
-    isActive: true,
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  },
-  {
-    id: 'ultra',
-    nameEn: 'Ultra',
-    nameKn: 'ಅಲ್ಟ್ರಾ',
-    priceInr: 599,
-    durationDays: 30,
-    maxItems: 1000,
-    searchBoostWeight: 3,
-    descriptionEn: 'Top local spotlight visibility and priority onboarding for power sellers.',
-    features: [
-      'Up to 1000 shelf SKUs',
-      'Top spotlight placement slots',
-      'Priority onboarding support',
-    ],
-    displayOrder: 3,
-    isDefault: false,
-    isActive: true,
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  },
-];
+export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = buildCanonicalDefaultPlans(
+  '2026-01-01T00:00:00.000Z'
+);
 
 export function sanitizeSubscriptionPlan(
   raw: unknown,

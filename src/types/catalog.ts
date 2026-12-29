@@ -165,8 +165,8 @@ export interface StoreProfile {
   productReviewCount?: number;
   reviewCount?: number;
   subscriptionPlanId?: string;
-  planTier?: 'FREE' | 'PRO' | 'ULTRA';
-  planOverride?: 'FREE' | 'PRO' | 'ULTRA' | null;
+  planTier?: 'STARTER' | 'GROWTH' | 'POWER';
+  planOverride?: 'STARTER' | 'GROWTH' | 'POWER' | null;
   planOverrideUntil?: string | number | null;
   foundingSeller?: boolean;
   snapshotLimits?: ActiveSubscriptionSnapshot;

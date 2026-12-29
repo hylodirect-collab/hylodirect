@@ -25,9 +25,9 @@ Bring your local store online in minutes with transparent, merchant-first softwa
 
 | Plan | Price | Highlights |
 | --- | --- | --- |
-| **FREE** | **₹0** | {{commissionLabel}}, direct UPI/Business QR payouts, storefront, order management & barcode scan |
-| **PRO** | **₹399/mo** | Priority local discovery boost, WhatsApp store sharing, promo tools & repeat alerts |
-| **ULTRA** | **₹599/mo** | Top spotlight placement slots, multi-staff readiness & priority onboarding support |
+| **Starter** | **₹0** | Get Your Shop Online — {{commissionLabel}}, direct UPI/Business QR payouts, storefront, order management & barcode scan |
+| **Growth** | **₹399/mo** | Most Popular for Local Shops — Reach more customers in town, run offers, and grow daily repeat orders. |
+| **Power** | **₹599/mo** | For Top-Rated & Busy Stores — Top spotlight placement slots, multi-staff readiness & priority onboarding support |
 
 - **Current Launch Offer:** **{{launchOffer}}**.
 - **Commission Policy:** **{{commissionLabel}}** on every customer order.

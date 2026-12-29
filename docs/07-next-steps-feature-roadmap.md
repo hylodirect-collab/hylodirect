@@ -93,7 +93,7 @@
 
 ### 2.2 Paid Plan Verification UI & Early-Renewal Stacking — **Implemented (Run 2)**
 - **Status (2026-12):** Seller proof upload (`SellerPaymentProofSheet` → `POST /api/v1/vendor/payments` with `purpose: 'PLAN'` and `tn=PLAN-<storeId>`) and Admin approval (`AdminPaymentsQueue` → `PATCH /api/v1/admin/payments`) are now shipped and extend subscription plan expiry atomically on approval (alongside `subscription_payment_verifications` / `/api/v1/subscriptions/activate`).
-- **Remaining Follow-Up (Optional):** Ensure early plan renewal stacking (`max(now, currentExpiresAt)`) across direct activation paths and stop `referrals.server.ts` from extending `expiresAt` on `starter-free` stores.
+- **Remaining Follow-Up (Optional):** Ensure early plan renewal stacking (`max(now, currentExpiresAt)`) across direct activation paths and stop `referrals.server.ts` from extending `expiresAt` on `starter` stores.
 
 > **2026-12 Shipped Platform Milestones (Outside Original Gap List):** Online Price Comparison (`GET /api/compare-price` + `priceCache/{itemId}` 72h TTL + lazy `ComparePriceTrigger`/`ComparePriceDrawer`), Seller Barcode Scanner (`BarcodeScannerModal` + `GET /api/v1/vendor/barcode`), Master Library Remediation Phase 1 & 2 (`remediate-phase1.ts`, `remediate-phase2.ts`, GS1 `barcode`, `f_auto,q_auto` + `imagePublicId`), Multi-Town Ranking Engine Slices A–C (`ranking_config/global` + `ranking_config/global/towns/{cityId}`, `listingEngine.ts`, `personalizationTracker.ts`, `rankStoresForUser`), and Order `paymentVerification` + atomic `ACCEPTED` referral offset/refund (`Run 1`).
 

@@ -272,7 +272,7 @@ function main() {
     governingLaw: String(company.governingLaw || 'Laws of India'),
     policyEffectiveDate: String(company.policyEffectiveDate || ''),
     commissionLabel: String(company.pricing?.commissionLabel || '0% Commission'),
-    launchOffer: String(company.pricing?.launchOffer || '3 Months PRO FREE (open to all sellers)'),
+    launchOffer: String(company.pricing?.launchOffer || '3 Months Growth FREE (open to all sellers)'),
     plansSummary,
   };
 

@@ -488,11 +488,11 @@ export async function reviewSellerPayment(params: {
       const nextGraceDate = new Date(nextExpiresDate.getTime() + 3 * 86_400_000);
       nextPlanExpiresAt = nextExpiresDate.toISOString();
 
-      const nextPlanId = matchedPlan?.id || targetPlanId || 'growth-pro';
+      const nextPlanId = matchedPlan?.id || targetPlanId || 'growth';
       const nextSnapshot = {
         ...existingSnap,
         planId: nextPlanId,
-        planNameEn: matchedPlan?.nameEn || String(existingSnap.planNameEn || 'Growth Plan'),
+        planNameEn: matchedPlan?.nameEn || String(existingSnap.planNameEn || 'Growth'),
         maxItems: Number(matchedPlan?.maxItems || existingSnap.maxItems || 150),
         searchBoostWeight: Number(
           matchedPlan?.searchBoostWeight || existingSnap.searchBoostWeight || 2

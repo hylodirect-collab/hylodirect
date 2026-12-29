@@ -255,6 +255,12 @@ export function PlanFeaturesMatrixCard({
                   >
                     {SELLER_PLANS.map((plan) => {
                       const active = rule.minPlan === plan;
+                      const label =
+                        plan === 'STARTER'
+                          ? t('tierFree')
+                          : plan === 'GROWTH'
+                            ? t('tierPro')
+                            : t('tierUltra');
                       return (
                         <button
                           key={plan}
@@ -267,7 +273,7 @@ export function PlanFeaturesMatrixCard({
                               : 'text-slate-600 hover:bg-white/70 dark:text-slate-300 dark:hover:bg-slate-700/70'
                           }`}
                         >
-                          {plan}
+                          {label}
                         </button>
                       );
                     })}
@@ -278,10 +284,16 @@ export function PlanFeaturesMatrixCard({
                 <div className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
                   {SELLER_PLANS.map((plan) => {
                     const val = rule.quotas?.[plan];
+                    const label =
+                      plan === 'STARTER'
+                        ? t('tierFree')
+                        : plan === 'GROWTH'
+                          ? t('tierPro')
+                          : t('tierUltra');
                     return (
                       <div key={plan} className="min-w-0">
                         <label className="mb-1 block text-[10px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
-                          {plan} Quota
+                          {label} Quota
                         </label>
                         <input
                           type="number"
@@ -289,7 +301,7 @@ export function PlanFeaturesMatrixCard({
                           max={100000}
                           step={1}
                           disabled={!canManageSettings}
-                          aria-label={`${rule.labelEn} ${plan} quota`}
+                          aria-label={`${rule.labelEn} ${label} quota`}
                           placeholder="—"
                           value={val === undefined ? '' : String(val)}
                           onChange={(e) => updateQuota(key, plan, e.target.value)}

@@ -171,13 +171,13 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
     store.subscriptionPlanId ||
     plans.find((p) => p.isDefault)?.id ||
     plans[0]?.id ||
-    'starter-free';
+    'starter';
   const matchedActivePlan = plans.find((p) => p.id === activePlanId) || null;
   const activePlanName =
-    matchedActivePlan?.nameEn ||
+    (isKn ? matchedActivePlan?.nameKn || matchedActivePlan?.nameEn : matchedActivePlan?.nameEn) ||
     activeLimits?.planNameEn ||
     store.snapshotLimits?.planNameEn ||
-    'Starter Free';
+    (isKn ? 'ಸ್ಟಾರ್ಟರ್' : 'Starter');
   // Single source of truth: read boost & shelf limit from live matched plan config first
   const maxItems = Number(
     matchedActivePlan?.maxItems || activeLimits?.maxItems || store.snapshotLimits?.maxItems || 50

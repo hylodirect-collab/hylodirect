@@ -1,11 +1,11 @@
-export type SellerPlan = 'FREE' | 'PRO' | 'ULTRA';
+export type SellerPlan = 'STARTER' | 'GROWTH' | 'POWER';
 
-export const SELLER_PLANS: readonly SellerPlan[] = ['FREE', 'PRO', 'ULTRA'] as const;
+export const SELLER_PLANS: readonly SellerPlan[] = ['STARTER', 'GROWTH', 'POWER'] as const;
 
 export const PLAN_RANK: Record<SellerPlan, number> = {
-  FREE: 0,
-  PRO: 1,
-  ULTRA: 2,
+  STARTER: 0,
+  GROWTH: 1,
+  POWER: 2,
 };
 
 export interface FeatureRule {
@@ -47,68 +47,68 @@ export const PLAN_FEATURES_DOC_ID = 'features';
 
 /**
  * Default HyloDirect 3-tier feature-gating matrix.
- * - All currently shipped core selling flows default to `minPlan: 'FREE'` & `enabled: true`
+ * - All currently shipped core selling flows default to `minPlan: 'STARTER'` & `enabled: true`
  *   so active pilot shops are never disrupted.
- * - Planned Pro/Ultra scale features default to `enabled: false` until built.
+ * - Planned Growth/Power scale features default to `enabled: false` until built.
  */
 export const DEFAULT_FEATURE_RULES: PlanFeaturesMap = {
-  // Core selling (shipped pilot flows — FREE, enabled)
+  // Core selling (shipped pilot flows — STARTER, enabled)
   storefront: {
     enabled: true,
-    minPlan: 'FREE',
+    minPlan: 'STARTER',
     labelEn: 'Online Storefront & Catalogue',
     labelKn: 'ಆನ್‌ಲೈನ್ ಅಂಗಡಿ & ಕ್ಯಾಟಲಾಗ್',
   },
   barcode_scanner: {
     enabled: true,
-    minPlan: 'FREE',
+    minPlan: 'STARTER',
     labelEn: 'Barcode Scanner & Lookup',
     labelKn: 'ಬಾರ್‌ಕೋಡ್ ಸ್ಕ್ಯಾನರ್ & ಹುಡುಕಾಟ',
   },
   direct_upi: {
     enabled: true,
-    minPlan: 'FREE',
+    minPlan: 'STARTER',
     labelEn: 'Direct UPI & Shop QR Payments',
     labelKn: 'ನೇರ UPI & ಅಂಗಡಿ QR ಪಾವತಿ',
   },
   normal_studio_shot: {
     enabled: true,
-    minPlan: 'FREE',
+    minPlan: 'STARTER',
     labelEn: 'Normal Studio Shot (Free Cutout)',
     labelKn: 'ಸಾಮಾನ್ಯ ಸ್ಟುಡಿಯೋ ಶಾಟ್ (ಉಚಿತ)',
   },
 
-  // Growth & media (currently live features stay FREE by default; quotas configurable)
+  // Growth & media (currently live features stay STARTER by default; quotas configurable)
   store_theme: {
     enabled: true,
-    minPlan: 'FREE',
+    minPlan: 'STARTER',
     labelEn: 'Custom Store Theme & Accent',
     labelKn: 'ಅಂಗಡಿ ಥೀಮ್ & ಬಣ್ಣ',
   },
   whatsapp_poster: {
     enabled: true,
-    minPlan: 'FREE',
-    quotas: { FREE: 5, PRO: 30, ULTRA: -1 },
+    minPlan: 'STARTER',
+    quotas: { STARTER: 5, GROWTH: 30, POWER: -1 },
     labelEn: 'WhatsApp Offer Posters',
     labelKn: 'WhatsApp ಆಫರ್ ಪೋಸ್ಟರ್‌ಗಳು',
   },
   store_coupons: {
     enabled: true,
-    minPlan: 'FREE',
-    quotas: { FREE: 1, PRO: 10, ULTRA: -1 },
+    minPlan: 'STARTER',
+    quotas: { STARTER: 1, GROWTH: 10, POWER: -1 },
     labelEn: 'Store-Specific Coupons',
     labelKn: 'ಅಂಗಡಿ ಕೂಪನ್‌ಗಳು',
   },
   ai_studio_shot: {
     enabled: true,
-    minPlan: 'FREE',
-    quotas: { FREE: 5, PRO: 25, ULTRA: 100 },
+    minPlan: 'STARTER',
+    quotas: { STARTER: 5, GROWTH: 25, POWER: 100 },
     labelEn: 'AI Studio Shot Enhancement',
     labelKn: 'AI ಸ್ಟುಡಿಯೋ ಶಾಟ್ ಸುಧಾರಣೆ',
   },
   plan_boost: {
     enabled: false,
-    minPlan: 'PRO',
+    minPlan: 'GROWTH',
     labelEn: 'Ranking Search Boost',
     labelKn: 'ಹುಡುಕಾಟ ರ‍್ಯಾಂಕಿಂಗ್ ಬೂಸ್ಟ್',
   },
@@ -116,39 +116,39 @@ export const DEFAULT_FEATURE_RULES: PlanFeaturesMap = {
   // Scale ops (planned — disabled by default until built)
   bulk_csv_update: {
     enabled: false,
-    minPlan: 'PRO',
+    minPlan: 'GROWTH',
     labelEn: 'Bulk CSV Stock & Price Update',
     labelKn: 'ಬಲ್ಕ್ CSV ಸ್ಟಾಕ್ & ಬೆಲೆ ನವೀಕರಣ',
   },
   combo_bundles: {
     enabled: false,
-    minPlan: 'PRO',
-    quotas: { FREE: 0, PRO: 10, ULTRA: -1 },
+    minPlan: 'GROWTH',
+    quotas: { STARTER: 0, GROWTH: 10, POWER: -1 },
     labelEn: 'Combo Bundles & Kits',
     labelKn: 'ಕಾಂಬೊ ಬಂಡಲ್‌ಗಳು & ಕಿಟ್‌ಗಳು',
   },
   thermal_receipt: {
     enabled: false,
-    minPlan: 'PRO',
+    minPlan: 'GROWTH',
     labelEn: 'Thermal Printer Receipt',
     labelKn: 'ಥರ್ಮಲ್ ಪ್ರಿಂಟರ್ ರಸೀದಿ',
   },
   staff_logins: {
     enabled: false,
-    minPlan: 'ULTRA',
-    quotas: { FREE: 1, PRO: 2, ULTRA: 10 },
+    minPlan: 'POWER',
+    quotas: { STARTER: 1, GROWTH: 2, POWER: 10 },
     labelEn: 'Multi-Staff Counter Logins',
     labelKn: 'ಸಿಬ್ಬಂದಿ ಕೌಂಟರ್ ಲಾಗಿನ್‌ಗಳು',
   },
   advanced_analytics: {
     enabled: false,
-    minPlan: 'ULTRA',
+    minPlan: 'POWER',
     labelEn: 'Advanced Sales Analytics',
     labelKn: 'ಮುಂದುವರಿದ ಮಾರಾಟ ವಿಶ್ಲೇಷಣೆ',
   },
   scheduled_preorders: {
     enabled: false,
-    minPlan: 'ULTRA',
+    minPlan: 'POWER',
     labelEn: 'Scheduled Pre-Orders',
     labelKn: 'ನಿಗದಿತ ಪೂರ್ವ-ಆರ್ಡರ್‌ಗಳು',
   },
@@ -157,7 +157,7 @@ export const DEFAULT_FEATURE_RULES: PlanFeaturesMap = {
 export const FEATURE_KEYS = Object.keys(DEFAULT_FEATURE_RULES) as FeatureKey[];
 
 export function isSellerPlan(value: unknown): value is SellerPlan {
-  return value === 'FREE' || value === 'PRO' || value === 'ULTRA';
+  return value === 'STARTER' || value === 'GROWTH' || value === 'POWER';
 }
 
 export function isValidQuotaValue(value: unknown): value is number {
@@ -267,23 +267,23 @@ function parseExpiryMs(raw: StorePlanLike['planOverrideUntil']): number | null {
 function mapPlanIdToTier(raw: string | null | undefined): SellerPlan | null {
   if (!raw) return null;
   const clean = raw.trim().toUpperCase();
-  if (clean === 'ULTRA' || clean.includes('ULTRA')) return 'ULTRA';
-  if (clean === 'PRO' || clean.includes('PRO') || clean.includes('GROWTH')) return 'PRO';
-  if (clean === 'FREE' || clean.includes('FREE') || clean.includes('STARTER')) return 'FREE';
+  if (clean === 'POWER' || clean.includes('POWER')) return 'POWER';
+  if (clean === 'GROWTH' || clean.includes('GROWTH')) return 'GROWTH';
+  if (clean === 'STARTER' || clean.includes('STARTER')) return 'STARTER';
   return null;
 }
 
 /**
  * Resolves a store's effective SellerPlan tier:
  * 1. Respects active `store.planOverride` (until `planOverrideUntil`, if set).
- * 2. Protects `store.foundingSeller` pilot shops at minimum `PRO` grace tier.
- * 3. Falls back to `store.planTier`, `store.subscriptionPlanId`, `snapshotLimits.planId`, or `'FREE'`.
+ * 2. Protects `store.foundingSeller` pilot shops at minimum `GROWTH` grace tier.
+ * 3. Falls back to `store.planTier`, `store.subscriptionPlanId`, `snapshotLimits.planId`, or `'STARTER'`.
  */
 export function resolveEffectivePlan(
   store: StorePlanLike | null | undefined,
   now: Date | number = Date.now()
 ): SellerPlan {
-  if (!store) return 'FREE';
+  if (!store) return 'STARTER';
   const nowMs = now instanceof Date ? now.getTime() : now;
 
   // 1. Active explicit Admin override
@@ -302,11 +302,11 @@ export function resolveEffectivePlan(
     mapPlanIdToTier(store.planTier) ||
     mapPlanIdToTier(store.subscriptionPlanId) ||
     mapPlanIdToTier(store.snapshotLimits?.planId) ||
-    'FREE';
+    'STARTER';
 
   // 3. Founding pilot seller grace floor (never rug-pull early shops)
-  if (store.foundingSeller === true && PLAN_RANK[resolved] < PLAN_RANK.PRO) {
-    resolved = 'PRO';
+  if (store.foundingSeller === true && PLAN_RANK[resolved] < PLAN_RANK.GROWTH) {
+    resolved = 'GROWTH';
   }
 
   return resolved;
@@ -331,7 +331,7 @@ export function canUseFeature(
 ): FeatureAccessResult {
   const effectivePlan = resolveEffectivePlan(store, now);
   const rule = config?.features?.[featureKey] ?? DEFAULT_FEATURE_RULES[featureKey];
-  const requiredPlan: SellerPlan = isSellerPlan(rule?.minPlan) ? rule.minPlan : 'FREE';
+  const requiredPlan: SellerPlan = isSellerPlan(rule?.minPlan) ? rule.minPlan : 'STARTER';
   const quota = rule?.quotas?.[effectivePlan];
 
   if (!rule || rule.enabled !== true) {
