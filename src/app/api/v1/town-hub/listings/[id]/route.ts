@@ -6,7 +6,7 @@ import {
   requireApiIdentity,
 } from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
-import { toPublicTownListing } from '@/lib/town-hub/store.server';
+import { invalidateTownHubCache, toPublicTownListing } from '@/lib/town-hub/store.server';
 import {
   TOWN_EVENT_RSVPS_COLLECTION,
   TOWN_LISTING_FEEDBACK_COLLECTION,
@@ -249,6 +249,7 @@ export async function PATCH(
     }
 
     await docRef.update(patch);
+    invalidateTownHubCache(current.townId);
     const updated = { ...current, ...patch } as TownListing;
     if (updated.type === 'update' && patch.partnerCredit === null) {
       delete updated.partnerCredit;

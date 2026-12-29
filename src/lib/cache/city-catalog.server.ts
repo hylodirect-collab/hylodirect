@@ -1,4 +1,5 @@
 import { unstable_cache } from 'next/cache';
+import { withMemoryTtlCache } from '@/lib/cache/ttl-memory-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
 import {
   CACHE_TAGS,
@@ -25,7 +26,7 @@ const SALES_STATUSES = new Set([
   'DELIVERED',
 ]);
 
-const getCachedEngagementSignals = unstable_cache(
+const getCachedEngagementSignalsRaw = unstable_cache(
   async (): Promise<{
     ratingAgg: Record<string, { sum: number; count: number }>;
     metricsMap: Record<
@@ -80,7 +81,15 @@ const getCachedEngagementSignals = unstable_cache(
   { tags: [CACHE_TAGS.ENGAGEMENT], revalidate: 1800 }
 );
 
-const getCachedCitySalesSignals = unstable_cache(
+function getCachedEngagementSignals() {
+  return withMemoryTtlCache(
+    'engagement-signals:global',
+    { ttlMs: 10 * 60_000, tags: [CACHE_TAGS.ENGAGEMENT] },
+    () => getCachedEngagementSignalsRaw()
+  );
+}
+
+const getCachedCitySalesSignalsRaw = unstable_cache(
   async (
     cityId: string
   ): Promise<{
@@ -91,7 +100,7 @@ const getCachedCitySalesSignals = unstable_cache(
       .collection('orders')
       .where('cityId', '==', cityId)
       .select('status', 'createdAt', 'items')
-      .limit(50)
+      .limit(30)
       .get();
 
     const recentCutoffMs = Date.now() - 14 * 24 * 60 * 60 * 1000;
@@ -117,9 +126,18 @@ const getCachedCitySalesSignals = unstable_cache(
 
     return { salesByItem, recentSalesByItem };
   },
-  ['hylo-cached-city-sales-signals-v1'],
-  { tags: [CACHE_TAGS.CITY_CATALOG], revalidate: 900 }
+  ['hylo-cached-city-sales-signals-v2'],
+  { tags: [CACHE_TAGS.CITY_SALES_SIGNALS], revalidate: 900 }
 );
+
+function getCachedCitySalesSignals(cityId: string) {
+  const cleanCity = cityId.trim().toLowerCase();
+  return withMemoryTtlCache(
+    `city-sales-signals:${cleanCity}`,
+    { ttlMs: 5 * 60_000, tags: [CACHE_TAGS.CITY_SALES_SIGNALS] },
+    () => getCachedCitySalesSignalsRaw(cleanCity)
+  );
+}
 
 async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle> {
   const [summarySnap, configMetaSnap] = await Promise.all([
@@ -533,20 +551,27 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
 
 export function getCachedCityCatalog(cityId: string): Promise<CityCatalogBundle> {
   const cleanCity = cityId.trim().toLowerCase() || 'shiggaon';
-  const cached = unstable_cache(
-    async () => buildCityCatalogBundle(cleanCity),
-    ['hylodirect-city-catalog-v2', cleanCity],
-    {
-      tags: [
-        CACHE_TAGS.CITY_CATALOG,
-        cityCatalogTag(cleanCity),
-        CACHE_TAGS.CATEGORIES,
-        CACHE_TAGS.STORES,
-        CACHE_TAGS.CITIES,
-        CACHE_TAGS_P4.STORE_BUNDLES,
-      ],
-      revalidate: 900,
+  const tags = [
+    CACHE_TAGS.CITY_CATALOG,
+    cityCatalogTag(cleanCity),
+    CACHE_TAGS.CATEGORIES,
+    CACHE_TAGS.STORES,
+    CACHE_TAGS.CITIES,
+    CACHE_TAGS_P4.STORE_BUNDLES,
+  ];
+  return withMemoryTtlCache(
+    `city-catalog:${cleanCity}`,
+    { ttlMs: 5 * 60_000, tags },
+    () => {
+      const cached = unstable_cache(
+        async () => buildCityCatalogBundle(cleanCity),
+        ['hylodirect-city-catalog-v2', cleanCity],
+        {
+          tags,
+          revalidate: 900,
+        }
+      );
+      return cached();
     }
   );
-  return cached();
 }

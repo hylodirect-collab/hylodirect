@@ -5,6 +5,7 @@ import {
   requireApiIdentity,
 } from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
+import { invalidateTownHubCache } from '@/lib/town-hub/store.server';
 import { resolveEffectivePlan, type StorePlanLike } from '@/lib/plans/entitlements';
 import {
   TOWN_LISTINGS_COLLECTION,
@@ -571,6 +572,7 @@ export async function POST(req: NextRequest) {
       batch.set(ref, doc);
     }
     await batch.commit();
+    invalidateTownHubCache(townId);
 
     return NextResponse.json({
       ok: true,
@@ -628,6 +630,7 @@ export async function DELETE(req: NextRequest) {
     const batch = adminDb.batch();
     snap.docs.forEach((doc) => batch.delete(doc.ref));
     await batch.commit();
+    invalidateTownHubCache(townId);
 
     return NextResponse.json({ ok: true, deleted: snap.size });
   } catch (error) {

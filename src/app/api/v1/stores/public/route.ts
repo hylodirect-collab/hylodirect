@@ -80,7 +80,7 @@ export async function GET(req: NextRequest) {
       },
       {
         headers: {
-          'Cache-Control': 'public, max-age=15, s-maxage=180, stale-while-revalidate=60',
+          'Cache-Control': 'public, max-age=30, s-maxage=180, stale-while-revalidate=300',
         },
       }
     );

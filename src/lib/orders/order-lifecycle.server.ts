@@ -1,7 +1,7 @@
 import { adminDb } from '@/lib/firebase/admin';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 import { notifyOrderParticipants } from '@/lib/notifications/dispatcher.server';
-import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
+import { CACHE_TAGS, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
 import {
   applyCouponRollbackWritesInTransaction,
   findOfferByCouponCode,
@@ -401,12 +401,11 @@ export async function evaluateAndAutoCancelStaleOrders(
   }
 
   if (touchedStoreIds.size > 0 || touchedCityIds.size > 0) {
+    // Scope invalidation to affected store(s) and admin overview; avoid town-wide catalog cache thrashing
+    // on every order lifecycle event (city catalog & sales signals refresh on their short TTLs).
     revalidateCacheTags([
-      CACHE_TAGS.STORES,
-      CACHE_TAGS.CITY_CATALOG,
       CACHE_TAGS.ADMIN_OVERVIEW,
       ...Array.from(touchedStoreIds).map(storeTag),
-      ...Array.from(touchedCityIds).map(cityCatalogTag),
     ]);
   }
   return updated;

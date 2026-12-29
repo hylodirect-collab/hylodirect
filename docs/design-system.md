@@ -282,3 +282,15 @@ These calm, high-craft rules preserve the HyloDirect Navy (`#1E3A8A`) + Amber (`
 6. **Minimalist Step Wizards (Onboarding & Posting):** Top bar with `<` back chevron, thin progress bar, and `1/5` `tabular-nums` counter; left-aligned question + 1-line helper; flat `1px` selectable option cards (Navy active border + filled checkmark, dimmed when max selection cap is hit); pinned full-width `Continue` pill.
 7. **2-Tab Orders & Soft Empty States:** `Active | Past` underline tabs + centered `EmptyState` with `1` calm primary CTA (`min-h-[44px]`).
 8. **Zero-Runtime Build-Time Config:** Split styling cleanly between `src/app/globals.css` (`@theme inline` static CSS variables + semantic `--color-*` utilities compiled at build time) and `src/lib/design-config.ts` (typed pure-static full Tailwind class maps: `STATUS_PILL_TONES`, `NOTICE_CATEGORY_STYLES`, `PLAN_BADGE_STYLES` — zero Firestore/API calls, zero React hooks/context/providers, zero dynamic template class strings). Canonical plan badge keys are strictly `'starter' | 'growth' | 'power'`; unknown keys fall back via `PLAN_BADGE_STYLES[key] ?? PLAN_BADGE_STYLES.starter`.
+
+---
+
+## 8. Firestore Read-Cost Guardrails (`CR-55`)
+
+All new backend routes, server helpers, and client data hooks **must** follow these five permanent rules to stay comfortably inside Firestore's daily read budget:
+
+1. **Always Bound Queries:** Every Firestore query must specify `.limit(...)` (default `15`–`30`, max `50` for interactive reads) and use `.select(...)` projections when full documents are not needed. Unbounded collection scans are prohibited.
+2. **Cache Static & Catalog Collections:** Collections that change infrequently (`categories`, `cities`/`towns`, `plans`, `platform_config`, `public_stores`, `engagement_signals`) must use server TTL caching (`withMemoryTtlCache` + `unstable_cache`) with explicit tag invalidation on Admin writes — never busted by high-frequency order lifecycle events. Use appropriate HTTP `Cache-Control: public, s-maxage=..., stale-while-revalidate=...` headers on non-PII responses.
+3. **Cheap Badge & Summary Counts:** Header badges and dashboard counters must use Firestore `.count()` aggregations or cached summary endpoints (never download full document lists just to compute an unread or active count).
+4. **Deduplicate & Respect Visibility on Client:** Client hooks must deduplicate concurrent requests and cache responses with a stale-time TTL (e.g., `fetchJsonWithTtlCache`). Polling and focus/visibility refetches must check `document.visibilityState === 'visible'` and honor stale-time so rapid tab switching or background tabs never hammer Firestore.
+5. **Verify Composite Indexes:** Every new query combining `where(...)` + `orderBy(...)` (or multiple equality + inequality/sort fields) must have its matching composite index added to `firestore.indexes.json` and include a safe `isFirestoreIndexError` fallback guard where applicable until deployment completes.

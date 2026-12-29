@@ -28,6 +28,7 @@ import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { apiFetch } from '@/lib/api/client';
 import { getSwrCache, setSwrCache } from '@/lib/cache/client-swr-cache';
+import { fetchJsonWithTtlCache } from '@/lib/client/ttl-fetch-cache';
 import {
   rankStoresForUser,
   type StoreRankingUserProfile,
@@ -238,12 +239,21 @@ export function StoresDirectoryClient({
   useEffect(() => {
     if (!rankingKey) return;
     let active = true;
-    void apiFetch(`/api/v1/customer/recommendations?cityId=${encodeURIComponent(cityId)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: {
-        pastOrderedStoreIds?: string[];
-        userRankingProfile?: StoreRankingUserProfile;
-      } | null) => {
+    const recCacheKey = `rec:${cityId}:${user?.uid || 'guest'}`;
+    void fetchJsonWithTtlCache<{
+      pastOrderedStoreIds?: string[];
+      userRankingProfile?: StoreRankingUserProfile;
+    } | null>(
+      recCacheKey,
+      async () => {
+        const res = await apiFetch(
+          `/api/v1/customer/recommendations?cityId=${encodeURIComponent(cityId)}`
+        );
+        return res.ok ? res.json() : null;
+      },
+      { ttlMs: 3 * 60_000 }
+    )
+      .then((data) => {
         if (!active) return;
         setRankingState({
           key: rankingKey,
@@ -265,7 +275,7 @@ export function StoresDirectoryClient({
     return () => {
       active = false;
     };
-  }, [cityId, rankingKey]);
+  }, [cityId, rankingKey, user?.uid]);
 
   const rankedStores = useMemo(
     () =>

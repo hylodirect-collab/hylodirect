@@ -3,6 +3,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, getOptionalApiIdentity, SESSION_COOKIE_NAME } from '@/lib/api/auth';
 import { getCachedCityCatalog } from '@/lib/cache/city-catalog.server';
 import { getCachedGuestRecommendations } from '@/lib/cache/firestore-cache.server';
+import { withMemoryTtlCache } from '@/lib/cache/ttl-memory-cache.server';
 import {
   getBuyAgainShelf,
   getFastAcceptanceShelf,
@@ -174,26 +175,33 @@ async function buildGuestRecommendationsResponse(params: {
     : [[], [], [], [], null];
 
   const recommendedDtos = recommendedForYou.map(toRecommendationItemDto);
-  return NextResponse.json({
-    personalized: false,
-    categoryIds: guestPopularCategoryIds,
-    boughtItemIds: [],
-    pastOrderedStoreIds: [],
-    userRankingProfile: null,
-    frequentlyBoughtMap,
-    cityId: params.cityId,
-    timezone: rankingConfig.timezone,
-    configVersion: rankingConfig.version,
-    recommendedItems: recommendedDtos,
-    shelves: {
-      buyAgain: [],
-      popularInTown: popularInTown.map(toRecommendationItemDto),
-      fastAcceptance: fastAcceptance.map(toRecommendationItemDto),
-      newInTown: newInTown.map(toRecommendationItemDto),
-      recommendedForYou: recommendedDtos,
-      ...(storeRelated ? { storeRelated: storeRelated.map(toRecommendationItemDto) } : {}),
+  return NextResponse.json(
+    {
+      personalized: false,
+      categoryIds: guestPopularCategoryIds,
+      boughtItemIds: [],
+      pastOrderedStoreIds: [],
+      userRankingProfile: null,
+      frequentlyBoughtMap,
+      cityId: params.cityId,
+      timezone: rankingConfig.timezone,
+      configVersion: rankingConfig.version,
+      recommendedItems: recommendedDtos,
+      shelves: {
+        buyAgain: [],
+        popularInTown: popularInTown.map(toRecommendationItemDto),
+        fastAcceptance: fastAcceptance.map(toRecommendationItemDto),
+        newInTown: newInTown.map(toRecommendationItemDto),
+        recommendedForYou: recommendedDtos,
+        ...(storeRelated ? { storeRelated: storeRelated.map(toRecommendationItemDto) } : {}),
+      },
     },
-  });
+    {
+      headers: {
+        'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=300',
+      },
+    }
+  );
 }
 
 export async function GET(req: NextRequest) {
@@ -235,50 +243,79 @@ export async function GET(req: NextRequest) {
 
     const [
       { categoryIds: guestPopularCategoryIds, frequentlyBoughtMap },
-      userOrders,
-      userSnap,
+      userOrderAffinity,
       catalogBundle,
     ] = await Promise.all([
       getCachedGuestRecommendations(cityId),
-      adminDb
-        .collection('orders')
-        .where('customerUid', '==', identity.uid)
-        .limit(50)
-        .get(),
-      adminDb
-        .collection('users')
-        .doc(identity.uid)
-        .get()
-        .catch(() => null),
+      withMemoryTtlCache(
+        `user-rec-orders:${identity.uid}:${cityId}`,
+        { ttlMs: 2 * 60_000 },
+        async () => {
+          const [ordersSnap, userSnap] = await Promise.all([
+            adminDb
+              .collection('orders')
+              .where('customerUid', '==', identity.uid)
+              .select('status', 'cityId', 'storeId', 'items')
+              .limit(20)
+              .get(),
+            adminDb
+              .collection('users')
+              .doc(identity.uid)
+              .get()
+              .catch(() => null),
+          ]);
+
+          const categoryCounts: Record<string, number> = {};
+          const boughtCounts: Record<string, number> = {};
+          const storeCounts: Record<string, number> = {};
+          const productIds: string[] = [];
+
+          for (const order of ordersSnap.docs) {
+            const status = String(order.get('status') || '');
+            if (['CANCELLED', 'REJECTED', 'EXPIRED'].includes(status)) continue;
+            if (order.get('cityId') && order.get('cityId') !== cityId) continue;
+            const orderStoreId =
+              typeof order.get('storeId') === 'string' ? order.get('storeId').trim() : '';
+            if (orderStoreId) {
+              storeCounts[orderStoreId] = (storeCounts[orderStoreId] || 0) + 1;
+            }
+            const items = order.get('items');
+            if (!Array.isArray(items)) continue;
+            for (const item of items) {
+              const catId = typeof item?.categoryId === 'string' ? item.categoryId.trim() : '';
+              if (catId) categoryCounts[catId] = (categoryCounts[catId] || 0) + 1;
+              const sid = typeof item?.storeItemId === 'string' ? item.storeItemId.trim() : '';
+              if (sid) {
+                boughtCounts[sid] = (boughtCounts[sid] || 0) + Number(item?.qty || 1);
+                productIds.push(sid);
+              }
+              const mid = typeof item?.masterItemId === 'string' ? item.masterItemId.trim() : '';
+              if (mid) productIds.push(mid);
+            }
+          }
+
+          return {
+            categoryCounts,
+            boughtCounts,
+            storeCounts,
+            productIds,
+            rawUserData: userSnap?.exists ? userSnap.data() : null,
+          };
+        }
+      ),
       getCachedCityCatalog(cityId).catch(() => null),
     ]);
 
-    const userCategoryCounts = new Map<string, number>();
-    const boughtItemCounts = new Map<string, number>();
-    const pastStoreCounts = new Map<string, number>();
-    const orderProductIds: string[] = [];
-    for (const order of userOrders.docs) {
-      const status = String(order.get('status') || '');
-      if (['CANCELLED', 'REJECTED', 'EXPIRED'].includes(status)) continue;
-      if (order.get('cityId') && order.get('cityId') !== cityId) continue;
-      const orderStoreId = typeof order.get('storeId') === 'string' ? order.get('storeId').trim() : '';
-      if (orderStoreId) {
-        pastStoreCounts.set(orderStoreId, (pastStoreCounts.get(orderStoreId) || 0) + 1);
-      }
-      const items = order.get('items');
-      if (!Array.isArray(items)) continue;
-      for (const item of items) {
-        const catId = typeof item?.categoryId === 'string' ? item.categoryId.trim() : '';
-        if (catId) userCategoryCounts.set(catId, (userCategoryCounts.get(catId) || 0) + 1);
-        const sid = typeof item?.storeItemId === 'string' ? item.storeItemId.trim() : '';
-        if (sid) {
-          boughtItemCounts.set(sid, (boughtItemCounts.get(sid) || 0) + Number(item?.qty || 1));
-          orderProductIds.push(sid);
-        }
-        const mid = typeof item?.masterItemId === 'string' ? item.masterItemId.trim() : '';
-        if (mid) orderProductIds.push(mid);
-      }
-    }
+    const userCategoryCounts = new Map<string, number>(
+      Object.entries(userOrderAffinity.categoryCounts)
+    );
+    const boughtItemCounts = new Map<string, number>(
+      Object.entries(userOrderAffinity.boughtCounts)
+    );
+    const pastStoreCounts = new Map<string, number>(
+      Object.entries(userOrderAffinity.storeCounts)
+    );
+    const orderProductIds = userOrderAffinity.productIds;
 
     const userCategoryIds = [...userCategoryCounts.entries()]
       .sort((a, b) => b[1] - a[1])
@@ -296,7 +333,7 @@ export async function GET(req: NextRequest) {
       .map(([id]) => id);
 
     const storedUserSignals = normalizeUserRankingSignals(
-      userSnap?.exists ? userSnap.data() : null,
+      userOrderAffinity.rawUserData,
       identity.uid
     );
     const derivedAffinity = Object.fromEntries(userCategoryCounts.entries());
@@ -404,36 +441,43 @@ export async function GET(req: NextRequest) {
           Object.keys(effectiveUserSignals.categoryAffinity).length > 0
       );
 
-    return NextResponse.json({
-      personalized: hasPersonalization,
-      categoryIds: userCategoryIds.length > 0 ? userCategoryIds : guestPopularCategoryIds,
-      boughtItemIds,
-      pastOrderedStoreIds,
-      userRankingProfile: effectiveUserSignals
-        ? {
-            uid: identity.uid,
-            ...(effectiveUserSignals.categoryAffinity
-              ? { categoryAffinity: effectiveUserSignals.categoryAffinity }
-              : {}),
-            ...(effectiveUserSignals.affinityUpdatedAt
-              ? { affinityUpdatedAt: effectiveUserSignals.affinityUpdatedAt }
-              : {}),
-          }
-        : null,
-      frequentlyBoughtMap,
-      cityId,
-      timezone: rankingConfig.timezone,
-      configVersion: rankingConfig.version,
-      recommendedItems: recommendedDtos,
-      shelves: {
-        buyAgain: buyAgain.map(toRecommendationItemDto),
-        popularInTown: popularInTown.map(toRecommendationItemDto),
-        fastAcceptance: fastAcceptance.map(toRecommendationItemDto),
-        newInTown: newInTown.map(toRecommendationItemDto),
-        recommendedForYou: recommendedDtos,
-        ...(storeRelated ? { storeRelated: storeRelated.map(toRecommendationItemDto) } : {}),
+    return NextResponse.json(
+      {
+        personalized: hasPersonalization,
+        categoryIds: userCategoryIds.length > 0 ? userCategoryIds : guestPopularCategoryIds,
+        boughtItemIds,
+        pastOrderedStoreIds,
+        userRankingProfile: effectiveUserSignals
+          ? {
+              uid: identity.uid,
+              ...(effectiveUserSignals.categoryAffinity
+                ? { categoryAffinity: effectiveUserSignals.categoryAffinity }
+                : {}),
+              ...(effectiveUserSignals.affinityUpdatedAt
+                ? { affinityUpdatedAt: effectiveUserSignals.affinityUpdatedAt }
+                : {}),
+            }
+          : null,
+        frequentlyBoughtMap,
+        cityId,
+        timezone: rankingConfig.timezone,
+        configVersion: rankingConfig.version,
+        recommendedItems: recommendedDtos,
+        shelves: {
+          buyAgain: buyAgain.map(toRecommendationItemDto),
+          popularInTown: popularInTown.map(toRecommendationItemDto),
+          fastAcceptance: fastAcceptance.map(toRecommendationItemDto),
+          newInTown: newInTown.map(toRecommendationItemDto),
+          recommendedForYou: recommendedDtos,
+          ...(storeRelated ? { storeRelated: storeRelated.map(toRecommendationItemDto) } : {}),
+        },
       },
-    });
+      {
+        headers: {
+          'Cache-Control': 'private, max-age=60',
+        },
+      }
+    );
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {
       return NextResponse.json({ error: error.message }, { status: error.status });

@@ -1,5 +1,9 @@
 import { revalidateTag, unstable_cache } from 'next/cache';
 import {
+  invalidateMemoryCacheTags,
+  withMemoryTtlCache,
+} from '@/lib/cache/ttl-memory-cache.server';
+import {
   FieldPath,
   type CollectionReference,
   type DocumentData,
@@ -23,6 +27,7 @@ export const CACHE_TAGS = {
   STORE_ITEMS: 'store_items',
   CITIES: 'cities',
   CITY_CATALOG: 'city-catalog',
+  CITY_SALES_SIGNALS: 'city-sales-signals',
   ADMIN_OVERVIEW: 'admin-overview',
   RECOMMENDATIONS: 'customer-recommendations',
   SETTINGS: 'platform-settings',
@@ -50,6 +55,7 @@ export function rankingConfigTag(cityId: string): string {
  */
 export function revalidateCacheTags(tags: readonly string[]): void {
   const unique = Array.from(new Set(tags.filter(Boolean)));
+  invalidateMemoryCacheTags(unique);
   for (const tag of unique) {
     try {
       revalidateTag(tag, { expire: 0 });
@@ -136,9 +142,9 @@ export async function collectCursorBatches(
 }
 
 /**
- * Cached categories list (TTL: 5 minutes, invalidated on category/seed/trash writes).
+ * Cached categories list (TTL: 30 minutes in-memory + 1 hour Next.js cache, invalidated on category/seed/trash writes).
  */
-export const getCachedCategories = unstable_cache(
+const getCachedCategoriesRaw = unstable_cache(
   async (includeDeleted = false): Promise<Array<CategoryConfig & { isDeleted?: boolean }>> => {
     const docs = await collectCursorBatches(adminDb.collection('categories'), {
       batchSize: 50,
@@ -160,10 +166,20 @@ export const getCachedCategories = unstable_cache(
   { tags: [CACHE_TAGS.CATEGORIES], revalidate: 3600 }
 );
 
+export function getCachedCategories(
+  includeDeleted = false
+): Promise<Array<CategoryConfig & { isDeleted?: boolean }>> {
+  return withMemoryTtlCache(
+    `categories:${includeDeleted ? 'all' : 'active'}`,
+    { ttlMs: 30 * 60_000, tags: [CACHE_TAGS.CATEGORIES] },
+    () => getCachedCategoriesRaw(includeDeleted)
+  );
+}
+
 /**
- * Cached cities list (TTL: 1 hour, invalidated on city/settings/seed writes).
+ * Cached cities list (TTL: 30 minutes in-memory + 1 hour Next.js cache, invalidated on city/settings/seed writes).
  */
-export const getCachedCities = unstable_cache(
+const getCachedCitiesRaw = unstable_cache(
   async (): Promise<Array<{ id: string } & Record<string, unknown>>> => {
     const snap = await adminDb.collection('cities').limit(50).get();
     return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -171,6 +187,14 @@ export const getCachedCities = unstable_cache(
   ['hylo-cached-cities-v1'],
   { tags: [CACHE_TAGS.CITIES], revalidate: 3600 }
 );
+
+export function getCachedCities(): Promise<Array<{ id: string } & Record<string, unknown>>> {
+  return withMemoryTtlCache(
+    'cities:all',
+    { ttlMs: 30 * 60_000, tags: [CACHE_TAGS.CITIES] },
+    () => getCachedCitiesRaw()
+  );
+}
 
 /**
  * Cached category counts (uses pre-aggregated city_catalog_summaries/global_category_counts
@@ -336,9 +360,9 @@ export const getCachedMasterCatalogList = unstable_cache(
 );
 
 /**
- * Cached public approved stores summary per city (TTL: 3 minutes, excludes private owner/bank fields).
+ * Cached public approved stores summary per city (TTL: 5 minutes in-memory + 15 min Next.js cache, excludes private owner/bank fields).
  */
-export const getCachedPublicStoresByCity = unstable_cache(
+const getCachedPublicStoresByCityRaw = unstable_cache(
   async (cityId: string): Promise<PublicStoreSummary[]> => {
     const cleanCity = cityId.trim().toLowerCase();
     const docs = await collectCursorBatches(
@@ -485,6 +509,15 @@ export const getCachedPublicStoresByCity = unstable_cache(
   { tags: [CACHE_TAGS.STORES], revalidate: 900 }
 );
 
+export function getCachedPublicStoresByCity(cityId: string): Promise<PublicStoreSummary[]> {
+  const cleanCity = cityId.trim().toLowerCase();
+  return withMemoryTtlCache(
+    `public-stores:${cleanCity}`,
+    { ttlMs: 5 * 60_000, tags: [CACHE_TAGS.STORES, cityCatalogTag(cleanCity)] },
+    () => getCachedPublicStoresByCityRaw(cleanCity)
+  );
+}
+
 /**
  * Cached admin stores summary + per-store item counts (TTL: 2 minutes).
  */
@@ -589,9 +622,10 @@ export const getCachedAdminStoresSummary = unstable_cache(
 );
 
 /**
- * Cached guest category popularity & co-purchase graph per city (TTL: 15 minutes).
+ * Cached guest category popularity & co-purchase graph per city (TTL: 10 minutes in-memory + 15 min Next.js cache).
+ * Decoupled from CITY_CATALOG invalidations so order churn never triggers repeat scans.
  */
-export const getCachedGuestRecommendations = unstable_cache(
+const getCachedGuestRecommendationsRaw = unstable_cache(
   async (cityId: string): Promise<{
     categoryIds: string[];
     frequentlyBoughtMap: Record<string, string[]>;
@@ -601,7 +635,7 @@ export const getCachedGuestRecommendations = unstable_cache(
       .collection('orders')
       .where('cityId', '==', cleanCity)
       .select('status', 'items')
-      .limit(50)
+      .limit(30)
       .get();
 
     const cityCategoryCounts = new Map<string, number>();
@@ -648,9 +682,21 @@ export const getCachedGuestRecommendations = unstable_cache(
 
     return { categoryIds, frequentlyBoughtMap };
   },
-  ['hylo-cached-guest-recommendations-v1'],
-  { tags: [CACHE_TAGS.RECOMMENDATIONS, CACHE_TAGS.CITY_CATALOG], revalidate: 900 }
+  ['hylo-cached-guest-recommendations-v2'],
+  { tags: [CACHE_TAGS.RECOMMENDATIONS], revalidate: 900 }
 );
+
+export function getCachedGuestRecommendations(cityId: string): Promise<{
+  categoryIds: string[];
+  frequentlyBoughtMap: Record<string, string[]>;
+}> {
+  const cleanCity = cityId.trim().toLowerCase();
+  return withMemoryTtlCache(
+    `guest-recs:${cleanCity}`,
+    { ttlMs: 10 * 60_000, tags: [CACHE_TAGS.RECOMMENDATIONS] },
+    () => getCachedGuestRecommendationsRaw(cleanCity)
+  );
+}
 
 /**
  * Cached enriched public stores & approved catalog items for directory pages (/categories, /stores).

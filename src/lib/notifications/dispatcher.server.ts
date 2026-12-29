@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { getMessaging } from 'firebase-admin/messaging';
 import { FieldValue } from 'firebase-admin/firestore';
+import { invalidateMemoryCachePrefix } from '@/lib/cache/ttl-memory-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
 import {
   buildDefaultNotificationPreferences,
@@ -257,6 +258,7 @@ export async function dispatchPersonalizedNotification(
   } else {
     await notifRef.set(notifPayload);
   }
+  invalidateMemoryCachePrefix(`notif:${input.uid}:`);
 
   await incrementCategoryMetric(input.category, 'sent', 1);
 

@@ -5,12 +5,11 @@ import { ApiAuthenticationError, getIdentityRoles, requireApiIdentity } from '@/
 import { getCallerAdminPermissions } from '@/lib/auth/admin-permissions.server';
 import {
   CACHE_TAGS,
-  cityCatalogTag,
   getCachedCities,
   revalidateCacheTags,
   storeTag,
 } from '@/lib/cache/firestore-cache.server';
-import { markCityCatalogSummaryDirty } from '@/lib/cache/catalog-summaries.server';
+import { invalidateMemoryCachePrefix } from '@/lib/cache/ttl-memory-cache.server';
 import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
 import { notifyOrderParticipants } from '@/lib/notifications/dispatcher.server';
 import {
@@ -1305,14 +1304,11 @@ export async function POST(req: NextRequest) {
 
     if (shouldRevalidateState) {
       const stId = String(preData?.storeId || '');
-      const cid = String(preData?.cityId || 'shiggaon');
-      await markCityCatalogSummaryDirty(cid);
+      const custUid = String(preData?.customerUid || '');
+      if (custUid) invalidateMemoryCachePrefix(`user-rec-orders:${custUid}:`);
+      // Scope invalidation to affected store & admin overview; avoid busting town-wide
+      // city_catalog / stores / engagement caches on every order transition.
       revalidateCacheTags([
-        cityCatalogTag(cid),
-        CACHE_TAGS.CITY_CATALOG,
-        CACHE_TAGS.STORE_ITEMS,
-        CACHE_TAGS.RECOMMENDATIONS,
-        CACHE_TAGS.STORES,
         CACHE_TAGS.ADMIN_OVERVIEW,
         ...(stId ? [storeTag(stId)] : []),
         CACHE_TAGS_P4.STORE_BUNDLES,

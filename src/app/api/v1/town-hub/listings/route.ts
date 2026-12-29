@@ -11,6 +11,7 @@ import {
   findOwnedStoreContext,
   getTownHubPinPaymentInfo,
   getTownPulseSummary,
+  invalidateTownHubCache,
   queryActiveTownListings,
   queryFlaggedTownListings,
   queryPendingAlerts,
@@ -53,7 +54,7 @@ export async function GET(req: NextRequest) {
       const summary = await getTownPulseSummary(townId);
       return NextResponse.json(
         { summary },
-        { headers: { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60' } }
+        { headers: { 'Cache-Control': 'public, s-maxage=90, stale-while-revalidate=180' } }
       );
     }
 
@@ -124,7 +125,7 @@ export async function GET(req: NextRequest) {
           'Cache-Control':
             includeAll && viewerIsAdmin
               ? 'no-store'
-              : 'public, s-maxage=30, stale-while-revalidate=60',
+              : 'public, s-maxage=60, stale-while-revalidate=120',
         },
       }
     );
@@ -189,6 +190,7 @@ export async function POST(req: NextRequest) {
         ttlDeleteAt,
       };
       await docRef.set(record);
+      invalidateTownHubCache(record.townId);
       return NextResponse.json(
         {
           item: toPublicTownListing(record, {
@@ -228,6 +230,7 @@ export async function POST(req: NextRequest) {
         ttlDeleteAt,
       };
       await docRef.set(record);
+      invalidateTownHubCache(record.townId);
       return NextResponse.json(
         {
           item: toPublicTownListing(record, {
@@ -271,6 +274,7 @@ export async function POST(req: NextRequest) {
         ttlDeleteAt,
       };
       await docRef.set(record);
+      invalidateTownHubCache(record.townId);
       return NextResponse.json(
         {
           item: toPublicTownListing(record, {
@@ -311,6 +315,7 @@ export async function POST(req: NextRequest) {
         ttlDeleteAt,
       };
       await docRef.set(record);
+      invalidateTownHubCache(record.townId);
       return NextResponse.json(
         {
           item: toPublicTownListing(record, {
@@ -352,6 +357,7 @@ export async function POST(req: NextRequest) {
         ttlDeleteAt,
       };
       await docRef.set(record);
+      invalidateTownHubCache(record.townId);
       return NextResponse.json(
         {
           item: toPublicTownListing(record, {
@@ -389,6 +395,7 @@ export async function POST(req: NextRequest) {
         ttlDeleteAt,
       };
       await docRef.set(record);
+      invalidateTownHubCache(record.townId);
       return NextResponse.json(
         {
           item: toPublicTownListing(record, {
@@ -453,6 +460,7 @@ export async function POST(req: NextRequest) {
       ttlDeleteAt,
     };
     await docRef.set(record);
+    invalidateTownHubCache(record.townId);
     return NextResponse.json(
       {
         item: toPublicTownListing(record, {

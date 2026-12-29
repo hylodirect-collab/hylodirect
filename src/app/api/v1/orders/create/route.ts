@@ -13,8 +13,8 @@ import { notifyOrderParticipants } from '@/lib/notifications/dispatcher.server';
 import { normalizeCustomerRiskState } from '@/lib/orders/customer-risk.server';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import { formatShortOrderNumber } from '@/lib/orders/order-queue';
-import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
-import { markCityCatalogSummaryDirty } from '@/lib/cache/catalog-summaries.server';
+import { revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
+import { invalidateMemoryCachePrefix } from '@/lib/cache/ttl-memory-cache.server';
 import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
 import {
   computeMaxRedeemableReferralCredit,
@@ -1091,11 +1091,10 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      await markCityCatalogSummaryDirty(String(storeData.cityId || 'shiggaon'));
+      // Scope invalidation to affected store and buyer recommendation cache; avoid town-wide catalog thrashing
+      // on every order placement (checkout reads live store_items directly in transaction).
+      invalidateMemoryCachePrefix(`user-rec-orders:${decoded.uid}:`);
       revalidateCacheTags([
-        cityCatalogTag(String(storeData.cityId || 'shiggaon')),
-        CACHE_TAGS.CITY_CATALOG,
-        CACHE_TAGS.STORE_ITEMS,
         storeTag(String(orderDoc.storeId || '')),
         CACHE_TAGS_P4.STORE_BUNDLES,
       ]);

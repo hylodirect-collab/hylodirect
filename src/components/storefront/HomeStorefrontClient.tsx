@@ -52,6 +52,7 @@ import { StoreDirectoryCard, type StorePopularPreview } from '@/components/store
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { useCart } from '@/components/customer/CartProvider';
 import { apiFetch } from '@/lib/api/client';
+import { fetchJsonWithTtlCache } from '@/lib/client/ttl-fetch-cache';
 import { formatInr } from '@/lib/format/currency';
 import { DEFAULT_MERCHANDISING_CONFIG } from '@/lib/merchandising/defaults';
 import { consolidateCatalogItems } from '@/lib/catalog/consolidateCatalogItems';
@@ -231,8 +232,14 @@ export function HomeStorefrontClient({
   useEffect(() => {
     if (!selectedCityId) return;
     let active = true;
-    fetch(`/api/v1/town-hub/summary?townId=${encodeURIComponent(selectedCityId)}`)
-      .then((r) => (r.ok ? r.json() : null))
+    fetchJsonWithTtlCache(
+      `town-summary:${selectedCityId}`,
+      async () => {
+        const r = await fetch(`/api/v1/town-hub/summary?townId=${encodeURIComponent(selectedCityId)}`);
+        return r.ok ? r.json() : null;
+      },
+      { ttlMs: 2 * 60_000 }
+    )
       .then((d: {
         townId?: string;
         urgentAlertCount?: number;
@@ -492,15 +499,25 @@ export function HomeStorefrontClient({
   useEffect(() => {
     if (!selectedCityId) return;
     let active = true;
-    void apiFetch(`/api/v1/customer/recommendations?cityId=${encodeURIComponent(selectedCityId)}`)
-      .then((r) => r.json())
-      .then((data: {
-        categoryIds?: string[];
-        personalized?: boolean;
-        shelves?: RecommendationsShelvesPayload;
-        pastOrderedStoreIds?: string[];
-        userRankingProfile?: StoreRankingUserProfile;
-      }) => {
+    const recCacheKey = `rec:${selectedCityId}:${user?.uid || 'guest'}`;
+    void fetchJsonWithTtlCache<{
+      categoryIds?: string[];
+      personalized?: boolean;
+      shelves?: RecommendationsShelvesPayload;
+      pastOrderedStoreIds?: string[];
+      userRankingProfile?: StoreRankingUserProfile;
+    }>(
+      recCacheKey,
+      async () => {
+        const r = await apiFetch(
+          `/api/v1/customer/recommendations?cityId=${encodeURIComponent(selectedCityId)}`
+        );
+        if (!r.ok) throw new Error('recommendations_failed');
+        return r.json();
+      },
+      { ttlMs: 3 * 60_000 }
+    )
+      .then((data) => {
         if (!active) return;
         setRecommendedCategoryIds(Array.isArray(data.categoryIds) ? data.categoryIds : []);
         setRecommendationShelves(data.shelves ?? null);

@@ -15,6 +15,82 @@ interface NotificationsBellDrawerProps {
   denseMobile?: boolean;
 }
 
+// Shared module-level cache & in-flight deduplication across mounted bell instances (e.g. mobile + desktop header)
+const NOTIF_STALE_MS = 45_000;
+const NOTIF_POLL_INTERVAL_MS = 90_000;
+const badgeCache = new Map<string, { unreadCount: number; fetchedAt: number }>();
+const badgeInflight = new Map<string, Promise<number>>();
+const listCache = new Map<
+  string,
+  { notifications: UserNotificationRecord[]; unreadCount: number; fetchedAt: number }
+>();
+const listInflight = new Map<
+  string,
+  Promise<{ notifications: UserNotificationRecord[]; unreadCount: number }>
+>();
+
+async function fetchBadgeCountShared(audience: string, force = false): Promise<number> {
+  const cached = badgeCache.get(audience);
+  if (!force && cached && Date.now() - cached.fetchedAt < NOTIF_STALE_MS) {
+    return cached.unreadCount;
+  }
+  const existing = badgeInflight.get(audience);
+  if (!force && existing) return existing;
+
+  const promise = (async () => {
+    try {
+      const res = await apiFetch(
+        `/api/v1/notifications?audience=${encodeURIComponent(audience)}&mode=count`
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Could not load notifications.');
+      }
+      const unreadCount = typeof data.unreadCount === 'number' ? data.unreadCount : 0;
+      badgeCache.set(audience, { unreadCount, fetchedAt: Date.now() });
+      return unreadCount;
+    } finally {
+      badgeInflight.delete(audience);
+    }
+  })();
+
+  badgeInflight.set(audience, promise);
+  return promise;
+}
+
+async function fetchListShared(
+  audience: string,
+  force = false
+): Promise<{ notifications: UserNotificationRecord[]; unreadCount: number }> {
+  const cached = listCache.get(audience);
+  if (!force && cached && Date.now() - cached.fetchedAt < NOTIF_STALE_MS) {
+    return { notifications: cached.notifications, unreadCount: cached.unreadCount };
+  }
+  const existing = listInflight.get(audience);
+  if (!force && existing) return existing;
+
+  const promise = (async () => {
+    try {
+      const res = await apiFetch(`/api/v1/notifications?audience=${encodeURIComponent(audience)}`);
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Could not load notifications.');
+      }
+      const notifications = Array.isArray(data.notifications) ? data.notifications : [];
+      const unreadCount = typeof data.unreadCount === 'number' ? data.unreadCount : 0;
+      const now = Date.now();
+      listCache.set(audience, { notifications, unreadCount, fetchedAt: now });
+      badgeCache.set(audience, { unreadCount, fetchedAt: now });
+      return { notifications, unreadCount };
+    } finally {
+      listInflight.delete(audience);
+    }
+  })();
+
+  listInflight.set(audience, promise);
+  return promise;
+}
+
 export function NotificationsBellDrawer({
   audience = 'customer',
   refreshSignal = 0,
@@ -24,65 +100,93 @@ export function NotificationsBellDrawer({
   const isKn = locale === 'kn';
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const openRef = useRef(false);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<UserNotificationRecord[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const loadNotifications = useCallback(async () => {
-    setErrorMsg(null);
-    try {
-      const res = await apiFetch(`/api/v1/notifications?audience=${encodeURIComponent(audience)}`, {
-        cache: 'no-store',
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Could not load notifications.');
+  const loadBadge = useCallback(
+    async (force = false) => {
+      try {
+        const count = await fetchBadgeCountShared(audience, force);
+        setUnreadCount(count);
+      } catch {
+        // Keep last known badge count on transient background check failures
       }
-      setNotifications(Array.isArray(data.notifications) ? data.notifications : []);
-      setUnreadCount(typeof data.unreadCount === 'number' ? data.unreadCount : 0);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to load notifications.');
-    } finally {
-      setLoading(false);
-    }
-  }, [audience]);
+    },
+    [audience]
+  );
+
+  const loadNotifications = useCallback(
+    async (force = false) => {
+      setErrorMsg(null);
+      try {
+        const data = await fetchListShared(audience, force);
+        setNotifications(data.notifications);
+        setUnreadCount(data.unreadCount);
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : 'Failed to load notifications.');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [audience]
+  );
 
   useEffect(() => {
+    const forceInitial = refreshSignal > 0;
     const id = window.setTimeout(() => {
-      setLoading(true);
-      void loadNotifications();
+      if (openRef.current) {
+        setLoading(true);
+        void loadNotifications(forceInitial);
+      } else {
+        void loadBadge(forceInitial);
+      }
     }, 0);
 
-    const handleRefresh = () => {
-      void loadNotifications();
+    const handleExplicitRefresh = () => {
+      if (openRef.current) {
+        void loadNotifications(true);
+      } else {
+        void loadBadge(true);
+      }
     };
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        void loadNotifications();
+    const handleStaleAwareRefresh = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (openRef.current) {
+        void loadNotifications(false);
+      } else {
+        void loadBadge(false);
       }
     };
 
     const pollId = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void loadNotifications();
+      if (document.visibilityState !== 'visible') return;
+      if (openRef.current) {
+        void loadNotifications(false);
+      } else {
+        void loadBadge(false);
       }
-    }, 12_000);
+    }, NOTIF_POLL_INTERVAL_MS);
 
-    window.addEventListener('focus', handleRefresh);
-    document.addEventListener('visibilitychange', handleVisibility);
-    window.addEventListener('hylo:refresh-notifications', handleRefresh);
+    window.addEventListener('focus', handleStaleAwareRefresh);
+    document.addEventListener('visibilitychange', handleStaleAwareRefresh);
+    window.addEventListener('hylo:refresh-notifications', handleExplicitRefresh);
 
     return () => {
       window.clearTimeout(id);
       window.clearInterval(pollId);
-      window.removeEventListener('focus', handleRefresh);
-      document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('hylo:refresh-notifications', handleRefresh);
+      window.removeEventListener('focus', handleStaleAwareRefresh);
+      document.removeEventListener('visibilitychange', handleStaleAwareRefresh);
+      window.removeEventListener('hylo:refresh-notifications', handleExplicitRefresh);
     };
-  }, [loadNotifications, refreshSignal]);
+  }, [loadBadge, loadNotifications, refreshSignal]);
 
   useEffect(() => {
     if (!open) return;
@@ -116,7 +220,9 @@ export function NotificationsBellDrawer({
         body: JSON.stringify(notificationId ? { notificationId } : { markAllRead: true, audience }),
       });
       if (res.ok) {
-        await loadNotifications();
+        badgeCache.delete(audience);
+        listCache.delete(audience);
+        await loadNotifications(true);
       }
     } finally {
       setBusyId(null);
@@ -139,8 +245,12 @@ export function NotificationsBellDrawer({
       <button
         type="button"
         onClick={() => {
-          setOpen((prev) => !prev);
-          if (!open) void loadNotifications();
+          const nextOpen = !open;
+          setOpen(nextOpen);
+          if (nextOpen) {
+            if (!listCache.has(audience)) setLoading(true);
+            void loadNotifications(false);
+          }
         }}
         aria-label={isKn ? 'ಅಧಿಸೂಚನೆಗಳು' : 'Notifications'}
         className={`hd-hit-expand relative inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 shadow-xs transition hover:bg-slate-50 dark:hover:bg-slate-800 ${
@@ -221,7 +331,7 @@ export function NotificationsBellDrawer({
                     type="button"
                     onClick={() => {
                       setLoading(true);
-                      void loadNotifications();
+                      void loadNotifications(true);
                     }}
                     className="mt-2 inline-flex items-center gap-1 rounded-lg bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-red-700 dark:text-rose-300 shadow-xs"
                   >

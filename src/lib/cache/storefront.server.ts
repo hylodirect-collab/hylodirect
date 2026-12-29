@@ -1,4 +1,5 @@
 import { unstable_cache } from 'next/cache';
+import { withMemoryTtlCache } from '@/lib/cache/ttl-memory-cache.server';
 import {
   CACHE_TAGS,
   queryCollectionCursorPage,
@@ -163,16 +164,23 @@ export function toPublicStoreProfile(
 }
 
 export function getCachedStoreProfile(storeId: string): Promise<StoreProfile | null> {
-  const runner = unstable_cache(
-    async (): Promise<StoreProfile | null> => {
-      const snap = await adminDb.collection('stores').doc(storeId).get();
-      if (!snap.exists) return null;
-      return toPublicStoreProfile(snap.id, snap.data() || {});
-    },
-    ['hylo-store-profile-v1', storeId],
-    { tags: [CACHE_TAGS.STORES, storeTag(storeId)], revalidate: 600 }
+  const tags = [CACHE_TAGS.STORES, storeTag(storeId)];
+  return withMemoryTtlCache(
+    `store-profile:${storeId}`,
+    { ttlMs: 5 * 60_000, tags },
+    () => {
+      const runner = unstable_cache(
+        async (): Promise<StoreProfile | null> => {
+          const snap = await adminDb.collection('stores').doc(storeId).get();
+          if (!snap.exists) return null;
+          return toPublicStoreProfile(snap.id, snap.data() || {});
+        },
+        ['hylo-store-profile-v1', storeId],
+        { tags, revalidate: 600 }
+      );
+      return runner();
+    }
   );
-  return runner();
 }
 
 export function getCachedStoreItemsPage(
@@ -180,45 +188,60 @@ export function getCachedStoreItemsPage(
   cursor: string | null,
   pageSize: number
 ): Promise<{ items: StoreItem[]; nextCursor: string | null; hasMore: boolean }> {
-  const runner = unstable_cache(
-    async () => {
-      const page = await queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
-        collectionName: 'store_items',
-        baseQuery: adminDb.collection('store_items').where('storeId', '==', storeId),
-        pageSize,
-        cursor,
-      });
+  const tags = [CACHE_TAGS.STORE_ITEMS, storeTag(storeId)];
+  const cursorKey = cursor || 'first';
+  return withMemoryTtlCache(
+    `store-items-page:${storeId}:${cursorKey}:${pageSize}`,
+    { ttlMs: 2 * 60_000, tags },
+    () => {
+      const runner = unstable_cache(
+        async () => {
+          const page = await queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
+            collectionName: 'store_items',
+            baseQuery: adminDb.collection('store_items').where('storeId', '==', storeId),
+            pageSize,
+            cursor,
+          });
 
-      const items = page.items
-        .filter((it) => it.isDeleted !== true && (!it.status || it.status === 'APPROVED'))
-        .map((it) => it as unknown as StoreItem)
-        .sort((a, b) => Number(b.isAvailable) - Number(a.isAvailable));
+          const items = page.items
+            .filter((it) => it.isDeleted !== true && (!it.status || it.status === 'APPROVED'))
+            .map((it) => it as unknown as StoreItem)
+            .sort((a, b) => Number(b.isAvailable) - Number(a.isAvailable));
 
-      return {
-        items,
-        nextCursor: page.nextCursor,
-        hasMore: page.hasMore,
-      };
-    },
-    ['hylo-store-items-page-v1', storeId, cursor || 'first', String(pageSize)],
-    { tags: [CACHE_TAGS.STORE_ITEMS, storeTag(storeId)], revalidate: 300 }
+          return {
+            items,
+            nextCursor: page.nextCursor,
+            hasMore: page.hasMore,
+          };
+        },
+        ['hylo-store-items-page-v1', storeId, cursorKey, String(pageSize)],
+        { tags, revalidate: 300 }
+      );
+      return runner();
+    }
   );
-  return runner();
 }
 
 export function getCachedStoreItemById(storeId: string, itemId: string): Promise<StoreItem | null> {
-  const runner = unstable_cache(
-    async (): Promise<StoreItem | null> => {
-      const snap = await adminDb.collection('store_items').doc(itemId).get();
-      if (!snap.exists) return null;
-      const data = snap.data() as StoreItem & { isDeleted?: boolean };
-      if (data.storeId !== storeId || data.isDeleted === true) return null;
-      return { ...data, id: snap.id };
-    },
-    ['hylo-store-item-detail-v1', storeId, itemId],
-    { tags: [CACHE_TAGS.STORE_ITEMS, storeTag(storeId)], revalidate: 300 }
+  const tags = [CACHE_TAGS.STORE_ITEMS, storeTag(storeId)];
+  return withMemoryTtlCache(
+    `store-item-detail:${storeId}:${itemId}`,
+    { ttlMs: 2 * 60_000, tags },
+    () => {
+      const runner = unstable_cache(
+        async (): Promise<StoreItem | null> => {
+          const snap = await adminDb.collection('store_items').doc(itemId).get();
+          if (!snap.exists) return null;
+          const data = snap.data() as StoreItem & { isDeleted?: boolean };
+          if (data.storeId !== storeId || data.isDeleted === true) return null;
+          return { ...data, id: snap.id };
+        },
+        ['hylo-store-item-detail-v1', storeId, itemId],
+        { tags, revalidate: 300 }
+      );
+      return runner();
+    }
   );
-  return runner();
 }
 
 export function getCachedStoreBundlesList(storeId: string): Promise<StoreBundle[]> {

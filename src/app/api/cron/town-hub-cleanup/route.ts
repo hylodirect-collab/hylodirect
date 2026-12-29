@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
+import { invalidateTownHubCache } from '@/lib/town-hub/store.server';
 import {
   TOWN_HUB_MEDIA_GRACE_DAYS,
   TOWN_LISTINGS_COLLECTION,
@@ -116,6 +117,10 @@ export async function GET(req: NextRequest) {
         unpinnedCount += 1;
       }
       await batch.commit();
+    }
+
+    if (expiredCount > 0 || unpinnedCount > 0) {
+      invalidateTownHubCache();
     }
 
     return NextResponse.json({

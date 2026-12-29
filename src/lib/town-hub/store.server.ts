@@ -1,3 +1,8 @@
+import {
+  invalidateMemoryCacheTags,
+  isFirestoreIndexError,
+  withMemoryTtlCache,
+} from '@/lib/cache/ttl-memory-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { resolveEffectivePlan, type SellerPlan, type StorePlanLike } from '@/lib/plans/entitlements';
 import { getPlatformPaymentConfig } from '@/lib/platform/payments-config.server';
@@ -125,6 +130,20 @@ export function toPublicTownListing(
   } as PublicTownListing;
 }
 
+export const TOWN_HUB_SUMMARY_CACHE_TAG = 'town-hub-summary';
+
+export function townHubSummaryTag(townId: string): string {
+  return `town-hub-summary:${townId.trim().toLowerCase()}`;
+}
+
+export function invalidateTownHubCache(townId?: string): void {
+  if (townId && townId.trim()) {
+    invalidateMemoryCacheTags([townHubSummaryTag(townId)]);
+  } else {
+    invalidateMemoryCacheTags([TOWN_HUB_SUMMARY_CACHE_TAG]);
+  }
+}
+
 export async function queryActiveTownListings(input: {
   townId: string;
   type: TownListingType;
@@ -138,21 +157,32 @@ export async function queryActiveTownListings(input: {
     Math.max(1, Math.floor(input.limit ?? TOWN_HUB_MAX_PAGE_SIZE))
   );
   const nowMs = Date.now();
+  const isAdminAll = Boolean(input.includeAllForAdmin && input.viewerIsAdmin);
 
   let q = adminDb
     .collection(TOWN_LISTINGS_COLLECTION)
     .where('townId', '==', input.townId)
     .where('type', '==', input.type);
 
-  if (!(input.includeAllForAdmin && input.viewerIsAdmin)) {
+  if (!isAdminAll) {
     q = q.where('status', '==', 'active');
   }
 
-  const snap = await q
-    .orderBy('isPinned', 'desc')
-    .orderBy('createdAt', 'desc')
-    .limit(cappedLimit)
-    .get();
+  let snap: FirebaseFirestore.QuerySnapshot;
+  try {
+    // Avoid requiring the (townId, type, isPinned, createdAt) composite index on admin includeAll queries
+    // before deployment; always guard against FAILED_PRECONDITION index errors.
+    snap = isAdminAll
+      ? await q.limit(cappedLimit).get()
+      : await q
+          .orderBy('isPinned', 'desc')
+          .orderBy('createdAt', 'desc')
+          .limit(cappedLimit)
+          .get();
+  } catch (error) {
+    if (!isFirestoreIndexError(error)) throw error;
+    snap = await q.limit(cappedLimit).get();
+  }
 
   const rawItems: TownListing[] = [];
   for (const doc of snap.docs) {
@@ -227,11 +257,19 @@ export async function queryFlaggedTownListings(
   if (townId) {
     q = q.where('townId', '==', townId);
   }
-  const snap = await q.orderBy('updatedAt', 'desc').limit(30).get();
-  return snap.docs.map((doc) => {
-    const raw = { ...(doc.data() as Omit<TownListing, 'id'>), id: doc.id } as TownListing;
-    return toPublicTownListing(raw, { nowMs, viewerIsAdmin: true });
-  });
+  let snap: FirebaseFirestore.QuerySnapshot;
+  try {
+    snap = await q.orderBy('updatedAt', 'desc').limit(30).get();
+  } catch (error) {
+    if (!isFirestoreIndexError(error)) throw error;
+    snap = await q.limit(30).get();
+  }
+  return snap.docs
+    .map((doc) => {
+      const raw = { ...(doc.data() as Omit<TownListing, 'id'>), id: doc.id } as TownListing;
+      return toPublicTownListing(raw, { nowMs, viewerIsAdmin: true });
+    })
+    .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
 }
 
 export async function queryPendingAlerts(
@@ -244,13 +282,20 @@ export async function queryPendingAlerts(
   if (townId) {
     q = q.where('townId', '==', townId);
   }
-  const snap = await q.orderBy('updatedAt', 'desc').limit(30).get();
+  let snap: FirebaseFirestore.QuerySnapshot;
+  try {
+    snap = await q.orderBy('updatedAt', 'desc').limit(30).get();
+  } catch (error) {
+    if (!isFirestoreIndexError(error)) throw error;
+    snap = await q.limit(30).get();
+  }
   return snap.docs
     .map((doc) => {
       const raw = { ...(doc.data() as Omit<TownListing, 'id'>), id: doc.id } as TownListing;
       return toPublicTownListing(raw, { nowMs, viewerIsAdmin: true });
     })
-    .filter((item) => item.type === 'alert');
+    .filter((item) => item.type === 'alert')
+    .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
 }
 
 export async function queryPendingPinRequests(
@@ -303,128 +348,128 @@ export async function getTownHubPinPaymentInfo(): Promise<TownPinPaymentInfo> {
   };
 }
 
+const SUMMARY_PROJECTION_FIELDS = [
+  'type',
+  'category',
+  'status',
+  'expiresAt',
+  'isPinned',
+  'pinnedUntil',
+  'updatedAt',
+  'createdAt',
+] as const;
+
+async function querySummaryTypeDocs(townId: string, type: TownListingType) {
+  const base = adminDb
+    .collection(TOWN_LISTINGS_COLLECTION)
+    .where('townId', '==', townId)
+    .where('type', '==', type)
+    .where('status', '==', 'active')
+    .select(...SUMMARY_PROJECTION_FIELDS);
+  try {
+    return await base
+      .orderBy('isPinned', 'desc')
+      .orderBy('createdAt', 'desc')
+      .limit(TOWN_HUB_MAX_PAGE_SIZE)
+      .get();
+  } catch (error) {
+    if (!isFirestoreIndexError(error)) throw error;
+    return await base.limit(TOWN_HUB_MAX_PAGE_SIZE).get();
+  }
+}
+
 export async function getTownPulseSummary(townId: string): Promise<TownPulseSummary> {
-  const nowMs = Date.now();
-  const [updatesSnap, dealsSnap, jobsSnap, eventsSnap, alertsSnap] = await Promise.all([
-    adminDb
-      .collection(TOWN_LISTINGS_COLLECTION)
-      .where('townId', '==', townId)
-      .where('type', '==', 'update')
-      .where('status', '==', 'active')
-      .orderBy('isPinned', 'desc')
-      .orderBy('createdAt', 'desc')
-      .limit(TOWN_HUB_MAX_PAGE_SIZE)
-      .get(),
-    adminDb
-      .collection(TOWN_LISTINGS_COLLECTION)
-      .where('townId', '==', townId)
-      .where('type', '==', 'flash_deal')
-      .where('status', '==', 'active')
-      .orderBy('isPinned', 'desc')
-      .orderBy('createdAt', 'desc')
-      .limit(TOWN_HUB_MAX_PAGE_SIZE)
-      .get(),
-    adminDb
-      .collection(TOWN_LISTINGS_COLLECTION)
-      .where('townId', '==', townId)
-      .where('type', '==', 'job')
-      .where('status', '==', 'active')
-      .orderBy('isPinned', 'desc')
-      .orderBy('createdAt', 'desc')
-      .limit(TOWN_HUB_MAX_PAGE_SIZE)
-      .get(),
-    adminDb
-      .collection(TOWN_LISTINGS_COLLECTION)
-      .where('townId', '==', townId)
-      .where('type', '==', 'event')
-      .where('status', '==', 'active')
-      .orderBy('isPinned', 'desc')
-      .orderBy('createdAt', 'desc')
-      .limit(TOWN_HUB_MAX_PAGE_SIZE)
-      .get(),
-    adminDb
-      .collection(TOWN_LISTINGS_COLLECTION)
-      .where('townId', '==', townId)
-      .where('type', '==', 'alert')
-      .where('status', '==', 'active')
-      .orderBy('isPinned', 'desc')
-      .orderBy('createdAt', 'desc')
-      .limit(TOWN_HUB_MAX_PAGE_SIZE)
-      .get(),
-  ]);
+  const cleanTownId = townId.trim().toLowerCase();
+  return withMemoryTtlCache(
+    `town-pulse-summary:${cleanTownId}`,
+    {
+      ttlMs: 90_000,
+      tags: [TOWN_HUB_SUMMARY_CACHE_TAG, townHubSummaryTag(cleanTownId)],
+    },
+    async () => {
+      const nowMs = Date.now();
+      const [updatesSnap, dealsSnap, jobsSnap, eventsSnap, alertsSnap] = await Promise.all([
+        querySummaryTypeDocs(cleanTownId, 'update'),
+        querySummaryTypeDocs(cleanTownId, 'flash_deal'),
+        querySummaryTypeDocs(cleanTownId, 'job'),
+        querySummaryTypeDocs(cleanTownId, 'event'),
+        querySummaryTypeDocs(cleanTownId, 'alert'),
+      ]);
 
-  let activeUpdatesCount = 0;
-  let urgentUpdatesCount = 0;
-  let advisoryUpdatesCount = 0;
-  let latestUpdatedAt: string | null = null;
+      let activeUpdatesCount = 0;
+      let urgentUpdatesCount = 0;
+      let advisoryUpdatesCount = 0;
+      let latestUpdatedAt: string | null = null;
 
-  const trackLatest = (data: TownListing) => {
-    if (!latestUpdatedAt || (data.updatedAt && data.updatedAt > latestUpdatedAt)) {
-      latestUpdatedAt = data.updatedAt || data.createdAt || null;
-    }
-  };
+      const trackLatest = (data: TownListing) => {
+        if (!latestUpdatedAt || (data.updatedAt && data.updatedAt > latestUpdatedAt)) {
+          latestUpdatedAt = data.updatedAt || data.createdAt || null;
+        }
+      };
 
-  for (const doc of updatesSnap.docs) {
-    const data = doc.data() as TownListing;
-    if (isListingExpired(data, nowMs)) continue;
-    activeUpdatesCount += 1;
-    if (data.type === 'update') {
-      if (data.category === 'Traffic' || data.category === 'Power') {
-        advisoryUpdatesCount += 1;
+      for (const doc of updatesSnap.docs) {
+        const data = doc.data() as TownListing;
+        if (isListingExpired(data, nowMs)) continue;
+        activeUpdatesCount += 1;
+        if (data.type === 'update') {
+          if (data.category === 'Traffic' || data.category === 'Power') {
+            advisoryUpdatesCount += 1;
+          }
+          if (isListingPinnedActive(data, nowMs) && data.category === 'Power') {
+            urgentUpdatesCount += 1;
+          }
+        }
+        trackLatest(data);
       }
-      if (isListingPinnedActive(data, nowMs) && data.category === 'Power') {
-        urgentUpdatesCount += 1;
+
+      let activeFlashDealsCount = 0;
+      for (const doc of dealsSnap.docs) {
+        const data = doc.data() as TownListing;
+        if (isListingExpired(data, nowMs)) continue;
+        activeFlashDealsCount += 1;
+        trackLatest(data);
       }
+
+      let activeJobsCount = 0;
+      for (const doc of jobsSnap.docs) {
+        const data = doc.data() as TownListing;
+        if (isListingExpired(data, nowMs)) continue;
+        activeJobsCount += 1;
+        trackLatest(data);
+      }
+
+      let activeEventsCount = 0;
+      for (const doc of eventsSnap.docs) {
+        const data = doc.data() as TownListing;
+        if (isListingExpired(data, nowMs)) continue;
+        activeEventsCount += 1;
+        trackLatest(data);
+      }
+
+      let activeUrgentAlertsCount = 0;
+      for (const doc of alertsSnap.docs) {
+        const data = doc.data() as TownListing;
+        if (isListingExpired(data, nowMs)) continue;
+        if (data.type === 'alert') {
+          activeUrgentAlertsCount += 1;
+          urgentUpdatesCount += 1;
+        }
+        trackLatest(data);
+      }
+
+      return {
+        townId: cleanTownId,
+        activeUpdatesCount,
+        activeFlashDealsCount,
+        activeJobsCount,
+        activeEventsCount,
+        activeUrgentAlertsCount,
+        urgentUpdatesCount,
+        advisoryUpdatesCount,
+        latestUpdatedAt,
+      };
     }
-    trackLatest(data);
-  }
-
-  let activeFlashDealsCount = 0;
-  for (const doc of dealsSnap.docs) {
-    const data = doc.data() as TownListing;
-    if (isListingExpired(data, nowMs)) continue;
-    activeFlashDealsCount += 1;
-    trackLatest(data);
-  }
-
-  let activeJobsCount = 0;
-  for (const doc of jobsSnap.docs) {
-    const data = doc.data() as TownListing;
-    if (isListingExpired(data, nowMs)) continue;
-    activeJobsCount += 1;
-    trackLatest(data);
-  }
-
-  let activeEventsCount = 0;
-  for (const doc of eventsSnap.docs) {
-    const data = doc.data() as TownListing;
-    if (isListingExpired(data, nowMs)) continue;
-    activeEventsCount += 1;
-    trackLatest(data);
-  }
-
-  let activeUrgentAlertsCount = 0;
-  for (const doc of alertsSnap.docs) {
-    const data = doc.data() as TownListing;
-    if (isListingExpired(data, nowMs)) continue;
-    if (data.type === 'alert') {
-      activeUrgentAlertsCount += 1;
-      urgentUpdatesCount += 1;
-    }
-    trackLatest(data);
-  }
-
-  return {
-    townId,
-    activeUpdatesCount,
-    activeFlashDealsCount,
-    activeJobsCount,
-    activeEventsCount,
-    activeUrgentAlertsCount,
-    urgentUpdatesCount,
-    advisoryUpdatesCount,
-    latestUpdatedAt,
-  };
+  );
 }
 
 export interface OwnedStoreContext {
