@@ -8,10 +8,12 @@ import {
   TOWN_HUB_MAX_PIN_FEE_INR,
   TOWN_HUB_MIN_PIN_FEE_INR,
   TOWN_HUB_PIN_DAYS,
+  TOWN_LISTING_FEEDBACK_COLLECTION,
   TOWN_LISTINGS_COLLECTION,
   TOWN_PIN_REQUESTS_COLLECTION,
   type CanonicalPlanKey,
   type PublicTownListing,
+  type TownFeedbackVote,
   type TownListing,
   type TownListingType,
   type TownPinPaymentInfo,
@@ -52,6 +54,7 @@ export function toPublicTownListing(
     viewerUid?: string | null;
     viewerIsAdmin?: boolean;
     rsvpPassCode?: string | null;
+    myFeedbackVote?: TownFeedbackVote | null;
   }
 ): PublicTownListing {
   const nowMs = options?.nowMs ?? Date.now();
@@ -115,6 +118,9 @@ export function toPublicTownListing(
     ...(options?.rsvpPassCode
       ? { hasRsvped: true, myRsvpPassCode: options.rsvpPassCode }
       : {}),
+    ...(options?.myFeedbackVote !== undefined
+      ? { myFeedbackVote: options.myFeedbackVote }
+      : {}),
     canManage,
   } as PublicTownListing;
 }
@@ -173,12 +179,31 @@ export async function queryActiveTownListings(input: {
     }
   }
 
+  // If viewer is signed in and browsing updates, look up their feedback votes in one batched getAll
+  const feedbackMap = new Map<string, TownFeedbackVote>();
+  if (input.type === 'update' && input.viewerUid && rawItems.length > 0) {
+    const refs = rawItems.map((upd) =>
+      adminDb.collection(TOWN_LISTING_FEEDBACK_COLLECTION).doc(`${upd.id}_${input.viewerUid}`)
+    );
+    const feedbackSnaps = await adminDb.getAll(...refs);
+    for (let i = 0; i < feedbackSnaps.length; i++) {
+      const s = feedbackSnaps[i];
+      if (s.exists) {
+        const v = s.get('vote');
+        if (v === 'helpful' || v === 'not_helpful') {
+          feedbackMap.set(rawItems[i].id, v);
+        }
+      }
+    }
+  }
+
   const mapped = rawItems.map((raw) =>
     toPublicTownListing(raw, {
       nowMs,
       viewerUid: input.viewerUid,
       viewerIsAdmin: input.viewerIsAdmin,
       rsvpPassCode: rsvpMap.get(raw.id) ?? null,
+      myFeedbackVote: input.type === 'update' ? (feedbackMap.get(raw.id) ?? null) : undefined,
     })
   );
 

@@ -9,6 +9,8 @@ import {
   Flag,
   Share2,
   Store,
+  ThumbsDown,
+  ThumbsUp,
   TrafficCone,
   Zap,
   type LucideIcon,
@@ -36,6 +38,13 @@ export interface VerifiedNoticeCardProps {
   partnerCredit?: NoticePartnerCredit;
   shareLabel: string;
   reportLabel: string;
+  helpfulLabel?: string;
+  notHelpfulLabel?: string;
+  helpfulCount?: number;
+  notHelpfulCount?: number;
+  myVote?: 'helpful' | 'not_helpful' | null;
+  voteBusy?: boolean;
+  onVote?: (vote: 'helpful' | 'not_helpful') => void;
   inactiveLabel?: string;
   isInactive?: boolean;
   onShare: () => void;
@@ -67,6 +76,13 @@ export function VerifiedNoticeCard({
   partnerCredit,
   shareLabel,
   reportLabel,
+  helpfulLabel,
+  notHelpfulLabel,
+  helpfulCount = 0,
+  notHelpfulCount = 0,
+  myVote = null,
+  voteBusy = false,
+  onVote,
   inactiveLabel,
   isInactive = false,
   onShare,
@@ -137,23 +153,68 @@ export function VerifiedNoticeCard({
         )}
       </div>
 
-      <div className="flex min-w-0 items-center gap-2 border-t border-line pt-2">
-        <button
-          type="button"
-          onClick={onShare}
-          className="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-semibold leading-[1.5] text-ink transition duration-150 ease-out hover:border-line-strong hover:bg-surface-subtle active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <Share2 className="h-4 w-4 shrink-0 text-ink-secondary" strokeWidth={1.75} aria-hidden="true" />
-          <span className="truncate">{shareLabel}</span>
-        </button>
-        <button
-          type="button"
-          onClick={onReport}
-          className="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-semibold leading-[1.5] text-ink-secondary transition duration-150 ease-out hover:border-danger/35 hover:bg-danger-surface hover:text-danger active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <Flag className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-          <span className="truncate">{reportLabel}</span>
-        </button>
+      <div className="space-y-2 border-t border-line pt-2">
+        {onVote && helpfulLabel && notHelpfulLabel && (
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={voteBusy}
+              aria-pressed={myVote === 'helpful'}
+              onClick={() => onVote('helpful')}
+              className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold leading-[1.5] transition duration-150 ease-out active:scale-[0.98] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                myVote === 'helpful'
+                  ? 'border-brand/40 bg-info-surface text-brand dark:border-info/50 dark:text-info'
+                  : 'border-line bg-surface-subtle text-ink-secondary hover:border-line-strong hover:text-ink'
+              }`}
+            >
+              <ThumbsUp
+                className="h-4 w-4 shrink-0"
+                strokeWidth={myVote === 'helpful' ? 2 : 1.75}
+                aria-hidden="true"
+              />
+              <span className="truncate">{helpfulLabel}</span>
+              <span className="shrink-0 tabular-nums">{helpfulCount}</span>
+            </button>
+            <button
+              type="button"
+              disabled={voteBusy}
+              aria-pressed={myVote === 'not_helpful'}
+              onClick={() => onVote('not_helpful')}
+              className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold leading-[1.5] transition duration-150 ease-out active:scale-[0.98] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                myVote === 'not_helpful'
+                  ? 'border-danger/40 bg-danger-surface text-danger'
+                  : 'border-line bg-surface-subtle text-ink-secondary hover:border-line-strong hover:text-ink'
+              }`}
+            >
+              <ThumbsDown
+                className="h-4 w-4 shrink-0"
+                strokeWidth={myVote === 'not_helpful' ? 2 : 1.75}
+                aria-hidden="true"
+              />
+              <span className="truncate">{notHelpfulLabel}</span>
+              <span className="shrink-0 tabular-nums">{notHelpfulCount}</span>
+            </button>
+          </div>
+        )}
+
+        <div className="flex min-w-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={onShare}
+            className="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-semibold leading-[1.5] text-ink transition duration-150 ease-out hover:border-line-strong hover:bg-surface-subtle active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <Share2 className="h-4 w-4 shrink-0 text-ink-secondary" strokeWidth={1.75} aria-hidden="true" />
+            <span className="truncate">{shareLabel}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onReport}
+            className="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-semibold leading-[1.5] text-ink-secondary transition duration-150 ease-out hover:border-danger/35 hover:bg-danger-surface hover:text-danger active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <Flag className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <span className="truncate">{reportLabel}</span>
+          </button>
+        </div>
       </div>
 
       {partnerCredit && (

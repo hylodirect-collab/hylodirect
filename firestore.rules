@@ -570,5 +570,10 @@ service cloud.firestore {
       // All reads and writes go strictly through Firebase Admin SDK API routes.
       allow read, write: if false;
     }
+
+    match /town_listing_feedback/{feedbackId} {
+      // All reads and writes go strictly through Firebase Admin SDK API routes.
+      allow read, write: if false;
+    }
   }
 }

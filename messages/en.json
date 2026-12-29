@@ -967,7 +967,14 @@
     "wizardAlertReviewNotice": "Submitted alerts are reviewed by admin before going live.",
     "wizardAlertTitlePlaceholder": "e.g. O+ blood donor needed today",
     "wizardAlertPendingTitle": "Submitted for review",
-    "wizardAlertPendingDesc": "Your alert for {town} is pending admin approval to keep Town Hub spam-free."
+    "wizardAlertPendingDesc": "Your alert for {town} is pending admin approval to keep Town Hub spam-free.",
+    "pulseUrgentAlertSingular": "1 urgent alert active in {town}",
+    "pulseUrgentAlertPlural": "{count} urgent alerts active in {town}",
+    "helpfulLabel": "Helpful",
+    "notHelpfulLabel": "Not helpful",
+    "feedbackError": "Could not save feedback. Please try again.",
+    "guestFeedbackDesc": "Sign in or create a free account to rate whether this update was helpful.",
+    "contactUnavailableNote": "Direct contact number unavailable on this preview listing."
   },
   "homeDiscovery": {
     "searchPlaceholder1": "Search groceries, milk & daily needs...",

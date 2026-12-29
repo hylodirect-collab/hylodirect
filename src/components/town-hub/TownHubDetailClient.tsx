@@ -37,10 +37,16 @@ import { NOTICE_CATEGORY_STYLES, PLAN_BADGE_STYLES } from '@/lib/design-config';
 import type {
   PublicTownListing,
   TownListingPatchAction,
+  TownListingType,
   TownPinPaymentInfo,
   TownReportReason,
 } from '@/lib/town-hub/types';
-import { formatInrAmount, formatSalaryRange, VALID_REPORT_REASONS } from '@/lib/town-hub/validation';
+import {
+  formatInrAmount,
+  formatSalaryRange,
+  isValidListingType,
+  VALID_REPORT_REASONS,
+} from '@/lib/town-hub/validation';
 
 interface TownHubDetailClientProps {
   locale: 'en' | 'kn';
@@ -83,7 +89,16 @@ export function TownHubDetailClient({
   const [pinBusy, setPinBusy] = useState(false);
   const [pinError, setPinError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [fromTab, setFromTab] = useState<TownListingType | null>(null);
   const [nowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const raw = new URLSearchParams(window.location.search).get('fromTab');
+    if (isValidListingType(raw)) {
+      queueMicrotask(() => setFromTab(raw));
+    }
+  }, []);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -322,7 +337,7 @@ export function TownHubDetailClient({
             description={t('detailNotFoundDesc')}
           />
           <Link
-            href={`/${locale}/town-hub`}
+            href={`/${locale}/town-hub?tab=${fromTab || (isValidListingType(category) ? category : 'update')}`}
             className="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-line bg-surface px-4 text-sm font-semibold leading-[1.5] text-ink"
           >
             {t('backToHub')}
@@ -337,7 +352,9 @@ export function TownHubDetailClient({
     item.type === 'flash_deal' && item.mrpAmount && item.mrpAmount > item.priceAmount
       ? Math.round(((item.mrpAmount - item.priceAmount) / item.mrpAmount) * 100)
       : 0;
-  const returnPath = `/${locale}/town-hub/${category}/${id}`;
+  const returnPath = `/${locale}/town-hub/${category}/${id}${fromTab ? `?fromTab=${fromTab}` : ''}`;
+  const backTab: TownListingType = fromTab || item.type;
+  const backHref = `/${locale}/town-hub?tab=${backTab}`;
   const canShowPinCta = Boolean(
     item.canManage &&
       !isInactive &&
@@ -351,7 +368,7 @@ export function TownHubDetailClient({
       <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-3.5 py-2.5">
           <Link
-            href={`/${locale}/town-hub`}
+            href={backHref}
             aria-label={t('backToHub')}
             className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-ink transition duration-150 ease-out hover:bg-surface-subtle active:scale-[0.98]"
           >
@@ -766,11 +783,13 @@ export function TownHubDetailClient({
           whatsappHref={item.whatsappHref}
           disabled={isInactive || (!item.phoneHref && !item.whatsappHref)}
           inactiveLabel={
-            item.type === 'job'
-              ? t('jobFilledNote')
-              : item.type === 'buy_sell'
-                ? t('soldNote')
-                : t('inactiveContactNote')
+            isInactive
+              ? item.type === 'job'
+                ? t('jobFilledNote')
+                : item.type === 'buy_sell'
+                  ? t('soldNote')
+                  : t('inactiveContactNote')
+              : t('contactUnavailableNote')
           }
         />
       )}

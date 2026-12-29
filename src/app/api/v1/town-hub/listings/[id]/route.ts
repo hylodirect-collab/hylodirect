@@ -9,7 +9,9 @@ import { adminDb } from '@/lib/firebase/admin';
 import { toPublicTownListing } from '@/lib/town-hub/store.server';
 import {
   TOWN_EVENT_RSVPS_COLLECTION,
+  TOWN_LISTING_FEEDBACK_COLLECTION,
   TOWN_LISTINGS_COLLECTION,
+  type TownFeedbackVote,
   type TownListing,
 } from '@/lib/town-hub/types';
 import {
@@ -66,11 +68,22 @@ export async function GET(
       }
     }
 
+    let myFeedbackVote: TownFeedbackVote | null | undefined;
+    if (listing.type === 'update' && identity) {
+      const fbSnap = await adminDb
+        .collection(TOWN_LISTING_FEEDBACK_COLLECTION)
+        .doc(`${listing.id}_${identity.uid}`)
+        .get();
+      const v = fbSnap.exists ? fbSnap.get('vote') : null;
+      myFeedbackVote = v === 'helpful' || v === 'not_helpful' ? v : null;
+    }
+
     return NextResponse.json({
       item: toPublicTownListing(listing, {
         viewerUid: identity?.uid ?? null,
         viewerIsAdmin,
         rsvpPassCode,
+        myFeedbackVote,
       }),
     });
   } catch (error) {

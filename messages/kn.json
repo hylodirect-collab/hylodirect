@@ -967,7 +967,14 @@
     "wizardAlertReviewNotice": "ಸಲ್ಲಿಸಿದ ಎಚ್ಚರಿಕೆಗಳನ್ನು ನಿರ್ವಾಹಕರು ಪರಿಶೀಲಿಸಿದ ನಂತರ ಪ್ರಕಟಿಸಲಾಗುತ್ತದೆ.",
     "wizardAlertTitlePlaceholder": "ಉದಾ. ಇಂದು O+ ರಕ್ತದಾನಿ ಅವಶ್ಯಕತೆ ಇದೆ",
     "wizardAlertPendingTitle": "ಪರಿಶೀಲನೆಗೆ ಸಲ್ಲಿಸಲಾಗಿದೆ",
-    "wizardAlertPendingDesc": "ಸ್ಪ್ಯಾಮ್ ತಡೆಯಲು {town} ಗಾಗಿ ನಿಮ್ಮ ಎಚ್ಚರಿಕೆ ನಿರ್ವಾಹಕರ ಅನುಮೋದನೆಗೆ ಕಾಯುತ್ತಿದೆ."
+    "wizardAlertPendingDesc": "ಸ್ಪ್ಯಾಮ್ ತಡೆಯಲು {town} ಗಾಗಿ ನಿಮ್ಮ ಎಚ್ಚರಿಕೆ ನಿರ್ವಾಹಕರ ಅನುಮೋದನೆಗೆ ಕಾಯುತ್ತಿದೆ.",
+    "pulseUrgentAlertSingular": "{town} ನಲ್ಲಿ 1 ತುರ್ತು ಎಚ್ಚರಿಕೆ ಸಕ್ರಿಯವಾಗಿದೆ",
+    "pulseUrgentAlertPlural": "{town} ನಲ್ಲಿ {count} ತುರ್ತು ಎಚ್ಚರಿಕೆಗಳು ಸಕ್ರಿಯವಾಗಿವೆ",
+    "helpfulLabel": "ಉಪಯುಕ್ತ",
+    "notHelpfulLabel": "ಉಪಯುಕ್ತವಲ್ಲ",
+    "feedbackError": "ಪ್ರತಿಕ್ರಿಯೆ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "guestFeedbackDesc": "ಈ ಸೂಚನೆ ಉಪಯುಕ್ತವಾಗಿದೆಯೇ ಎಂದು ತಿಳಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ ಅಥವಾ ಖಾತೆ ತೆರೆಯಿರಿ.",
+    "contactUnavailableNote": "ಈ ಪೂರ್ವವೀಕ್ಷಣಾ ಪಟ್ಟಿಯಲ್ಲಿ ನೇರ ಸಂಪರ್ಕ ಸಂಖ್ಯೆ ಲಭ್ಯವಿಲ್ಲ."
   },
   "homeDiscovery": {
     "searchPlaceholder1": "ಕಿರಾಣಿ, ಹಾಲು ಮತ್ತು ದಿನಸಿ ಹುಡುಕಿ...",

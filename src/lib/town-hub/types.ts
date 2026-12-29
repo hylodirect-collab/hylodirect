@@ -2,6 +2,7 @@ import type { NoticeCategory } from '@/lib/design-config';
 
 export const TOWN_LISTINGS_COLLECTION = 'town_listings';
 export const TOWN_LISTING_REPORTS_COLLECTION = 'town_listing_reports';
+export const TOWN_LISTING_FEEDBACK_COLLECTION = 'town_listing_feedback';
 export const TOWN_EVENT_RSVPS_COLLECTION = 'town_event_rsvps';
 export const TOWN_PIN_REQUESTS_COLLECTION = 'town_pin_requests';
 export const TOWN_HUB_MAX_PAGE_SIZE = 15;
@@ -43,6 +44,8 @@ export type CanonicalPlanKey = 'starter' | 'growth' | 'power';
 export type BuySellCategory = 'Bike' | 'Phone' | 'Furniture' | 'Shop Gear' | 'Other';
 export type ItemCondition = 'Like New' | 'Good' | 'Fair';
 export type AlertTag = 'Lost' | 'Found' | 'Blood Donor';
+
+export type TownFeedbackVote = 'helpful' | 'not_helpful';
 
 export type TownReportReason =
   | 'already_sold_or_rented'
@@ -90,6 +93,8 @@ interface TownListingBase {
   images: TownListingImage[];
   reportCount?: number;
   topReportReason?: TownReportReason;
+  helpfulCount?: number;
+  notHelpfulCount?: number;
   mediaCleanupQueuedAt?: string;
   isSeedData?: boolean;
 }
@@ -199,6 +204,7 @@ type PublicListingMeta = {
   canManage?: boolean;
   hasRsvped?: boolean;
   myRsvpPassCode?: string;
+  myFeedbackVote?: TownFeedbackVote | null;
 };
 
 export type PublicTownListing =

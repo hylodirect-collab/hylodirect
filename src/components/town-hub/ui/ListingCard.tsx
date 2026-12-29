@@ -10,6 +10,7 @@ export interface ListingCardProps {
   mediaFallbackLabel: string;
   title: string;
   priceLabel: string;
+  secondaryPriceLabel?: string;
   mrpLabel?: string;
   discountLabel?: string;
   metaPills?: string[];
@@ -39,6 +40,7 @@ export function ListingCard({
   mediaFallbackLabel,
   title,
   priceLabel,
+  secondaryPriceLabel,
   mrpLabel,
   discountLabel,
   metaPills = [],
@@ -118,6 +120,11 @@ export function ListingCard({
           <span className="text-base font-bold leading-[1.5] text-ink tabular-nums">
             {priceLabel}
           </span>
+          {secondaryPriceLabel && (
+            <span className="text-xs font-medium leading-[1.5] text-ink-secondary tabular-nums">
+              {secondaryPriceLabel}
+            </span>
+          )}
           {mrpLabel && (
             <span className="text-xs font-normal leading-[1.5] text-muted line-through tabular-nums">
               {mrpLabel}

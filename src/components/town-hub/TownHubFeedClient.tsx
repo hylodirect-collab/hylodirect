@@ -44,11 +44,17 @@ import { createSignInHref } from '@/lib/auth/return-to';
 import type {
   PublicTownListing,
   TownEventListing,
+  TownFeedbackVote,
   TownListingType,
   TownPulseSummary,
   TownReportReason,
 } from '@/lib/town-hub/types';
-import { formatInrAmount, formatSalaryRange, VALID_REPORT_REASONS } from '@/lib/town-hub/validation';
+import {
+  formatInrAmount,
+  formatSalaryRange,
+  isValidListingType,
+  VALID_REPORT_REASONS,
+} from '@/lib/town-hub/validation';
 
 interface TownHubFeedClientProps {
   locale: 'en' | 'kn';
@@ -94,11 +100,12 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardInitialMode, setWizardInitialMode] = useState<PostMode | null>(null);
   const [guestSheetOpen, setGuestSheetOpen] = useState(false);
-  const [guestIntent, setGuestIntent] = useState<'post' | 'report' | 'rsvp'>('post');
+  const [guestIntent, setGuestIntent] = useState<'post' | 'report' | 'rsvp' | 'feedback'>('post');
   const [guestPostMode, setGuestPostMode] = useState<PostMode>('rent');
   const [shareListing, setShareListing] = useState<PublicTownListing | null>(null);
   const [reportTargetId, setReportTargetId] = useState<string | null>(null);
   const [reportingBusy, setReportingBusy] = useState(false);
+  const [votingId, setVotingId] = useState<string | null>(null);
   const [rsvpSheetEvent, setRsvpSheetEvent] = useState<(Omit<TownEventListing, 'ownerUid'> & { myRsvpPassCode?: string; hasRsvped?: boolean }) | null>(null);
   const [rsvpBusyId, setRsvpBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -109,6 +116,31 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
     const id = window.setInterval(() => setNowMs(Date.now()), 60_000);
     return () => window.clearInterval(id);
   }, []);
+
+  // Hydrate initial active tab from URL ?tab=<type> on mount and browser back/forward
+  useEffect(() => {
+    const syncFromUrl = () => {
+      const rawTab = new URLSearchParams(window.location.search).get('tab');
+      if (isValidListingType(rawTab)) {
+        setActiveTab(rawTab);
+      }
+    };
+    queueMicrotask(syncFromUrl);
+    window.addEventListener('popstate', syncFromUrl);
+    return () => window.removeEventListener('popstate', syncFromUrl);
+  }, []);
+
+  const selectTab = useCallback(
+    (nextTab: TownListingType) => {
+      setActiveTab(nextTab);
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        url.searchParams.set('tab', nextTab);
+        window.history.replaceState(null, '', `${url.pathname}${url.search}`);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     const saved = readSavedTownChoice();
@@ -194,6 +226,53 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
       return;
     }
     setReportTargetId(listingId);
+  };
+
+  const handleUpdateVote = async (listingId: string, vote: TownFeedbackVote) => {
+    if (!user) {
+      setGuestIntent('feedback');
+      setGuestSheetOpen(true);
+      return;
+    }
+    if (votingId === listingId) return;
+    setVotingId(listingId);
+    try {
+      const res = await apiFetch(
+        `/api/v1/town-hub/listings/${encodeURIComponent(listingId)}/feedback`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ vote }),
+        }
+      );
+      const json = (await res.json()) as {
+        myFeedbackVote?: TownFeedbackVote | null;
+        helpfulCount?: number;
+        notHelpfulCount?: number;
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast(json.error || t('feedbackError'));
+        return;
+      }
+      setItems((prev) =>
+        prev.map((entry) =>
+          entry.id === listingId
+            ? {
+                ...entry,
+                myFeedbackVote: json.myFeedbackVote ?? null,
+                helpfulCount: typeof json.helpfulCount === 'number' ? json.helpfulCount : entry.helpfulCount,
+                notHelpfulCount:
+                  typeof json.notHelpfulCount === 'number' ? json.notHelpfulCount : entry.notHelpfulCount,
+              }
+            : entry
+        )
+      );
+    } catch {
+      showToast(t('feedbackError'));
+    } finally {
+      setVotingId(null);
+    }
   };
 
   const handleEventRsvp = async (ev: PublicTownListing) => {
@@ -339,14 +418,18 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   const updatedClock = formatUpdatedClock(summary?.latestUpdatedAt, locale);
 
   const pulseSummaryText =
-    urgentAlertCount > 0
-      ? t('pulseUrgentAlertSummary', { count: urgentAlertCount, town: townName || '...' })
-      : summary && (summary.activeUpdatesCount > 0 || summary.activeFlashDealsCount > 0)
-        ? t('pulseSummary', {
-            updates: summary.activeUpdatesCount,
-            deals: summary.activeFlashDealsCount,
-          })
-        : t('pulseAllClear', { town: townName || '...' });
+    urgentAlertCount === 1
+      ? t('pulseUrgentAlertSingular', { town: townName || '...' })
+      : urgentAlertCount > 1
+        ? t('pulseUrgentAlertPlural', { count: urgentAlertCount, town: townName || '...' })
+        : summary && (summary.activeUpdatesCount > 0 || summary.activeFlashDealsCount > 0)
+          ? t('pulseSummary', {
+              updates: summary.activeUpdatesCount,
+              deals: summary.activeFlashDealsCount,
+            })
+          : t('pulseAllClear', { town: townName || '...' });
+
+  const stripTargetTab: TownListingType = urgentAlertCount > 0 ? 'alert' : 'update';
 
   const tabs: Array<{ id: TownListingType; label: string; icon: typeof Megaphone }> = [
     { id: 'update', label: t('tabUpdates'), icon: Megaphone },
@@ -368,8 +451,8 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
 
   const guestReturnTarget =
     guestIntent === 'post'
-      ? `/${locale}/town-hub?post=${guestPostMode}`
-      : `/${locale}/town-hub`;
+      ? `/${locale}/town-hub?tab=${activeTab}&post=${guestPostMode}`
+      : `/${locale}/town-hub?tab=${activeTab}`;
 
   const defaultPostMode: PostMode =
     activeTab === 'update' ? 'rent' : activeTab;
@@ -405,10 +488,12 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             <span>{t('postBtn')}</span>
           </button>
         </div>
+      </header>
 
+      <main className="mx-auto max-w-4xl space-y-4 px-3.5 pt-3.5 sm:px-6 sm:pt-5">
         <nav
           aria-label={t('pageTitle')}
-          className="mx-auto flex max-w-4xl gap-1 overflow-x-auto px-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-6"
+          className="grid grid-cols-4 gap-2"
         >
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
@@ -418,28 +503,26 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                 key={tab.id}
                 type="button"
                 aria-current={active ? 'page' : undefined}
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-sm font-semibold leading-[1.5] transition duration-150 ease-out ${
+                onClick={() => selectTab(tab.id)}
+                className={`flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   active
-                    ? 'text-brand dark:text-info'
-                    : 'text-ink-secondary hover:text-ink'
+                    ? 'border-brand bg-brand text-white dark:border-brand'
+                    : 'border-line bg-surface-subtle text-ink-secondary hover:border-line-strong hover:text-ink'
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" strokeWidth={active ? 2 : 1.75} aria-hidden="true" />
-                <span>{tab.label}</span>
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute right-2 bottom-0 left-2 h-0.5 rounded-full bg-brand dark:bg-accent"
-                  />
-                )}
+                <Icon
+                  className="h-4 w-4 shrink-0"
+                  strokeWidth={active ? 2 : 1.75}
+                  aria-hidden="true"
+                />
+                <span className="line-clamp-2 w-full text-xs font-semibold leading-[1.35]">
+                  {tab.label}
+                </span>
               </button>
             );
           })}
         </nav>
-      </header>
 
-      <main className="mx-auto max-w-4xl space-y-4 px-3.5 pt-3.5 sm:px-6 sm:pt-5">
         {!townId ? (
           <ListingSkeleton variant="strip" count={1} />
         ) : (
@@ -449,7 +532,11 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             summary={pulseSummaryText}
             severity={severity}
             updatedAtLabel={updatedClock ? t('updatedAt', { time: updatedClock }) : t('noUpdatesToday')}
-            ctaHref={`/${locale}/town-hub`}
+            ctaHref={`/${locale}/town-hub?tab=${stripTargetTab}`}
+            onClick={(e) => {
+              e.preventDefault();
+              selectTab(stripTargetTab);
+            }}
             ariaLabel={t('pulseAria', { town: townName })}
           />
         )}
@@ -571,6 +658,13 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                   }
                   shareLabel={t('shareLabel')}
                   reportLabel={t('reportLabel')}
+                  helpfulLabel={t('helpfulLabel')}
+                  notHelpfulLabel={t('notHelpfulLabel')}
+                  helpfulCount={item.helpfulCount ?? 0}
+                  notHelpfulCount={item.notHelpfulCount ?? 0}
+                  myVote={item.myFeedbackVote ?? null}
+                  voteBusy={votingId === item.id}
+                  onVote={(vote) => void handleUpdateVote(item.id, vote)}
                   onShare={() => setShareListing(item)}
                   onReport={() => handleOpenReport(item.id)}
                 />
@@ -600,7 +694,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                   }`}
                 >
                   <Link
-                    href={`/${locale}/town-hub/job/${item.id}`}
+                    href={`/${locale}/town-hub/job/${item.id}?fromTab=job`}
                     className="block min-w-0 space-y-2.5"
                   >
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -677,7 +771,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                   key={item.id}
                   className="flex flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-line bg-surface"
                 >
-                  <Link href={`/${locale}/town-hub/event/${item.id}`} className="block min-w-0">
+                  <Link href={`/${locale}/town-hub/event/${item.id}?fromTab=event`} className="block min-w-0">
                     {item.images.length > 0 && (
                       <div className="aspect-[4/3] w-full overflow-hidden bg-surface-subtle">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -754,7 +848,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                   key={item.id}
                   className="space-y-3 rounded-2xl border border-line bg-surface p-4"
                 >
-                  <Link href={`/${locale}/town-hub/alert/${item.id}`} className="block space-y-2">
+                  <Link href={`/${locale}/town-hub/alert/${item.id}?fromTab=alert`} className="block space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusPill tone={tone} className="leading-[1.5]">
                         <span>{t(`alertTags.${item.alertTag}`)}</span>
@@ -813,7 +907,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                       priceLabel={t('rentPerMonth', {
                         amount: formatInrAmount(item.rentAmount),
                       })}
-                      mrpLabel={
+                      secondaryPriceLabel={
                         item.depositAmount
                           ? t('depositLabel', { amount: formatInrAmount(item.depositAmount) })
                           : undefined
@@ -835,7 +929,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                           return next;
                         })
                       }
-                      onOpen={() => router.push(`/${locale}/town-hub/rent/${item.id}`)}
+                      onOpen={() => router.push(`/${locale}/town-hub/rent/${item.id}?fromTab=rent`)}
                     />
                   </div>
                 );
@@ -874,7 +968,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                           return next;
                         })
                       }
-                      onOpen={() => router.push(`/${locale}/town-hub/buy_sell/${item.id}`)}
+                      onOpen={() => router.push(`/${locale}/town-hub/buy_sell/${item.id}?fromTab=buy_sell`)}
                     />
                   </div>
                 );
@@ -913,7 +1007,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                         return next;
                       })
                     }
-                    onOpen={() => router.push(`/${locale}/town-hub/flash_deal/${item.id}`)}
+                    onOpen={() => router.push(`/${locale}/town-hub/flash_deal/${item.id}?fromTab=flash_deal`)}
                   />
                 );
               }
@@ -931,7 +1025,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
         initialMode={wizardInitialMode}
         onClose={() => setWizardOpen(false)}
         onCreated={({ type }) => {
-          setActiveTab(type);
+          selectTab(type);
           setReloadNonce((n) => n + 1);
         }}
       />
@@ -1001,7 +1095,9 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             ? t('guestReportDesc')
             : guestIntent === 'rsvp'
               ? t('guestRsvpDesc')
-              : t('guestPostDesc', { town: townName || t('pageTitle') })
+              : guestIntent === 'feedback'
+                ? t('guestFeedbackDesc')
+                : t('guestPostDesc', { town: townName || t('pageTitle') })
         }
         footer={
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

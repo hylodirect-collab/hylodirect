@@ -13,6 +13,7 @@ export interface TodayInTownStripProps {
   updatedAtLabel: string;
   ctaHref: string;
   ariaLabel: string;
+  onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
   className?: string;
 }
 
@@ -34,11 +35,13 @@ export function TodayInTownStrip({
   updatedAtLabel,
   ctaHref,
   ariaLabel,
+  onClick,
   className = '',
 }: TodayInTownStripProps) {
   return (
     <Link
       href={ctaHref}
+      onClick={onClick}
       data-town-id={townId}
       aria-label={ariaLabel}
       className={`group flex min-h-[44px] w-full min-w-0 items-center gap-3 rounded-2xl border border-line bg-surface p-3 text-left transition duration-150 ease-out hover:border-line-strong active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${className}`}
