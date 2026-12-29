@@ -1,5 +1,7 @@
 # HyloDirect Documentation Suite
 
+> **Required Pre-Read (All UI/UX Tasks):** [HyloDirect Design System & UI Contract (`docs/design-system.md`)](./design-system.md) — locked tokens, Light-default/Dark-toggle spec, `Today in Town` / `Verified Notice` / `Community Partner` trust patterns, 5-state component contracts for Town Hub (`US-34`–`US-43`), read-only drift audit, and Anti-AI-Slop PR checklist.
+
 > **Audit Basis:** Verified against the HyloDirect repository (synced **2026-12** on **Firebase Blaze** with strict bounded reads and zero unnecessary Cloud Functions — `Next.js 16.5.1`, `React 19.3.1`, `Tailwind CSS v4`, `Firebase Auth + Firestore + FCM`, `next-intl` EN/KN, Cloudinary WebP uploads + `f_auto,q_auto`, Google Maps JS + Places API v1). Every route, Firestore collection, field name, default, and status below is verified against source code. Items not yet built or only partially implemented are explicitly tagged as **Partial**, **Stubbed**, **Legacy**, or **Planned**.
 
 ---
