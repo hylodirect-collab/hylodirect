@@ -996,7 +996,10 @@
     "dealsSubtitle": "{town} ನ ಪರಿಶೀಲಿತ ಅಂಗಡಿಗಳಿಂದ ಉಳಿತಾಯ",
     "pulseAllClear": "{town} ನಲ್ಲಿ ಇಂದು ಎಲ್ಲವೂ ಸಾಮಾನ್ಯವಾಗಿದೆ",
     "pulseAria": "{town} ಇಂದಿನ ಸೂಚನೆಗಳು",
-    "pulseLive": "ಇಂದು"
+    "pulseLive": "ಇಂದು",
+    "pulseUrgentSingular": "{town} ನಲ್ಲಿ 1 ತುರ್ತು ಎಚ್ಚರಿಕೆ ಸಕ್ರಿಯವಾಗಿದೆ",
+    "pulseUrgentPlural": "{town} ನಲ್ಲಿ {count} ತುರ್ತು ಎಚ್ಚರಿಕೆಗಳು ಸಕ್ರಿಯವಾಗಿವೆ",
+    "pulseCountsSummary": "{updates} ಸೂಚನೆಗಳು · {deals} ಫ್ಲ್ಯಾಶ್ ಡೀಲ್ಸ್ ಲೈವ್"
   },
   "townHubSeed": {
     "title": "QA ಪರೀಕ್ಷಾ ಡೇಟಾ",

@@ -996,7 +996,10 @@
     "dealsSubtitle": "Value essentials from verified {town} shops",
     "pulseAllClear": "All clear in {town} today",
     "pulseAria": "Today in {town} updates",
-    "pulseLive": "Today"
+    "pulseLive": "Today",
+    "pulseUrgentSingular": "1 urgent alert active in {town}",
+    "pulseUrgentPlural": "{count} urgent alerts active in {town}",
+    "pulseCountsSummary": "{updates} notices · {deals} flash deals live"
   },
   "townHubSeed": {
     "title": "QA Test Data",

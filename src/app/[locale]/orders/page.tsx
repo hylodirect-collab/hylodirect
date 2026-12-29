@@ -21,6 +21,7 @@ import {
   Phone,
   RotateCcw,
   ShieldCheck,
+  SlidersHorizontal,
   Star,
   Store,
   User,
@@ -54,6 +55,7 @@ import { RichItemDetails } from '@/components/common/RichItemDetails';
 import { CodeText } from '@/components/common/CodeText';
 import { createSignInHref } from '@/lib/auth/return-to';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
+import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
 import { EmptyState } from '@/components/common/EmptyState';
 import { StatusPill } from '@/components/common/BrandUI';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
@@ -166,6 +168,11 @@ export default function CustomerOrdersPage() {
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [activeFilter, setActiveFilter] = useState<OrderQuickFilter>('active');
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'completed' | 'cancelled'>('all');
+  const [fulfillmentFilter, setFulfillmentFilter] = useState<'all' | 'delivery' | 'pickup'>('all');
+  const [draftStatusFilter, setDraftStatusFilter] = useState<'all' | 'completed' | 'cancelled'>('all');
+  const [draftFulfillmentFilter, setDraftFulfillmentFilter] = useState<'all' | 'delivery' | 'pickup'>('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copiedRef, setCopiedRef] = useState(false);
@@ -590,17 +597,32 @@ export default function CustomerOrdersPage() {
     };
   }, [orders]);
 
+  const activeFilterCount =
+    (statusFilter !== 'all' ? 1 : 0) + (fulfillmentFilter !== 'all' ? 1 : 0);
+
   const filteredOrders = useMemo(() => {
     const sortNewestFirst = (list: OrderRecord[]) => [...list].sort(compareOrdersNewestFirst);
-    switch (activeFilter) {
-      case 'active':
-        return sortNewestFirst(orders.filter((o) => ACTIVE_STATUSES.has(o.status)));
-      case 'completed':
-        return sortNewestFirst(orders.filter((o) => !ACTIVE_STATUSES.has(o.status)));
-      default:
-        return sortNewestFirst(orders);
+    let base =
+      activeFilter === 'active'
+        ? orders.filter((o) => ACTIVE_STATUSES.has(o.status))
+        : orders.filter((o) => !ACTIVE_STATUSES.has(o.status));
+
+    if (activeFilter !== 'active') {
+      if (statusFilter === 'completed') {
+        base = base.filter((o) => o.status === 'DELIVERED' || o.status === 'COMPLETED');
+      } else if (statusFilter === 'cancelled') {
+        base = base.filter((o) => isCancelledStatus(o.status));
+      }
     }
-  }, [orders, activeFilter]);
+
+    if (fulfillmentFilter === 'pickup') {
+      base = base.filter((o) => o.fulfillmentMode === 'SELF_PICKUP');
+    } else if (fulfillmentFilter === 'delivery') {
+      base = base.filter((o) => o.fulfillmentMode !== 'SELF_PICKUP');
+    }
+
+    return sortNewestFirst(base);
+  }, [orders, activeFilter, statusFilter, fulfillmentFilter]);
 
   useEffect(() => {
     if (!ready) return;
@@ -848,49 +870,114 @@ export default function CustomerOrdersPage() {
           />
         ) : (
           <div className="space-y-3.5">
-            {/* Clean 2-tab underline switcher: Active | Past */}
-            <div
-              role="tablist"
-              aria-label={isKn ? 'ಆರ್ಡರ್ ಫಿಲ್ಟರ್‌ಗಳು' : 'Filter orders'}
-              className="grid grid-cols-2 border-b border-line"
-            >
-              {(
-                [
-                  { id: 'active', labelEn: 'Active', labelKn: 'ಸಕ್ರಿಯ', count: filterCounts.active },
-                  { id: 'completed', labelEn: 'Past', labelKn: 'ಹಿಂದಿನವು', count: Math.max(0, orders.length - filterCounts.active) },
-                ] as const
-              ).map((tab) => {
-                const selected =
-                  tab.id === 'active'
-                    ? activeFilter === 'active'
-                    : activeFilter !== 'active';
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => setActiveFilter(tab.id)}
-                    className={`relative inline-flex min-h-[44px] items-center justify-center gap-2 text-sm font-semibold leading-[1.5] transition ${
-                      selected
-                        ? 'text-brand dark:text-info'
-                        : 'text-ink-secondary hover:text-ink'
-                    }`}
-                  >
-                    <span>{isKn ? tab.labelKn : tab.labelEn}</span>
-                    <StatusPill tone={selected ? 'brand' : 'neutral'} className="tabular-nums">
-                      {tab.count}
-                    </StatusPill>
-                    {selected && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute right-4 bottom-0 left-4 h-0.5 rounded-full bg-brand dark:bg-accent"
-                      />
-                    )}
-                  </button>
-                );
-              })}
+            {/* Clean 2-tab underline switcher: Active | Past + compact Filter button */}
+            <div className="flex items-stretch border-b border-line">
+              <div
+                role="tablist"
+                aria-label={isKn ? 'ಆರ್ಡರ್ ಫಿಲ್ಟರ್‌ಗಳು' : 'Filter orders'}
+                className="grid min-w-0 flex-1 grid-cols-2"
+              >
+                {(
+                  [
+                    { id: 'active', labelEn: 'Active', labelKn: 'ಸಕ್ರಿಯ', count: filterCounts.active },
+                    { id: 'completed', labelEn: 'Past', labelKn: 'ಹಿಂದಿನವು', count: Math.max(0, orders.length - filterCounts.active) },
+                  ] as const
+                ).map((tab) => {
+                  const selected =
+                    tab.id === 'active'
+                      ? activeFilter === 'active'
+                      : activeFilter !== 'active';
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setActiveFilter(tab.id)}
+                      className={`relative inline-flex min-h-[44px] items-center justify-center gap-2 text-sm font-semibold leading-[1.5] transition ${
+                        selected
+                          ? 'text-brand dark:text-info'
+                          : 'text-ink-secondary hover:text-ink'
+                      }`}
+                    >
+                      <span>{isKn ? tab.labelKn : tab.labelEn}</span>
+                      <StatusPill tone={selected ? 'brand' : 'neutral'} className="tabular-nums">
+                        {tab.count}
+                      </StatusPill>
+                      {selected && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute right-4 bottom-0 left-4 h-0.5 rounded-full bg-brand dark:bg-accent"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                aria-label={isKn ? 'ಆರ್ಡರ್‌ಗಳನ್ನು ಫಿಲ್ಟರ್ ಮಾಡಿ' : 'Filter orders'}
+                onClick={() => {
+                  setDraftStatusFilter(statusFilter);
+                  setDraftFulfillmentFilter(fulfillmentFilter);
+                  setFilterSheetOpen(true);
+                }}
+                className={`relative flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl transition hover:bg-surface-subtle ${
+                  activeFilterCount > 0 ? 'text-brand dark:text-info' : 'text-ink-secondary'
+                }`}
+              >
+                <SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                {activeFilterCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-brand dark:bg-accent"
+                  />
+                )}
+              </button>
             </div>
+
+            {activeFilterCount > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-subtle px-3 py-2">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-ink-secondary">
+                  <StatusPill tone="brand" className="tabular-nums">
+                    {isKn ? `${activeFilterCount} ಫಿಲ್ಟರ್` : `${activeFilterCount} active`}
+                  </StatusPill>
+                  {statusFilter !== 'all' && (
+                    <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-ink border border-line">
+                      {statusFilter === 'completed'
+                        ? isKn
+                          ? 'ಪೂರ್ಣಗೊಂಡವು'
+                          : 'Completed'
+                        : isKn
+                          ? 'ರದ್ದಾದವು'
+                          : 'Cancelled'}
+                    </span>
+                  )}
+                  {fulfillmentFilter !== 'all' && (
+                    <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-ink border border-line">
+                      {fulfillmentFilter === 'pickup'
+                        ? isKn
+                          ? 'ಪಿಕಪ್'
+                          : 'Pickup'
+                        : isKn
+                          ? 'ವಿತರಣೆ'
+                          : 'Delivery'}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter('all');
+                    setFulfillmentFilter('all');
+                  }}
+                  className="text-xs font-semibold text-brand hover:underline dark:text-info"
+                >
+                  {isKn ? 'ತೆರವುಗೊಳಿಸಿ' : 'Clear'}
+                </button>
+              </div>
+            )}
 
             {filteredOrders.length === 0 ? (
               <EmptyState
@@ -2016,6 +2103,118 @@ export default function CustomerOrdersPage() {
           setTicketsByOrderId((prev) => ({ ...prev, [ticket.orderId]: ticket }));
         }}
       />
+
+      <ActionBottomSheet
+        open={filterSheetOpen}
+        onClose={() => setFilterSheetOpen(false)}
+        title={isKn ? 'ಆರ್ಡರ್ ಫಿಲ್ಟರ್‌ಗಳು' : 'Filter Orders'}
+        subtitle={
+          isKn
+            ? 'ಸ್ಥಿತಿ ಅಥವಾ ವಿತರಣೆ ವಿಧಾನದ ಮೂಲಕ ಆಯ್ಕೆಮಾಡಿ'
+            : 'Filter by order status or fulfillment type'
+        }
+        footer={
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setDraftStatusFilter('all');
+                setDraftFulfillmentFilter('all');
+                setStatusFilter('all');
+                setFulfillmentFilter('all');
+                setFilterSheetOpen(false);
+              }}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-[1.5] text-ink hover:bg-surface-subtle"
+            >
+              {isKn ? 'ಫಿಲ್ಟರ್ ತೆರವು' : 'Clear Filters'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStatusFilter(draftStatusFilter);
+                setFulfillmentFilter(draftFulfillmentFilter);
+                if (draftStatusFilter !== 'all' && activeFilter === 'active') {
+                  setActiveFilter('completed');
+                }
+                setFilterSheetOpen(false);
+              }}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-brand px-4 text-xs font-semibold leading-[1.5] text-white hover:bg-brand-hover"
+            >
+              {isKn ? 'ಅನ್ವಯಿಸಿ' : 'Apply'}
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <p className="text-xs font-semibold leading-[1.5] text-ink-secondary">
+              {isKn ? 'ಸ್ಥಿತಿ' : 'Status'}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  { id: 'all', labelEn: 'All', labelKn: 'ಎಲ್ಲಾ' },
+                  { id: 'completed', labelEn: 'Completed', labelKn: 'ಪೂರ್ಣಗೊಂಡವು' },
+                  {
+                    id: 'cancelled',
+                    labelEn: 'Cancelled / Auto-Cancelled',
+                    labelKn: 'ರದ್ದಾದ / ಸ್ವಯಂ ರದ್ದಾದವು',
+                  },
+                ] as const
+              ).map((opt) => {
+                const selected = draftStatusFilter === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setDraftStatusFilter(opt.id)}
+                    className={`min-h-[44px] rounded-full border px-3.5 text-xs font-semibold leading-[1.5] transition ${
+                      selected
+                        ? 'border-brand bg-brand text-white'
+                        : 'border-line bg-surface-subtle text-ink hover:border-line-strong'
+                    }`}
+                  >
+                    {isKn ? opt.labelKn : opt.labelEn}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-xs font-semibold leading-[1.5] text-ink-secondary">
+              {isKn ? 'ವಿತರಣಾ ವಿಧಾನ' : 'Fulfillment'}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  { id: 'all', labelEn: 'All', labelKn: 'ಎಲ್ಲಾ' },
+                  { id: 'delivery', labelEn: 'Delivery', labelKn: 'ವಿತರಣೆ' },
+                  { id: 'pickup', labelEn: 'Pickup', labelKn: 'ಪಿಕಪ್' },
+                ] as const
+              ).map((opt) => {
+                const selected = draftFulfillmentFilter === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setDraftFulfillmentFilter(opt.id)}
+                    className={`min-h-[44px] rounded-full border px-3.5 text-xs font-semibold leading-[1.5] transition ${
+                      selected
+                        ? 'border-brand bg-brand text-white'
+                        : 'border-line bg-surface-subtle text-ink hover:border-line-strong'
+                    }`}
+                  >
+                    {isKn ? opt.labelKn : opt.labelEn}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </ActionBottomSheet>
     </StickyContainer>
   );
 }

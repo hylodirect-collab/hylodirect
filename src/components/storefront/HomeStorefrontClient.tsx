@@ -204,6 +204,46 @@ export function HomeStorefrontClient({
   const [loadingMoreStores, setLoadingMoreStores] = useState(false);
   const [showClosedStores, setShowClosedStores] = useState(false);
   const [offersExpanded, setOffersExpanded] = useState(false);
+  const [townPulse, setTownPulse] = useState<{
+    townId: string;
+    urgentAlertCount: number;
+    activeUpdateCount: number;
+    activeFlashDealsCount: number;
+    updatedAt: string | null;
+    severity: 'calm' | 'advisory' | 'urgent';
+  } | null>(null);
+
+  useEffect(() => {
+    if (!selectedCityId) return;
+    let active = true;
+    fetch(`/api/v1/town-hub/summary?townId=${encodeURIComponent(selectedCityId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: {
+        townId?: string;
+        urgentAlertCount?: number;
+        activeUpdateCount?: number;
+        activeFlashDealsCount?: number;
+        updatedAt?: string | null;
+        severity?: 'calm' | 'advisory' | 'urgent';
+      } | null) => {
+        if (!active || !d || !d.townId) return;
+        setTownPulse({
+          townId: d.townId,
+          urgentAlertCount: Math.max(0, Number(d.urgentAlertCount ?? 0)),
+          activeUpdateCount: Math.max(0, Number(d.activeUpdateCount ?? 0)),
+          activeFlashDealsCount: Math.max(0, Number(d.activeFlashDealsCount ?? 0)),
+          updatedAt: d.updatedAt ?? null,
+          severity:
+            d.severity === 'urgent' || d.severity === 'advisory' || d.severity === 'calm'
+              ? d.severity
+              : 'calm',
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [selectedCityId]);
 
   useEffect(() => {
     let active = true;
@@ -1128,16 +1168,41 @@ export function HomeStorefrontClient({
           </div>
         ) : (
           <div className="space-y-3 sm:space-y-5">
-            {/* Pinned TodayInTownStrip (calm all-clear default, zero extra Firestore reads) */}
-            <TodayInTownStrip
-              townId={selectedCityId || 'default'}
-              townName={activeCityName}
-              summary={hd('pulseAllClear', { town: activeCityName })}
-              severity="calm"
-              updatedAtLabel={hd('pulseLive')}
-              ctaHref={`/${locale}/town-hub`}
-              ariaLabel={hd('pulseAria', { town: activeCityName })}
-            />
+            {/* Pinned TodayInTownStrip (synced with cached /api/v1/town-hub/summary) */}
+            {(() => {
+              const matchingPulse =
+                townPulse && townPulse.townId === selectedCityId ? townPulse : null;
+              const urgentCount = matchingPulse?.urgentAlertCount ?? 0;
+              const updateCount = matchingPulse?.activeUpdateCount ?? 0;
+              const dealCount = matchingPulse?.activeFlashDealsCount ?? 0;
+              const stripSeverity = matchingPulse?.severity ?? 'calm';
+              const stripTab = urgentCount > 0 ? 'alert' : 'update';
+              const stripSummary =
+                urgentCount === 1
+                  ? hd('pulseUrgentSingular', { town: activeCityName })
+                  : urgentCount > 1
+                    ? hd('pulseUrgentPlural', { count: urgentCount, town: activeCityName })
+                    : updateCount > 0 || dealCount > 0
+                      ? hd('pulseCountsSummary', { updates: updateCount, deals: dealCount })
+                      : hd('pulseAllClear', { town: activeCityName });
+              const stripUpdatedLabel = matchingPulse?.updatedAt
+                ? new Date(matchingPulse.updatedAt).toLocaleTimeString(
+                    isKn ? 'kn-IN' : 'en-IN',
+                    { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }
+                  )
+                : hd('pulseLive');
+              return (
+                <TodayInTownStrip
+                  townId={selectedCityId || 'default'}
+                  townName={activeCityName}
+                  summary={stripSummary}
+                  severity={stripSeverity}
+                  updatedAtLabel={stripUpdatedLabel}
+                  ctaHref={`/${locale}/town-hub?tab=${stripTab}`}
+                  ariaLabel={hd('pulseAria', { town: activeCityName })}
+                />
+              );
+            })()}
 
             {/* Compact 4x2 soft-tinted flat tile grid */}
             <section aria-label={isKn ? 'ತ್ವರಿತ ವಿಭಾಗಗಳು' : 'Quick categories'}>
