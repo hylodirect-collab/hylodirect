@@ -992,6 +992,11 @@ body {
     top: 50%;
     transform: translate(-50%, -50%);
   }
+  .hd-cat-strip-transition {
+    transition-property: transform, opacity;
+    transition-duration: 240ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }
 
 /* Multi-stop eased dark scrim for legible white text over cover imagery */

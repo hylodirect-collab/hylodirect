@@ -1,39 +1,53 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { isTopRated, resolveOrderRatingCount } from '@/lib/ratings/constants';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
+  Apple,
   ArrowRight,
+  Baby,
   BadgePercent,
+  BookOpen,
+  CakeSlice,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Clock,
-  HeartPulse,
+  Flower2,
+  Gamepad2,
+  Gift,
+  Home,
   LayoutGrid,
   LogOut,
   MapPin,
   Megaphone,
-  Milk,
+  PawPrint,
+  PencilLine,
   ReceiptText,
   RefreshCw,
   ShoppingBag,
   ShoppingBasket,
-  Sparkles,
+  Smartphone,
   Sprout,
   Star,
   Store,
-  TrendingUp,
+  Tag,
   Truck,
   UtensilsCrossed,
-  Wrench,
 } from 'lucide-react';
 import {
   resolveStoreVertical,
   type StoreVerticalId,
 } from '@/lib/store/verticals';
+import {
+  buildHomeCategoryTiles,
+  type HomeCategoryIconKey,
+  type HomeCategoryLabels,
+  type HomeCategoryTile,
+} from '@/lib/catalog/home-category-tiles';
 import { StoreDirectoryCard, type StorePopularPreview } from '@/components/storefront/StoreDirectoryCard';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { useCart } from '@/components/customer/CartProvider';
@@ -198,28 +212,7 @@ export function HomeStorefrontClient({
   const [loadingMoreStores, setLoadingMoreStores] = useState(false);
   const [showClosedStores, setShowClosedStores] = useState(false);
   const [offersExpanded, setOffersExpanded] = useState(false);
-  const [gridCollapsed, setGridCollapsed] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
-
-  useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let ticking = false;
-    const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      window.requestAnimationFrame(() => {
-        const y = window.scrollY;
-        setGridCollapsed((prev) => (prev ? y > 30 : y > 80));
-        setScrollProgress(prefersReduced ? (y > 80 ? 1 : 0) : Math.min(1, Math.max(0, y / 80)));
-        ticking = false;
-      });
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  const headerRef = useRef<HTMLElement | null>(null);
 
   const [townPulse, setTownPulse] = useState<{
     townId: string;
@@ -848,7 +841,7 @@ export function HomeStorefrontClient({
   return (
     <div className="bg-canvas text-ink min-h-screen w-full max-w-full overflow-x-clip pb-32 sm:pb-24">
       {/* Compact Conversion-Focused Sticky Header */}
-      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-md">
+      <header ref={headerRef} className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-1.5 sm:gap-3 sm:px-6 sm:py-2">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Link
@@ -1129,218 +1122,37 @@ export function HomeStorefrontClient({
           </div>
         ) : (
           <div className="space-y-3 sm:space-y-5">
-            {/* Unified Non-Scrollable 2x4 Quick Grid w/ Smooth Scroll-Linked Collapse */}
-            {(() => {
-              const matchingPulse =
-                townPulse && townPulse.townId === selectedCityId ? townPulse : null;
-              const urgentCount = matchingPulse?.urgentAlertCount ?? 0;
-              const townHubHref =
-                urgentCount > 0 ? `/${locale}/town-hub?tab=alert` : `/${locale}/town-hub`;
-              const storeCounts = new Map<StoreVerticalId, number>();
-              for (const s of bundle?.stores || []) {
-                const v = resolveStoreVertical(s);
-                storeCounts.set(v, (storeCounts.get(v) || 0) + 1);
-              }
-              const candidateMiddle = [
-                { key: 'kirana_groceries', label: hd('tileKirana'), icon: ShoppingBasket, href: null },
-                { key: 'farm_fresh', label: hd('tileFresh'), icon: Sprout, href: null },
-                { key: 'dairy_bakery', label: hd('tileBakerySweets'), icon: Milk, href: null },
-                { key: 'hotels_tiffins', label: hd('tileHotels'), icon: UtensilsCrossed, href: null },
-                { key: 'pharmacy_health', label: hd('tilePharmacy'), icon: HeartPulse, href: null },
-                { key: 'hardware_electricals', label: hd('tileHardware'), icon: Wrench, href: null },
-              ] as const;
-              const visibleMiddle =
-                (bundle?.stores?.length || 0) > 0
-                  ? candidateMiddle.filter(
-                      (t) =>
-                        selectedVertical === t.key ||
-                        (storeCounts.get(t.key as StoreVerticalId) || 0) > 0
-                    )
-                  : candidateMiddle;
-              const middleSlots = (visibleMiddle.length > 0 ? visibleMiddle : candidateMiddle).slice(0, 6);
-              const quickTiles = [
-                { key: 'all', label: hd('tileAll'), icon: LayoutGrid, href: null },
-                ...middleSlots,
-                { key: 'town_hub', label: hd('tileTownHub'), icon: Megaphone, href: townHubHref },
-              ];
-              const row1 = quickTiles.slice(0, 4);
-              const row2 = quickTiles.slice(4, 8);
-              const row2Opacity = Math.max(0, 1 - scrollProgress * 1.15);
-              const row2TranslateY = -18 * scrollProgress;
-              const row2Scale = 1 - 0.04 * scrollProgress;
-
-              const renderTile = (tile: (typeof quickTiles)[number]) => {
-                const TileIcon = tile.icon;
-                const isTownHub = tile.key === 'town_hub';
-                const active = tile.href === null && selectedVertical === tile.key;
-                const tileCls = `group relative flex min-h-[70px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-center transition-all duration-150 ease-out active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:focus-visible:outline-accent ${
-                  active
-                    ? 'bg-brand text-white shadow-2xs dark:bg-indigo-700 dark:text-white'
-                    : 'bg-transparent text-ink hover:bg-surface-subtle'
-                }`;
-                const inner = (
-                  <>
-                    <span
-                      className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors duration-150 ${
-                        active
-                          ? 'bg-white/15 text-white'
-                          : isTownHub
-                            ? 'bg-info-surface text-brand dark:text-info'
-                            : 'bg-surface-subtle text-ink-secondary group-hover:text-ink'
-                      }`}
-                    >
-                      <TileIcon
-                        className="h-4.5 w-4.5"
-                        strokeWidth={active ? 2 : 1.75}
-                        aria-hidden="true"
-                      />
-                      {isTownHub && urgentCount > 0 && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5"
-                        >
-                          <span className="absolute inline-flex h-full w-full rounded-full bg-danger opacity-75 motion-safe:animate-ping" />
-                          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-danger ring-2 ring-surface" />
-                        </span>
-                      )}
-                    </span>
-                    <span
-                      className={`line-clamp-1 w-full text-xs leading-[1.35] ${
-                        active ? 'font-bold text-white' : 'font-medium text-ink-secondary group-hover:text-ink'
-                      }`}
-                    >
-                      {tile.label}
-                    </span>
-                  </>
-                );
-                if (tile.href) {
-                  return (
-                    <Link
-                      key={tile.key}
-                      href={tile.href}
-                      aria-label={
-                        urgentCount > 0
-                          ? hd('townHubAlertAria', { count: urgentCount })
-                          : tile.label
-                      }
-                      className={tileCls}
-                    >
-                      {inner}
-                    </Link>
-                  );
-                }
-                return (
-                  <button
-                    key={tile.key}
-                    type="button"
-                    onClick={() => {
-                      setSelectedVertical(tile.key as StoreVerticalId);
-                      setVisibleStoreCount(12);
-                    }}
-                    className={tileCls}
-                  >
-                    {inner}
-                  </button>
-                );
-              };
-
-              return (
-                <>
-                  <section
-                    aria-label={isKn ? 'ತ್ವರಿತ ವಿಭಾಗಗಳು' : 'Quick categories'}
-                    style={{
-                      opacity: Math.max(0.12, 1 - scrollProgress * 0.85),
-                      transform: `translate3d(0, ${-8 * scrollProgress}px, 0)`,
-                    }}
-                    className={`overflow-hidden rounded-3xl bg-surface p-2 shadow-xs will-change-transform motion-reduce:transform-none ${
-                      gridCollapsed ? 'pointer-events-none' : ''
-                    }`}
-                  >
-                    <div className="grid grid-cols-4 gap-1">
-                      {row1.map(renderTile)}
-                    </div>
-                    {row2.length > 0 && (
-                      <div
-                        style={{
-                          opacity: row2Opacity,
-                          transform: `translate3d(0, ${row2TranslateY}px, 0) scale(${row2Scale})`,
-                        }}
-                        className="mt-1 grid grid-cols-4 gap-1 origin-top will-change-transform motion-reduce:transform-none"
-                      >
-                        {row2.map(renderTile)}
-                      </div>
-                    )}
-                  </section>
-
-                  {/* Compact Sticky Single-Row Pill Bar (Smooth cross-fade when scrolled past 80px) */}
-                  <div
-                    aria-hidden={!gridCollapsed}
-                    style={{
-                      opacity: gridCollapsed ? 1 : 0,
-                      transform: `translate3d(0, ${gridCollapsed ? 0 : -10}px, 0)`,
-                    }}
-                    className={`sticky top-[104px] z-20 -mx-3 -mt-2 px-3 transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:top-[56px] sm:-mx-6 sm:px-6 ${
-                      gridCollapsed ? 'pointer-events-auto pb-1.5' : 'pointer-events-none h-0 overflow-hidden'
-                    }`}
-                  >
-                    <div className="flex items-center gap-1.5 overflow-x-auto rounded-full bg-surface/95 p-1 shadow-sm backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                      {quickTiles.map((tile) => {
-                        const TileIcon = tile.icon;
-                        const active = tile.href === null && selectedVertical === tile.key;
-                        const chipCls = `relative inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold leading-[1.45] transition duration-150 ${
-                          active
-                            ? 'bg-brand text-white dark:bg-indigo-700 dark:text-white'
-                            : 'bg-surface-subtle text-ink-secondary hover:text-ink'
-                        }`;
-                        if (tile.href) {
-                          return (
-                            <Link
-                              key={`mini-${tile.key}`}
-                              href={tile.href}
-                              tabIndex={gridCollapsed ? 0 : -1}
-                              aria-label={
-                                urgentCount > 0
-                                  ? hd('townHubAlertAria', { count: urgentCount })
-                                  : tile.label
-                              }
-                              className={chipCls}
-                            >
-                              <TileIcon className="h-3.5 w-3.5 shrink-0 text-brand dark:text-info" strokeWidth={1.75} aria-hidden="true" />
-                              <span>{tile.label}</span>
-                              {urgentCount > 0 && (
-                                <span
-                                  aria-hidden="true"
-                                  className="h-2 w-2 rounded-full bg-danger"
-                                />
-                              )}
-                            </Link>
-                          );
-                        }
-                        return (
-                          <button
-                            key={`mini-${tile.key}`}
-                            type="button"
-                            tabIndex={gridCollapsed ? 0 : -1}
-                            onClick={() => {
-                              setSelectedVertical(tile.key as StoreVerticalId);
-                              setVisibleStoreCount(12);
-                            }}
-                            className={chipCls}
-                          >
-                            <TileIcon
-                              className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-white' : ''}`}
-                              strokeWidth={active ? 2 : 1.75}
-                              aria-hidden="true"
-                            />
-                            <span>{tile.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </>
-              );
-            })()}
+            {/* Compact Responsive Home Category Strip (6 mobile / 8 desktop) + Smooth Fixed Sticky Bar */}
+            <HomeCategoryStrip
+              locale={locale}
+              categories={bundle?.categories || []}
+              stores={bundle?.stores || []}
+              selectedVertical={selectedVertical}
+              urgentCount={townPulse && townPulse.townId === selectedCityId ? townPulse.urgentAlertCount : 0}
+              headerRef={headerRef}
+              onSelectVertical={(vertical) => {
+                setSelectedVertical(vertical);
+                setVisibleStoreCount(12);
+              }}
+              ariaLabel={isKn ? 'ತ್ವರಿತ ವಿಭಾಗಗಳು' : 'Quick categories'}
+              scrollLeftLabel={hd('scrollCategoriesLeft')}
+              scrollRightLabel={hd('scrollCategoriesRight')}
+              townHubAlertAria={(count) => hd('townHubAlertAria', { count })}
+              labels={{
+                all: hd('tileAll'),
+                kirana: hd('tileKirana'),
+                fresh: hd('tileFresh'),
+                fruits: hd('tileFruits'),
+                bakery: hd('tileBakerySweets'),
+                gifts: hd('tileGifts'),
+                stationery: hd('tileStationery'),
+                books: hd('tileBooks'),
+                toys: hd('tileToys'),
+                mobile: hd('tileMobile'),
+                home: hd('tileHome'),
+                townHub: hd('tileTownHub'),
+              }}
+            />
 
             {/* Collapsible Customer Offer Bar + Expandable Carousel (Borderless Soft Tonal Surface) */}
             {publicOffers.length > 0 && (() => {
@@ -1717,3 +1529,366 @@ export function HomeStorefrontClient({
     </div>
   );
 }
+
+const HOME_CATEGORY_ICONS: Record<HomeCategoryIconKey, typeof LayoutGrid> = {
+  grid: LayoutGrid,
+  shopping_basket: ShoppingBasket,
+  sprout: Sprout,
+  apple: Apple,
+  cake: CakeSlice,
+  gift: Gift,
+  pen: PencilLine,
+  book: BookOpen,
+  gamepad: Gamepad2,
+  smartphone: Smartphone,
+  home: Home,
+  utensils: UtensilsCrossed,
+  flower: Flower2,
+  paw: PawPrint,
+  baby: Baby,
+  megaphone: Megaphone,
+  tag: Tag,
+};
+
+interface HomeCategoryStripProps {
+  locale: 'en' | 'kn';
+  categories: CityCatalogBundle['categories'];
+  stores: CityCatalogBundle['stores'];
+  selectedVertical: StoreVerticalId;
+  urgentCount: number;
+  headerRef: RefObject<HTMLElement | null>;
+  onSelectVertical: (vertical: StoreVerticalId) => void;
+  ariaLabel: string;
+  scrollLeftLabel: string;
+  scrollRightLabel: string;
+  townHubAlertAria: (count: number) => string;
+  labels: HomeCategoryLabels;
+}
+
+/**
+ * Compact single-row Home category strip (6 visible on mobile, 8+ on desktop)
+ * with a pinned Town Hub tile and a jitter-free GPU-composited sticky bar.
+ */
+const HomeCategoryStrip = memo(function HomeCategoryStrip({
+  locale,
+  categories,
+  stores,
+  selectedVertical,
+  urgentCount,
+  headerRef,
+  onSelectVertical,
+  ariaLabel,
+  scrollLeftLabel,
+  scrollRightLabel,
+  townHubAlertAria,
+  labels,
+}: HomeCategoryStripProps) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [headerHeight, setHeaderHeight] = useState<number | null>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+
+  const { tiles, townHubTile } = useMemo(() => {
+    const storeCounts = new Map<StoreVerticalId, number>();
+    for (const store of stores) {
+      const v = resolveStoreVertical(store);
+      storeCounts.set(v, (storeCounts.get(v) || 0) + 1);
+    }
+    return buildHomeCategoryTiles({
+      categories,
+      storeCounts,
+      locale,
+      labels,
+      hasUrgentAlert: urgentCount > 0,
+    });
+  }, [categories, stores, locale, labels, urgentCount]);
+
+  // Hysteresis scroll listener (collapse > 72px, expand < 24px) with rAF throttle.
+  useEffect(() => {
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const y = window.scrollY;
+      setCollapsed((prev) => (prev ? y >= 24 : y > 72));
+    };
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Measure sticky header height so the fixed collapsed bar sits flush beneath it.
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const syncHeight = () => {
+      const next = Math.round(el.getBoundingClientRect().height);
+      if (next > 0) setHeaderHeight((prev) => (prev === next ? prev : next));
+    };
+    syncHeight();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(syncHeight);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [headerRef]);
+
+  const syncScrollChevrons = useCallback(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(max > 4 && el.scrollLeft < max - 4);
+  }, []);
+
+  useEffect(() => {
+    syncScrollChevrons();
+    const el = trackRef.current;
+    if (!el) return;
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(syncScrollChevrons);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [tiles, syncScrollChevrons]);
+
+  const handleScrollTrack = (direction: -1 | 1) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollBy({
+      left: direction * Math.max(180, Math.round(el.clientWidth * 0.6)),
+      behavior: reduced ? 'auto' : 'smooth',
+    });
+  };
+
+  const renderTile = (tile: HomeCategoryTile, isPinned = false) => {
+    const TileIcon = HOME_CATEGORY_ICONS[tile.iconKey] || Tag;
+    const isTownHub = Boolean(tile.pinned);
+    const active = tile.href === null && tile.verticalId !== null && selectedVertical === tile.verticalId;
+    const widthCls = isPinned
+      ? 'w-[56px] shrink-0 md:w-[88px] md:max-w-[92px]'
+      : 'w-[calc((100%-16px)/5)] shrink-0 snap-start md:w-[calc((100%-56px)/8)] md:max-w-[92px]';
+    const tileCls = `group relative flex h-[64px] ${widthCls} flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:focus-visible:outline-accent md:h-[66px] md:px-1.5 ${
+      active
+        ? 'bg-brand text-white dark:bg-indigo-700 dark:text-white'
+        : 'bg-transparent text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+    }`;
+
+    const content = (
+      <>
+        <span
+          className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors duration-150 md:h-[38px] md:w-[38px] ${
+            active
+              ? 'bg-white/15 text-white'
+              : isTownHub
+                ? 'bg-info-surface text-brand dark:text-info'
+                : 'bg-surface-subtle text-ink-secondary group-hover:text-ink'
+          }`}
+        >
+          <TileIcon
+            className="h-[18px] w-[18px] md:h-5 md:w-5"
+            strokeWidth={active ? 2 : 1.75}
+            aria-hidden="true"
+          />
+          {isTownHub && urgentCount > 0 && (
+            <span
+              aria-hidden="true"
+              className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5"
+            >
+              <span className="absolute inline-flex h-full w-full rounded-full bg-danger opacity-75 motion-safe:animate-ping" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-danger ring-2 ring-surface" />
+            </span>
+          )}
+        </span>
+        <span
+          className={`block w-full truncate text-xs leading-[1.45] ${
+            active ? 'font-bold text-white' : 'font-medium text-ink-secondary group-hover:text-ink'
+          }`}
+        >
+          {tile.label}
+        </span>
+      </>
+    );
+
+    if (tile.href) {
+      return (
+        <Link
+          key={tile.key}
+          href={tile.href}
+          tabIndex={collapsed ? -1 : 0}
+          aria-label={isTownHub && urgentCount > 0 ? townHubAlertAria(urgentCount) : tile.label}
+          className={tileCls}
+        >
+          {content}
+        </Link>
+      );
+    }
+
+    return (
+      <button
+        key={tile.key}
+        type="button"
+        tabIndex={collapsed ? -1 : 0}
+        aria-pressed={active}
+        onClick={() => {
+          if (tile.verticalId) onSelectVertical(tile.verticalId);
+        }}
+        className={tileCls}
+      >
+        {content}
+      </button>
+    );
+  };
+
+  const renderPill = (tile: HomeCategoryTile) => {
+    const TileIcon = HOME_CATEGORY_ICONS[tile.iconKey] || Tag;
+    const isTownHub = Boolean(tile.pinned);
+    const active = tile.href === null && tile.verticalId !== null && selectedVertical === tile.verticalId;
+    const chipCls = `relative inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold leading-[1.45] transition-colors duration-150 ${
+      active
+        ? 'bg-brand text-white dark:bg-indigo-700 dark:text-white'
+        : isTownHub
+          ? 'bg-info-surface text-brand hover:bg-info-surface/80 dark:text-info'
+          : 'bg-surface-subtle text-ink-secondary hover:text-ink'
+    }`;
+
+    const content = (
+      <>
+        <TileIcon
+          className={`h-3.5 w-3.5 shrink-0 ${
+            active ? 'text-white' : isTownHub ? 'text-brand dark:text-info' : ''
+          }`}
+          strokeWidth={active ? 2 : 1.75}
+          aria-hidden="true"
+        />
+        <span>{tile.label}</span>
+        {isTownHub && urgentCount > 0 && (
+          <span
+            aria-hidden="true"
+            className="h-2 w-2 rounded-full bg-danger ring-2 ring-surface"
+          />
+        )}
+      </>
+    );
+
+    if (tile.href) {
+      return (
+        <Link
+          key={`mini-${tile.key}`}
+          href={tile.href}
+          tabIndex={collapsed ? 0 : -1}
+          aria-label={isTownHub && urgentCount > 0 ? townHubAlertAria(urgentCount) : tile.label}
+          className={chipCls}
+        >
+          {content}
+        </Link>
+      );
+    }
+
+    return (
+      <button
+        key={`mini-${tile.key}`}
+        type="button"
+        tabIndex={collapsed ? 0 : -1}
+        aria-pressed={active}
+        onClick={() => {
+          if (tile.verticalId) onSelectVertical(tile.verticalId);
+        }}
+        className={chipCls}
+      >
+        {content}
+      </button>
+    );
+  };
+
+  return (
+    <>
+      {/* Expanded Compact Strip (stable outer height — zero CLS or store-card jump on scroll) */}
+      <section
+        aria-label={ariaLabel}
+        aria-hidden={collapsed}
+        className={`hd-cat-strip-transition h-[76px] rounded-2xl bg-surface p-1.5 shadow-2xs will-change-transform motion-reduce:transform-none motion-reduce:transition-none md:h-[82px] md:p-2 ${
+          collapsed ? 'pointer-events-none -translate-y-2 opacity-0' : 'translate-y-0 opacity-100'
+        }`}
+      >
+        <div className="group/strip relative flex h-full items-center">
+          <div className="relative flex min-w-0 flex-1 items-center">
+            <div
+              ref={trackRef}
+              onScroll={syncScrollChevrons}
+              className="flex w-full min-w-0 items-center gap-1 overflow-x-auto scroll-smooth snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:gap-2"
+            >
+              {tiles.map((tile) => renderTile(tile, false))}
+            </div>
+
+            {canScrollLeft && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 hidden w-8 bg-gradient-to-r from-surface to-transparent md:block"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleScrollTrack(-1)}
+                  aria-label={scrollLeftLabel}
+                  tabIndex={collapsed ? -1 : 0}
+                  className="absolute left-0.5 z-10 hidden h-8 w-7 items-center justify-center rounded-full border border-line/70 bg-surface/95 text-ink-secondary opacity-0 shadow-sm transition-opacity duration-150 hover:text-ink md:flex md:group-hover/strip:opacity-100 md:focus-visible:opacity-100"
+                >
+                  <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </>
+            )}
+
+            {canScrollRight && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-0 hidden w-8 bg-gradient-to-l from-surface to-transparent md:block"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleScrollTrack(1)}
+                  aria-label={scrollRightLabel}
+                  tabIndex={collapsed ? -1 : 0}
+                  className="absolute right-0.5 z-10 hidden h-8 w-7 items-center justify-center rounded-full border border-line/70 bg-surface/95 text-ink-secondary opacity-0 shadow-sm transition-opacity duration-150 hover:text-ink md:flex md:group-hover/strip:opacity-100 md:focus-visible:opacity-100"
+                >
+                  <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </>
+            )}
+          </div>
+
+          <div className="ml-1 shrink-0 border-l border-line/60 pl-1 md:ml-2 md:pl-2">
+            {renderTile(townHubTile, true)}
+          </div>
+        </div>
+      </section>
+
+      {/* Fixed Collapsed Sticky Pill Bar (GPU-composited, zero document-flow reflow) */}
+      <div
+        aria-hidden={!collapsed}
+        style={headerHeight ? { top: `${headerHeight}px` } : undefined}
+        className={`hd-cat-strip-transition fixed right-0 left-0 z-20 h-11 border-b border-line/60 bg-surface/95 backdrop-blur-md shadow-2xs will-change-transform motion-reduce:transform-none motion-reduce:transition-none ${
+          headerHeight ? '' : 'top-[100px] md:top-[57px]'
+        } ${
+          collapsed ? 'pointer-events-auto translate-y-0 opacity-100' : 'pointer-events-none -translate-y-2 opacity-0'
+        }`}
+      >
+        <div className="mx-auto flex h-full max-w-6xl items-center px-3 sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {tiles.map(renderPill)}
+          </div>
+          <div className="ml-1.5 shrink-0 border-l border-line/60 pl-1.5">
+            {renderPill(townHubTile)}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+});
