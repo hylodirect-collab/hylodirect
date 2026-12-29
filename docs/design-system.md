@@ -246,8 +246,8 @@ Execute cleanly in this sequence—no legacy shims:
    - [x] Renamed local seller-color `--hd-accent` → `--hd-store-accent`, switched PDP gallery to shared `MediaCarousel` (`aspect-[4/3]`, `1/N` `tabular-nums` counter), added `Pick 1` `StatusPill` on variant groups, added `tabular-nums` to every `₹` figure, and stripped all arbitrary hexes, `<12px` micro-text, `font-extrabold`, and tight `leading-*` (`100 → 0`).
 5. **Batch 4 — Cart, Checkout & Orders (`CartPageClient.tsx`, `checkout/page.tsx`, `orders/page.tsx` — Completed 2026-12-29):**
    - [x] Replaced arbitrary hexes, `font-extrabold`/`font-black`, `<12px` micro-text, `shadow-2xl`, tight `leading-*`, emoji `🎉` chrome, and hardcoded town/PIN literals (`242 → 0`); wired `EmptyState` in Cart & Orders and upgraded Orders to a clean 2-tab underline switcher (`Active | Past`) with `StatusPill` counts; preserved all cart math, coupons, UPI/QR fallback, and terminal-state hiding rules.
-6. **Batch 5 — Auth, Seller & Admin Cleanup (`login/page.tsx`, `StoreOwnerAuthPortal.tsx`, `VendorInventoryManager.tsx`, `PlatformSettingsManager.tsx`):**
-   - Convert remaining 6 centered-only mobile modals to `ActionBottomSheet`, extract `GoogleMark`, and remove footer/admin emoji defaults.
+6. **Batch 5 — Auth, Seller & Admin Cleanup (`login/page.tsx`, `StoreOwnerAuthPortal.tsx`, `VendorInventoryManager.tsx`, `PlatformSettingsManager.tsx`, `HyloTrustFooter.tsx` — Completed 2026-12-29):**
+   - [x] Extracted shared `GoogleMark` (`src/components/common/GoogleMark.tsx`) removing duplicate inline SVGs from Customer & Seller auth screens; replaced all arbitrary hexes, hero multi-stop gradients, tight Kannada `leading-*`, `<12px` micro-text, `font-extrabold`/`font-black`, heavy shadows, emojis, and hardcoded town/PIN literals (`713 → 0`); added `tabular-nums` on `₹` pricing lines; migrated all 6 centered-only mobile modals (`MobileOtpWidget`, `StoreOnboardingProgressCard`, `VendorInventoryManager` CSV, `AdminWorkspaceDialog`, `OfferWizardModal` unsaved dialog, `PromotionalOffersManager` preview) to shared `ActionBottomSheet`.
 
 ---
 

@@ -28,6 +28,7 @@ import type {
   StoreOwnerStatusTarget,
 } from '@/types/promotional-offers';
 import { canCreateAudience, getPromoPermissions } from '@/lib/auth/promo-rbac';
+import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import {
   adaptCtaByVertical,
@@ -187,7 +188,7 @@ export function OfferWizardModal({
     existingOffer?.targeting?.userSegment || 'all'
   );
   const [pincodesRaw, setPincodesRaw] = useState(
-    existingOffer?.targeting?.pincodes?.join(', ') || '581205'
+    existingOffer?.targeting?.pincodes?.join(', ') || ''
   );
   const [soStatuses, setSoStatuses] = useState<StoreOwnerStatusTarget[]>(
     existingOffer?.targeting?.storeOwnerStatuses || []
@@ -399,7 +400,7 @@ export function OfferWizardModal({
         id: 'pincodes',
         step: 4,
         fieldId: 'wizard-pincodes',
-        message: 'Enter at least one delivery pincode (e.g. 581205).',
+        message: 'Enter at least one delivery pincode.',
       });
     }
     const startMs = Date.parse(startAt);
@@ -523,8 +524,8 @@ export function OfferWizardModal({
       },
       targeting: {
         userSegment,
-        cityId: 'shiggaon',
-        pincodes: pincodes.length > 0 ? pincodes : ['581205'],
+        cityId: existingOffer?.targeting?.cityId || '',
+        pincodes,
         storeOwnerStatuses: soStatuses,
         ...(Number(dailyImpressionCap) > 0
           ? { dailyImpressionCap: Number(dailyImpressionCap) }
@@ -601,9 +602,9 @@ export function OfferWizardModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex flex-col bg-[#F8FAFC] dark:bg-slate-950 sm:items-center sm:justify-center sm:bg-slate-900/55 sm:p-4 sm:backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex flex-col bg-canvas dark:bg-slate-950 sm:items-center sm:justify-center sm:bg-slate-900/55 sm:p-4 sm:backdrop-blur-xs"
     >
-      <div className="flex h-full w-full flex-col overflow-hidden bg-[#F8FAFC] dark:bg-slate-950 sm:max-h-[92svh] sm:max-w-xl sm:rounded-3xl sm:border sm:border-slate-200 sm:shadow-2xl">
+      <div className="flex h-full w-full flex-col overflow-hidden bg-canvas dark:bg-slate-950 sm:max-h-[92svh] sm:max-w-xl sm:rounded-3xl sm:border sm:border-slate-200 sm:shadow-lg">
         {/* Top Bar */}
         <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
@@ -615,7 +616,7 @@ export function OfferWizardModal({
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
-            <h2 className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">
+            <h2 className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
               {existingOffer ? 'Edit Campaign' : 'Create Campaign'}
             </h2>
           </div>
@@ -625,7 +626,7 @@ export function OfferWizardModal({
                 type="button"
                 onClick={() => setShowNotesSheet((v) => !v)}
                 aria-expanded={showNotesSheet}
-                className="inline-flex min-h-8 items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-900/45 px-2.5 py-1 text-xs font-extrabold text-amber-950 dark:text-amber-200 transition hover:bg-amber-200"
+                className="inline-flex min-h-8 items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-900/45 px-2.5 py-1 text-xs font-bold text-amber-950 dark:text-amber-200 transition hover:bg-amber-200"
               >
                 <span>
                   {validationIssues.length} validation note{validationIssues.length === 1 ? '' : 's'}
@@ -652,7 +653,7 @@ export function OfferWizardModal({
         {showNotesSheet && validationIssues.length > 0 && (
           <div className="border-b border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 px-4 py-2.5">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-extrabold text-amber-950 dark:text-amber-200">
+              <p className="text-xs font-bold text-amber-950 dark:text-amber-200">
                 Missing or invalid fields ({validationIssues.length}) — tap to jump
               </p>
               <button
@@ -672,7 +673,7 @@ export function OfferWizardModal({
                     className="flex w-full items-center justify-between gap-2 rounded-lg bg-white/80 dark:bg-slate-900/80 px-2.5 py-1.5 text-left text-xs font-semibold text-amber-950 dark:text-amber-200 ring-1 ring-amber-200 hover:bg-white dark:hover:bg-slate-800"
                   >
                     <span>
-                      <strong className="text-[#1E3A8A] dark:text-blue-300">Step {issue.step}:</strong> {issue.message}
+                      <strong className="text-brand dark:text-blue-300">Step {issue.step}:</strong> {issue.message}
                     </span>
                     <ArrowRight className="h-3 w-3 shrink-0 text-amber-800 dark:text-amber-300" />
                   </button>
@@ -696,11 +697,11 @@ export function OfferWizardModal({
                   className="flex flex-col items-center gap-1"
                 >
                   <span
-                    className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold transition ${
+                    className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold transition ${
                       active
-                        ? 'bg-[#1E3A8A] text-white ring-2 ring-[#F59E0B]'
+                        ? 'bg-brand text-white ring-2 ring-accent'
                         : done
-                        ? 'bg-[#10B981] text-white'
+                        ? 'bg-emerald-600 text-white'
                         : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                     }`}
                   >
@@ -708,7 +709,7 @@ export function OfferWizardModal({
                   </span>
                   <span
                     className={`truncate text-xs font-bold ${
-                      active ? 'text-[#1E3A8A] dark:text-blue-300' : 'text-slate-500 dark:text-slate-400'
+                      active ? 'text-brand dark:text-blue-300' : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {s.label}
@@ -724,7 +725,7 @@ export function OfferWizardModal({
           {draftSavedNotice && (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
                 {draftSavedNotice}
               </span>
               <button
@@ -748,7 +749,7 @@ export function OfferWizardModal({
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs">
             <div className="mb-2 flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-                <Eye className="h-3.5 w-3.5 text-[#1E3A8A] dark:text-blue-300" />
+                <Eye className="h-3.5 w-3.5 text-brand dark:text-blue-300" />
                 Mobile Carousel Preview
               </span>
               <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-0.5 text-xs font-bold">
@@ -780,16 +781,16 @@ export function OfferWizardModal({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
-                      isAmberTheme ? 'bg-[#1E3A8A] text-white' : 'bg-[#F59E0B] text-[#1E3A8A]'
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                      isAmberTheme ? 'bg-brand text-white' : 'bg-accent text-slate-900'
                     }`}
                   >
                     <Sparkles className="h-2.5 w-2.5" />
                     {previewBadge}
                   </span>
                   <h3
-                    className={`mt-2 text-base font-extrabold leading-tight ${
-                      isAmberTheme ? 'text-[#1E3A8A] dark:text-blue-300' : 'text-white'
+                    className={`mt-2 text-base font-bold leading-normal ${
+                      isAmberTheme ? 'text-slate-900' : 'text-white'
                     }`}
                   >
                     {previewTitle}
@@ -819,7 +820,7 @@ export function OfferWizardModal({
                   <div
                     className={`flex shrink-0 flex-col items-center justify-center rounded-xl border border-dashed px-2 text-center ${
                       isAmberTheme
-                        ? 'border-[#1E3A8A]/35 bg-white/40 text-[#1E3A8A]'
+                        ? 'border-brand/35 bg-white/40 text-brand'
                         : 'border-white/35 bg-white/10 text-white/90'
                     } ${
                       aspectRatio === '4:3'
@@ -830,7 +831,7 @@ export function OfferWizardModal({
                     }`}
                   >
                     <Sparkles className="h-3.5 w-3.5 opacity-80" />
-                    <span className="mt-0.5 text-xs font-bold uppercase leading-tight">
+                    <span className="mt-0.5 text-xs font-bold uppercase leading-normal">
                       {mediaType === 'video_url' ? 'Video' : mediaType.toUpperCase()} · {aspectRatio}
                     </span>
                   </div>
@@ -840,9 +841,9 @@ export function OfferWizardModal({
               <div className="mt-3 flex items-center justify-between gap-2">
                 {couponCode.trim() ? (
                   <span
-                    className={`inline-flex items-center gap-1 rounded-lg border border-dashed px-2 py-0.5 text-xs font-extrabold ${
+                    className={`inline-flex items-center gap-1 rounded-lg border border-dashed px-2 py-0.5 text-xs font-bold ${
                       isAmberTheme
-                        ? 'border-[#1E3A8A]/50 bg-white/60 dark:bg-slate-900/60 text-[#1E3A8A] dark:text-blue-300'
+                        ? 'border-brand/50 bg-white/60 dark:bg-slate-900/60 text-brand dark:text-blue-300'
                         : 'border-white/50 bg-white/10 text-white'
                     }`}
                   >
@@ -853,8 +854,8 @@ export function OfferWizardModal({
                   <span />
                 )}
                 <span
-                  className={`inline-flex items-center gap-1 rounded-xl px-3 py-1 text-xs font-extrabold ${
-                    isAmberTheme ? 'bg-[#1E3A8A] text-white' : 'bg-[#F59E0B] text-[#1E3A8A]'
+                  className={`inline-flex items-center gap-1 rounded-xl px-3 py-1 text-xs font-bold ${
+                    isAmberTheme ? 'bg-brand text-white' : 'bg-accent text-slate-900'
                   }`}
                 >
                   {previewCta}
@@ -869,7 +870,7 @@ export function OfferWizardModal({
             <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">1. Smart Goal Preset &amp; Placement</h3>
-                <span className="rounded-full bg-amber-100 dark:bg-amber-900/45 px-2 py-0.5 text-xs font-extrabold text-amber-900 dark:text-amber-200">
+                <span className="rounded-full bg-amber-100 dark:bg-amber-900/45 px-2 py-0.5 text-xs font-bold text-amber-900 dark:text-amber-200">
                   Auto-fills targeting &amp; CTA
                 </span>
               </div>
@@ -877,7 +878,7 @@ export function OfferWizardModal({
               {!isContentOnly && (
                 <div className="grid gap-2.5 rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/50 dark:bg-blue-950/50 p-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[#1E3A8A] dark:text-blue-300">
+                    <label className="mb-1 block text-xs font-bold text-brand dark:text-blue-300">
                       Campaign Goal Preset
                     </label>
                     <BrandedSelectField
@@ -896,7 +897,7 @@ export function OfferWizardModal({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[#1E3A8A] dark:text-blue-300">
+                    <label className="mb-1 block text-xs font-bold text-brand dark:text-blue-300">
                       Store Vertical CTA Adaptation
                     </label>
                     <BrandedSelectField
@@ -942,7 +943,7 @@ export function OfferWizardModal({
                         }}
                         className={`rounded-xl border px-2.5 py-2 text-xs font-bold capitalize transition disabled:opacity-40 ${
                           audience === aud
-                            ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-white'
+                            ? 'border-brand dark:border-blue-400 bg-brand text-white'
                             : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300'
                         }`}
                       >
@@ -974,7 +975,7 @@ export function OfferWizardModal({
                         disabled={isContentOnly}
                         checked={placements.includes(opt.id)}
                         onChange={() => togglePlacement(opt.id)}
-                        className="h-4 w-4 accent-[#1E3A8A]"
+                        className="h-4 w-4 accent-brand"
                       />
                       <span>{opt.label}</span>
                     </label>
@@ -1210,7 +1211,7 @@ export function OfferWizardModal({
                         onClick={() => setThemeColor(t.hex)}
                         className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold ${
                           themeColor === t.hex
-                            ? 'border-[#1E3A8A] dark:border-blue-400 ring-2 ring-[#F59E0B]'
+                            ? 'border-brand dark:border-blue-400 ring-2 ring-accent'
                             : 'border-slate-200 dark:border-slate-800'
                         }`}
                       >
@@ -1370,7 +1371,7 @@ export function OfferWizardModal({
                     disabled={isContentOnly}
                     value={pincodesRaw}
                     onChange={(e) => setPincodesRaw(e.target.value)}
-                    placeholder="581205"
+                    placeholder="Enter 6-digit PIN codes"
                     className={`w-full rounded-xl border px-3 py-2 text-xs disabled:opacity-50 ${
                       hasFieldError('pincodes')
                         ? 'border-rose-500 bg-rose-50/40 dark:bg-rose-950/45'
@@ -1379,7 +1380,7 @@ export function OfferWizardModal({
                   />
                   {hasFieldError('pincodes') && (
                     <p className="mt-1 text-xs font-semibold text-rose-600">
-                      Enter at least one delivery pincode (e.g. 581205).
+                      Enter at least one delivery pincode.
                     </p>
                   )}
                 </div>
@@ -1443,7 +1444,7 @@ export function OfferWizardModal({
                   disabled={isContentOnly}
                   checked={newUserOnly}
                   onChange={(e) => setNewUserOnly(e.target.checked)}
-                  className="h-4 w-4 accent-[#1E3A8A]"
+                  className="h-4 w-4 accent-brand"
                 />
                 Enforce New-User-Only coupon eligibility at checkout
               </label>
@@ -1463,7 +1464,7 @@ export function OfferWizardModal({
                           onClick={() => toggleSoStatus(st)}
                           className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${
                             soStatuses.includes(st)
-                              ? 'bg-[#1E3A8A] text-white'
+                              ? 'bg-brand text-white'
                               : 'border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300'
                           }`}
                         >
@@ -1553,7 +1554,7 @@ export function OfferWizardModal({
                   disabled={isContentOnly}
                   checked={isFallback}
                   onChange={(e) => setIsFallback(e.target.checked)}
-                  className="h-4 w-4 accent-[#1E3A8A]"
+                  className="h-4 w-4 accent-brand"
                 />
                 Use as Fallback Card when no live offers are active
               </label>
@@ -1576,14 +1577,14 @@ export function OfferWizardModal({
                 </div>
               ) : (
                 <div className="flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
                   All validations passed. Ready to submit or publish.
                 </div>
               )}
 
               {overlapWarnings.length > 0 && (
                 <div className="rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50/90 dark:bg-amber-950/55 p-3 text-xs text-amber-950 dark:text-amber-200">
-                  <p className="flex items-center gap-1.5 font-extrabold">
+                  <p className="flex items-center gap-1.5 font-bold">
                     <AlertTriangle className="h-3.5 w-3.5 text-amber-700 dark:text-amber-300" />
                     Guardrail Advisory (Non-blocking):
                   </p>
@@ -1612,7 +1613,7 @@ export function OfferWizardModal({
                 </div>
                 <div>
                   <span className="text-slate-500 dark:text-slate-400">Pincodes:</span>{' '}
-                  <span className="font-bold text-slate-900 dark:text-slate-100">{pincodesRaw || '581205'}</span>
+                  <span className="tabular-nums font-bold text-ink">{pincodesRaw || '—'}</span>
                 </div>
               </div>
             </div>
@@ -1650,7 +1651,7 @@ export function OfferWizardModal({
               <button
                 type="button"
                 onClick={handleNextStep}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-bold text-white shadow-2xs hover:bg-[#1E3A8A]/95"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white shadow-2xs hover:bg-brand-hover"
               >
                 <span>Next: {STEPS[step].label}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -1673,7 +1674,7 @@ export function OfferWizardModal({
                     type="button"
                     disabled={saving || warnings.length > 0}
                     onClick={() => handleSubmit('live', true)}
-                    className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-white shadow-2xs hover:bg-emerald-600 disabled:opacity-40"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-2xs hover:bg-emerald-600 disabled:opacity-40"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     <span>{saving ? 'Publishing...' : 'Approve & Publish'}</span>
@@ -1685,54 +1686,52 @@ export function OfferWizardModal({
         </div>
       </div>
 
-      {/* Unsaved Changes Confirmation Dialog (Top-right X / Step-1 exit) */}
-      {showUnsavedModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="unsaved-wizard-title"
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
-        >
-          <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xl">
-            <h3 id="unsaved-wizard-title" className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
-              Unsaved campaign changes
-            </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-              Save your progress as a draft (stays hidden from customers) or discard changes before closing.
-            </p>
-            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => setShowUnsavedModal(false)}
-                className="min-h-11 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => {
-                  setShowUnsavedModal(false);
-                  onClose();
-                }}
-                className="min-h-11 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3.5 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100"
-              >
-                Discard
-              </button>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => void handleSubmit('draft', true)}
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-white hover:bg-[#14295F] disabled:opacity-50"
-              >
-                <Save className="h-3.5 w-3.5" />
-                <span>{saving ? 'Saving...' : 'Save Draft'}</span>
-              </button>
-            </div>
+      {/* Unsaved Changes Confirmation Sheet */}
+      <ActionBottomSheet
+        open={showUnsavedModal}
+        onClose={() => {
+          if (!saving) setShowUnsavedModal(false);
+        }}
+        busy={saving}
+        title="Unsaved campaign changes"
+        subtitle="Save your progress as a draft (stays hidden from customers) or discard changes before closing."
+        footer={
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => setShowUnsavedModal(false)}
+              className="min-h-11 rounded-xl border border-line bg-surface px-3.5 text-xs font-bold text-ink-secondary hover:bg-surface-subtle"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => {
+                setShowUnsavedModal(false);
+                onClose();
+              }}
+              className="min-h-11 rounded-xl border border-danger/30 bg-danger-surface px-3.5 text-xs font-bold text-danger hover:opacity-90"
+            >
+              Discard
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void handleSubmit('draft', true)}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-bold text-white hover:bg-brand-hover disabled:opacity-50"
+            >
+              <Save className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <span>{saving ? 'Saving...' : 'Save Draft'}</span>
+            </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        <p className="text-xs leading-relaxed text-ink-secondary [&:lang(kn)]:leading-[1.55]">
+          Closing now without saving will discard your unsaved edits to this campaign.
+        </p>
+      </ActionBottomSheet>
     </div>
   );
 }

@@ -29,6 +29,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { clientAuth } from '@/lib/firebase/client';
+import { GoogleMark } from '@/components/common/GoogleMark';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
@@ -55,29 +56,6 @@ type CompareTab = 'shops' | 'apps';
 
 const HERO_IMAGE_PATH = '/images/customer-login-hero.webp';
 
-function GoogleGIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true">
-      <path
-        fill="#4285F4"
-        d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.44a5.5 5.5 0 0 1-2.39 3.61v3h3.87c2.26-2.08 3.57-5.15 3.57-8.64z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.29v-3.1H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1c.95-2.84 3.6-4.95 6.72-4.95z"
-      />
-    </svg>
-  );
-}
-
 function CustomerHeroCard({
   capsule,
   headline,
@@ -95,17 +73,17 @@ function CustomerHeroCard({
   return (
     <section
       aria-labelledby="customer-hero-heading"
-      className="relative h-52 w-full overflow-hidden rounded-3xl border border-slate-200 bg-[#14295F] shadow-sm dark:border-slate-700 sm:h-56"
+      className="relative h-52 w-full overflow-hidden rounded-3xl border border-slate-200 bg-brand-hover shadow-sm dark:border-slate-700 sm:h-56"
     >
       {failed ? (
         <div
           role="img"
           aria-label={fallbackTag}
-          className="absolute inset-0 bg-gradient-to-br from-[#1E3A8A] via-[#1D4ED8] to-[#047857]"
+          className="absolute inset-0 bg-brand"
         >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-10 -right-10 h-36 w-36 rounded-full bg-[#F59E0B]/25 blur-2xl"
+            className="pointer-events-none absolute -top-10 -right-10 h-36 w-36 rounded-full bg-accent/25 blur-2xl"
           />
           <Store
             className="absolute top-6 right-6 h-12 w-12 text-white/25"
@@ -117,7 +95,7 @@ function CustomerHeroCard({
           {!loaded && (
             <div
               aria-hidden="true"
-              className="absolute inset-0 animate-pulse bg-gradient-to-br from-slate-700/60 via-[#1E3A8A]/70 to-slate-800/70"
+              className="absolute inset-0 animate-pulse bg-brand-hover"
             />
           )}
           <img
@@ -137,17 +115,17 @@ function CustomerHeroCard({
       {/* Dark gradient scrim for crisp WCAG AA contrast */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/92 via-slate-950/48 to-slate-950/12"
+        className="pointer-events-none absolute inset-0 bg-slate-950/60"
       />
 
       <div className="relative z-10 flex h-full flex-col justify-end gap-1.5 p-4 sm:p-5">
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/18 px-2.5 py-1 text-[11px] font-medium text-[#FDE68A] ring-1 ring-white/25 backdrop-blur-xs">
-          <BadgePercent className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/18 px-2.5 py-1 text-xs font-medium text-amber-200 ring-1 ring-white/25 backdrop-blur-xs">
+          <BadgePercent className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
           <span>{capsule}</span>
         </span>
         <h2
           id="customer-hero-heading"
-          className="text-xl font-bold leading-tight tracking-tight text-white sm:text-2xl"
+          className="text-xl font-bold leading-normal tracking-tight text-white sm:text-2xl"
         >
           {headline}
         </h2>
@@ -625,7 +603,7 @@ function CustomerAuthContent() {
       title: t('b1Title'),
       desc: t('b1Desc'),
       badgeClass:
-        'bg-blue-50 text-[#1E3A8A] ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-800/70',
+        'bg-blue-50 text-brand ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-800/70',
     },
     {
       key: 'b2',
@@ -649,23 +627,23 @@ function CustomerAuthContent() {
       title: t('b4Title'),
       desc: t('b4Desc'),
       badgeClass:
-        'bg-blue-50 text-[#1E3A8A] ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-800/70',
+        'bg-blue-50 text-brand ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-800/70',
     },
   ];
 
   const legalMicrocopy = (
-    <p className="text-center text-[11px] font-normal leading-relaxed text-slate-600 dark:text-slate-400">
+    <p className="text-center text-xs font-normal leading-relaxed text-slate-600 dark:text-slate-400">
       {t('legalPrefix')}{' '}
       <Link
         href={`/${locale}/terms-of-service`}
-        className="font-medium text-[#1E3A8A] underline-offset-2 hover:underline dark:text-blue-300"
+        className="font-medium text-brand underline-offset-2 hover:underline dark:text-blue-300"
       >
         {t('termsLink')}
       </Link>{' '}
       &amp;{' '}
       <Link
         href={`/${locale}/privacy-policy`}
-        className="font-medium text-[#1E3A8A] underline-offset-2 hover:underline dark:text-blue-300"
+        className="font-medium text-brand underline-offset-2 hover:underline dark:text-blue-300"
       >
         {t('privacyLink')}
       </Link>
@@ -701,14 +679,14 @@ function CustomerAuthContent() {
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
           <Link
             href={`/${locale}`}
-            className="flex min-w-0 items-center gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+            className="flex min-w-0 items-center gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:focus-visible:ring-accent"
           >
             <HyloDirectLogo className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
-            <span className="min-w-0 leading-tight">
-              <span className="block truncate text-sm font-semibold tracking-tight text-[#1E3A8A] dark:text-blue-300 sm:text-base">
-                Hylo<span className="text-[#F59E0B]">Direct</span>
+            <span className="min-w-0 leading-normal">
+              <span className="block truncate text-sm font-semibold tracking-tight text-brand dark:text-blue-300 sm:text-base">
+                Hylo<span className="text-accent">Direct</span>
               </span>
-              <span className="block truncate text-[11px] font-medium text-slate-600 dark:text-slate-400">
+              <span className="block truncate text-xs font-medium text-slate-600 dark:text-slate-400">
                 {t('headerTown')}
               </span>
             </span>
@@ -718,7 +696,7 @@ function CustomerAuthContent() {
             <button
               type="button"
               onClick={handleContinueAsGuest}
-              className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-[#1E3A8A] transition hover:border-[#1E3A8A]/40 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
+              className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-brand transition hover:border-brand/40 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-slate-700 dark:focus-visible:ring-accent"
             >
               {t('browseAsGuest')}
             </button>
@@ -735,14 +713,14 @@ function CustomerAuthContent() {
             className="flex items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-white px-3 py-2 shadow-xs dark:border-emerald-800/70 dark:bg-slate-800 sm:px-4"
           >
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-[#047857] dark:bg-emerald-500/20 dark:text-emerald-300">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-success dark:bg-emerald-500/20 dark:text-emerald-300">
                 <Zap className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-200 sm:text-sm">
                   {t('stripTitle')}
                 </p>
-                <p className="truncate text-[11px] font-normal text-slate-600 dark:text-slate-400">
+                <p className="truncate text-xs font-normal text-slate-600 dark:text-slate-400">
                   {t('stripSubtitle')}
                 </p>
               </div>
@@ -750,7 +728,7 @@ function CustomerAuthContent() {
             <button
               type="button"
               onClick={() => scrollToElement(compareRef.current)}
-              className="inline-flex min-h-[36px] shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-3 text-xs font-medium text-emerald-800 transition hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] dark:border-emerald-700/70 dark:bg-emerald-500/20 dark:text-emerald-200 dark:hover:bg-emerald-500/30"
+              className="inline-flex min-h-[36px] shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-3 text-xs font-medium text-emerald-800 transition hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success dark:border-emerald-700/70 dark:bg-emerald-500/20 dark:text-emerald-200 dark:hover:bg-emerald-500/30"
             >
               <span>{t('stripAction')}</span>
               <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -765,10 +743,10 @@ function CustomerAuthContent() {
                 <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-6">
                   <div className="space-y-1.5">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#10B981]" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-success" />
                       +91 {postOtpPending.verifiedPhone}
                     </span>
-                    <h1 className="pt-1 text-xl font-semibold tracking-tight text-[#1E3A8A] dark:text-blue-300">
+                    <h1 className="pt-1 text-xl font-semibold tracking-tight text-brand dark:text-blue-300">
                       {isKn ? 'HyloDirect‌ಗೆ ಸ್ವಾಗತ!' : 'Welcome to HyloDirect!'}
                     </h1>
                     <p className="text-xs font-normal leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
@@ -810,14 +788,14 @@ function CustomerAuthContent() {
                           if (banner.type === 'error') setBanner({ type: 'idle' });
                         }}
                         placeholder={isKn ? 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ' : 'Enter your full name'}
-                        className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base font-normal text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B]"
+                        className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base font-normal text-slate-900 placeholder:text-slate-400 focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-accent"
                       />
                     </div>
 
                     <button
                       type="submit"
                       disabled={savingName || fullName.trim().length < 2}
-                      className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-medium text-white shadow-xs transition hover:bg-[#14295F] disabled:opacity-50"
+                      className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-brand px-4 py-3 text-sm font-medium text-white shadow-xs transition hover:bg-brand-hover disabled:opacity-50"
                     >
                       {savingName && <Loader2 className="h-4 w-4 animate-spin" />}
                       <span>{isKn ? 'ಉಳಿಸಿ ಮತ್ತು ಮುಂದುವರಿಯಿರಿ' : 'Save & Continue'}</span>
@@ -841,9 +819,9 @@ function CustomerAuthContent() {
                         setBanner({ type: 'idle' });
                         setVerifyStage(null);
                       }}
-                      className={`min-h-[44px] whitespace-nowrap rounded-xl px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
+                      className={`min-h-[44px] whitespace-nowrap rounded-xl px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:focus-visible:ring-accent ${
                         mode === 'signin'
-                          ? 'bg-[#1E3A8A] text-white shadow-xs dark:bg-blue-600'
+                          ? 'bg-brand text-white shadow-xs dark:bg-blue-600'
                           : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                       }`}
                     >
@@ -858,9 +836,9 @@ function CustomerAuthContent() {
                         setBanner({ type: 'idle' });
                         setVerifyStage(null);
                       }}
-                      className={`min-h-[44px] whitespace-nowrap rounded-xl px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
+                      className={`min-h-[44px] whitespace-nowrap rounded-xl px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:focus-visible:ring-accent ${
                         mode === 'signup'
-                          ? 'bg-[#1E3A8A] text-white shadow-xs dark:bg-blue-600'
+                          ? 'bg-brand text-white shadow-xs dark:bg-blue-600'
                           : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                       }`}
                     >
@@ -873,7 +851,7 @@ function CustomerAuthContent() {
                       role="status"
                       className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200"
                     >
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
                       <span>
                         {isKn
                           ? `ರೇಫರಲ್ ಕೋಡ್ ${capturedRefCode} ಅನ್ವಯಿಸಲಾಗಿದೆ — ಪೂರ್ಣಗೊಳಿಸಲು ಸೈನ್ ಅಪ್ ಮಾಡಿ.`
@@ -895,7 +873,7 @@ function CustomerAuthContent() {
                   )}
 
                   {isProtectedRedirect && safeNext?.includes('/checkout') && (
-                    <p className="mt-2.5 text-center text-xs font-medium text-[#1E3A8A] dark:text-blue-300">
+                    <p className="mt-2.5 text-center text-xs font-medium text-brand dark:text-blue-300">
                       {isKn
                         ? 'ನಿಮ್ಮ ಆರ್ಡರ್ ಪೂರ್ಣಗೊಳಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ — ಬುಟ್ಟಿಯ ಸಾಮಾನುಗಳು ಸುರಕ್ಷಿತವಾಗಿವೆ.'
                         : 'Sign in to finish your order — your cart is saved.'}
@@ -917,7 +895,7 @@ function CustomerAuthContent() {
                       role="status"
                       className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
                     >
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                       <span>{banner.message}</span>
                     </div>
                   )}
@@ -953,7 +931,7 @@ function CustomerAuthContent() {
                                   if (banner.type === 'error') setBanner({ type: 'idle' });
                                 }}
                                 placeholder={t('fullNamePlaceholder')}
-                                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base font-normal text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
+                                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base font-normal text-slate-900 placeholder:text-slate-400 focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-accent dark:focus-visible:ring-accent sm:text-sm"
                               />
                             </div>
                           ) : undefined
@@ -971,7 +949,7 @@ function CustomerAuthContent() {
 
                       <div className="flex items-center gap-3">
                         <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-                        <span className="text-[11px] font-medium tracking-wider text-slate-500 uppercase dark:text-slate-400">
+                        <span className="text-xs font-medium tracking-wider text-slate-500 uppercase dark:text-slate-400">
                           {t('orDivider')}
                         </span>
                         <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
@@ -982,12 +960,12 @@ function CustomerAuthContent() {
                           type="button"
                           disabled={googleBusy || busy}
                           onClick={handleGoogleAuth}
-                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
+                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-accent"
                         >
                           {googleBusy ? (
-                            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#1E3A8A] dark:text-blue-300" />
+                            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-brand dark:text-blue-300" />
                           ) : (
-                            <GoogleGIcon />
+                            <GoogleMark />
                           )}
                           <span>{t('channelGoogle')}</span>
                         </button>
@@ -999,9 +977,9 @@ function CustomerAuthContent() {
                             setAuthChannel('email');
                             setBanner({ type: 'idle' });
                           }}
-                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
+                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-accent"
                         >
-                          <Mail className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
+                          <Mail className="h-4 w-4 shrink-0 text-brand dark:text-blue-300" />
                           <span>{t('channelEmail')}</span>
                         </button>
                       </div>
@@ -1021,7 +999,7 @@ function CustomerAuthContent() {
                               setAuthChannel('otp');
                               setBanner({ type: 'idle' });
                             }}
-                            className="min-h-[36px] whitespace-nowrap text-xs font-medium text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
+                            className="min-h-[36px] whitespace-nowrap text-xs font-medium text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:text-blue-300 dark:focus-visible:ring-accent"
                           >
                             {t('backToOtp')}
                           </button>
@@ -1046,7 +1024,7 @@ function CustomerAuthContent() {
                                 value={fullName}
                                 onChange={(e) => setFullName(e.target.value)}
                                 placeholder={isKn ? 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ' : 'Enter your full name'}
-                                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base font-normal text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
+                                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base font-normal text-slate-900 placeholder:text-slate-400 focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-accent dark:focus-visible:ring-accent sm:text-sm"
                               />
                             </div>
 
@@ -1066,7 +1044,7 @@ function CustomerAuthContent() {
                                 value={phone}
                                 onChange={(e) => setPhone(normalizeIndianMobile(e.target.value))}
                                 placeholder="9845012345"
-                                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base font-normal text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
+                                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base font-normal text-slate-900 placeholder:text-slate-400 focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-accent dark:focus-visible:ring-accent sm:text-sm"
                               />
                             </div>
                           </>
@@ -1087,7 +1065,7 @@ function CustomerAuthContent() {
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             placeholder="name@example.com"
-                            className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base font-normal text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
+                            className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base font-normal text-slate-900 placeholder:text-slate-400 focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-accent dark:focus-visible:ring-accent sm:text-sm"
                           />
                         </div>
 
@@ -1108,7 +1086,7 @@ function CustomerAuthContent() {
                               value={password}
                               onChange={(e) => setPassword(e.target.value)}
                               placeholder="••••••••"
-                              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-12 pl-3.5 text-base font-normal text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
+                              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-12 pl-3.5 text-base font-normal text-slate-900 placeholder:text-slate-400 focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-accent dark:focus-visible:ring-accent sm:text-sm"
                             />
                             <button
                               type="button"
@@ -1128,7 +1106,7 @@ function CustomerAuthContent() {
                               <button
                                 type="button"
                                 onClick={handleForgotPassword}
-                                className="min-h-[36px] whitespace-nowrap text-xs font-medium text-[#1E3A8A] hover:underline dark:text-blue-300"
+                                className="min-h-[36px] whitespace-nowrap text-xs font-medium text-brand hover:underline dark:text-blue-300"
                               >
                                 {isKn ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?' : 'Forgot password?'}
                               </button>
@@ -1139,7 +1117,7 @@ function CustomerAuthContent() {
                         <button
                           type="submit"
                           disabled={busy || googleBusy}
-                          className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-sm font-medium text-white shadow-xs transition hover:bg-[#14295F] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 dark:bg-[#F59E0B] dark:text-slate-900 dark:hover:bg-amber-400 dark:disabled:bg-slate-700 dark:disabled:text-slate-400"
+                          className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-brand px-4 text-sm font-medium text-white shadow-xs transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 dark:bg-accent dark:text-slate-900 dark:hover:bg-amber-400 dark:disabled:bg-slate-700 dark:disabled:text-slate-400"
                         >
                           {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                           <span>
@@ -1150,7 +1128,7 @@ function CustomerAuthContent() {
 
                       <div className="flex items-center gap-3">
                         <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-                        <span className="text-[11px] font-medium tracking-wider text-slate-500 uppercase dark:text-slate-400">
+                        <span className="text-xs font-medium tracking-wider text-slate-500 uppercase dark:text-slate-400">
                           {t('orDivider')}
                         </span>
                         <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
@@ -1160,12 +1138,12 @@ function CustomerAuthContent() {
                         type="button"
                         disabled={googleBusy || busy}
                         onClick={handleGoogleAuth}
-                        className="flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 text-xs font-medium text-slate-900 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
+                        className="flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 text-xs font-medium text-slate-900 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-accent"
                       >
                         {googleBusy ? (
-                          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#1E3A8A] dark:text-blue-300" />
+                          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-brand dark:text-blue-300" />
                         ) : (
-                          <GoogleGIcon />
+                          <GoogleMark />
                         )}
                         <span>{t('channelGoogle')}</span>
                       </button>
@@ -1179,10 +1157,10 @@ function CustomerAuthContent() {
               <div className="text-center">
                 <Link
                   href={`/${locale}/vendor`}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1 px-2 text-xs font-normal text-slate-600 transition hover:text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-slate-400 dark:hover:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1 px-2 text-xs font-normal text-slate-600 transition hover:text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:text-slate-400 dark:hover:text-blue-300 dark:focus-visible:ring-accent"
                 >
                   <span>{t('sellerLinkPrefix')}</span>
-                  <span className="font-medium text-[#1E3A8A] dark:text-blue-300">
+                  <span className="font-medium text-brand dark:text-blue-300">
                     {t('sellerLinkCta')}
                   </span>
                 </Link>
@@ -1204,10 +1182,10 @@ function CustomerAuthContent() {
                 <button
                   type="button"
                   onClick={() => scrollToElement(benefitsRef.current)}
-                  className="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-1.5 py-2.5 text-center shadow-2xs transition hover:border-[#1E3A8A]/35 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700/70 dark:focus-visible:ring-[#F59E0B]"
+                  className="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-1.5 py-2.5 text-center shadow-2xs transition hover:border-brand/35 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700/70 dark:focus-visible:ring-accent"
                 >
-                  <Timer className="h-5 w-5 shrink-0 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
-                  <span className="text-[11px] font-medium leading-tight text-slate-900 dark:text-slate-200 sm:text-xs">
+                  <Timer className="h-5 w-5 shrink-0 text-brand dark:text-blue-300" aria-hidden="true" />
+                  <span className="text-xs font-medium leading-normal text-slate-900 dark:text-slate-200 sm:text-xs">
                     {t('quickPickup')}
                   </span>
                 </button>
@@ -1215,20 +1193,20 @@ function CustomerAuthContent() {
                 <button
                   type="button"
                   onClick={() => scrollToElement(benefitsRef.current)}
-                  className="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-1.5 py-2.5 text-center shadow-2xs transition hover:border-[#1E3A8A]/35 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700/70 dark:focus-visible:ring-[#F59E0B]"
+                  className="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-1.5 py-2.5 text-center shadow-2xs transition hover:border-brand/35 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700/70 dark:focus-visible:ring-accent"
                 >
                   <TicketPercent className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
-                  <span className="text-[11px] font-medium leading-tight text-slate-900 dark:text-slate-200 sm:text-xs">
+                  <span className="text-xs font-medium leading-normal text-slate-900 dark:text-slate-200 sm:text-xs">
                     {t('quickRefer')}
                   </span>
                 </button>
 
                 <Link
                   href={`/${locale}/how-it-works`}
-                  className="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-1.5 py-2.5 text-center shadow-2xs transition hover:border-[#1E3A8A]/35 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700/70 dark:focus-visible:ring-[#F59E0B]"
+                  className="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-1.5 py-2.5 text-center shadow-2xs transition hover:border-brand/35 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700/70 dark:focus-visible:ring-accent"
                 >
-                  <CircleHelp className="h-5 w-5 shrink-0 text-[#047857] dark:text-emerald-300" aria-hidden="true" />
-                  <span className="text-[11px] font-medium leading-tight text-slate-900 dark:text-slate-200 sm:text-xs">
+                  <CircleHelp className="h-5 w-5 shrink-0 text-success dark:text-emerald-300" aria-hidden="true" />
+                  <span className="text-xs font-medium leading-normal text-slate-900 dark:text-slate-200 sm:text-xs">
                     {t('quickHow')}
                   </span>
                 </Link>
@@ -1244,7 +1222,7 @@ function CustomerAuthContent() {
             className="scroll-mt-20 rounded-3xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-700 dark:bg-slate-800 sm:p-5"
           >
             <div>
-              <p className="text-[11px] font-medium tracking-wider text-[#1E3A8A] uppercase dark:text-blue-300">
+              <p className="text-xs font-medium tracking-wider text-brand uppercase dark:text-blue-300">
                 {t('compareEyebrow')}
               </p>
               <h2
@@ -1265,9 +1243,9 @@ function CustomerAuthContent() {
                 role="tab"
                 aria-selected={compareTab === 'shops'}
                 onClick={() => setCompareTab('shops')}
-                className={`min-h-[40px] whitespace-nowrap rounded-xl px-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] sm:text-sm ${
+                className={`min-h-[40px] whitespace-nowrap rounded-xl px-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:focus-visible:ring-accent sm:text-sm ${
                   compareTab === 'shops'
-                    ? 'bg-white text-[#1E3A8A] shadow-2xs dark:bg-slate-800 dark:text-blue-300'
+                    ? 'bg-white text-brand shadow-2xs dark:bg-slate-800 dark:text-blue-300'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
@@ -1278,9 +1256,9 @@ function CustomerAuthContent() {
                 role="tab"
                 aria-selected={compareTab === 'apps'}
                 onClick={() => setCompareTab('apps')}
-                className={`min-h-[40px] whitespace-nowrap rounded-xl px-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] sm:text-sm ${
+                className={`min-h-[40px] whitespace-nowrap rounded-xl px-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:focus-visible:ring-accent sm:text-sm ${
                   compareTab === 'apps'
-                    ? 'bg-white text-[#1E3A8A] shadow-2xs dark:bg-slate-800 dark:text-blue-300'
+                    ? 'bg-white text-brand shadow-2xs dark:bg-slate-800 dark:text-blue-300'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
@@ -1295,7 +1273,7 @@ function CustomerAuthContent() {
                   className="flex items-start gap-2.5 py-2.5 text-xs font-normal leading-snug text-slate-700 dark:text-slate-300 sm:text-sm"
                 >
                   <CheckCircle2
-                    className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-success"
                     aria-hidden="true"
                   />
                   <span>{point}</span>
@@ -1312,7 +1290,7 @@ function CustomerAuthContent() {
             className="scroll-mt-20 space-y-2.5"
           >
             <div className="px-0.5">
-              <p className="text-[11px] font-medium tracking-wider text-[#1E3A8A] uppercase dark:text-blue-300">
+              <p className="text-xs font-medium tracking-wider text-brand uppercase dark:text-blue-300">
                 {t('benefitsEyebrow')}
               </p>
               <h2

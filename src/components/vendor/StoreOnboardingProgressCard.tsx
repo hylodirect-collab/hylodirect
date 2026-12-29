@@ -12,9 +12,9 @@ import {
   Send,
   ShieldAlert,
   Store,
-  X,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
+import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
 import { StatusPill } from '@/components/common/BrandUI';
 import { PageSectionSkeleton } from '@/components/common/HyloSkeletons';
 import { StickyBar, StickyButton } from '@/components/common/StickyActionSystem';
@@ -60,7 +60,7 @@ const STATUS_BADGE: Record<
 > = {
   DRAFT: { label: 'Draft', cls: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300' },
   ONBOARDING_IN_PROGRESS: { label: 'Not Yet Submitted', cls: 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200' },
-  READY_FOR_SUBMISSION: { label: 'Ready to Submit', cls: 'bg-blue-100 dark:bg-blue-900/50 text-[#1E3A8A] dark:text-blue-300' },
+  READY_FOR_SUBMISSION: { label: 'Ready to Submit', cls: 'bg-blue-100 dark:bg-blue-900/50 text-brand dark:text-blue-300' },
   SUBMITTED: { label: 'Submitted for Review', cls: 'bg-blue-600 text-white' },
   UNDER_REVIEW: { label: 'Under Admin Review', cls: 'bg-indigo-600 text-white' },
   CHANGES_REQUESTED: { label: 'Changes Requested', cls: 'bg-rose-100 dark:bg-rose-900/45 text-rose-800 dark:text-rose-300' },
@@ -171,11 +171,11 @@ export function StoreOnboardingProgressCard({
         <StickyBar
           position="inline-top"
           ariaLabel="Product onboarding progress"
-          className="border-[#1E3A8A]/15 dark:border-blue-800/50 bg-[#1E3A8A]/[0.03]"
+          className="border-brand/15 dark:border-blue-800/50 bg-brand/5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
+              <p className="text-xs font-bold text-brand dark:text-blue-300 tabular-nums">
                 {snapshot.productsCount} / {snapshot.minProductsRequired} products added ({pct}%)
               </p>
               <p className="text-xs text-slate-600 dark:text-slate-300">
@@ -221,7 +221,7 @@ export function StoreOnboardingProgressCard({
             <Clock3 className="h-3 w-3" />
             {badge.label}
           </StatusPill>
-          <h2 className="mt-2 text-base font-extrabold text-slate-950 dark:text-slate-50 sm:text-lg">
+          <h2 className="mt-2 text-base font-bold text-slate-950 dark:text-slate-50 sm:text-lg">
             {snapshot.approvalStatus === 'APPROVED'
               ? 'Store Live & Verified'
               : 'Store Onboarding & Approval Checklist'}
@@ -236,7 +236,7 @@ export function StoreOnboardingProgressCard({
         {snapshot.store?.submissionRef && (
           <div className="rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/70 dark:bg-blue-950/40 px-3 py-1.5 text-right">
             <p className="text-xs font-bold tracking-wide text-slate-500 dark:text-slate-400 uppercase">Reference</p>
-            <p className="font-mono text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
+            <p className="font-mono text-xs font-bold text-brand dark:text-blue-300">
               <CodeText>{snapshot.store.submissionRef}</CodeText>
             </p>
           </div>
@@ -262,7 +262,7 @@ export function StoreOnboardingProgressCard({
         <div className="flex items-start gap-2.5 rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-3.5 text-xs text-rose-900 dark:text-rose-200">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
           <div>
-            <p className="font-extrabold">Admin Review Feedback</p>
+            <p className="font-bold">Admin Review Feedback</p>
             <p className="mt-0.5">{snapshot.store.adminFeedback}</p>
           </div>
         </div>
@@ -273,7 +273,7 @@ export function StoreOnboardingProgressCard({
         <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-3">
           <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
             <span className="inline-flex items-center gap-1.5">
-              <Store className="h-3.5 w-3.5 text-[#1E3A8A] dark:text-blue-300" />
+              <Store className="h-3.5 w-3.5 text-brand dark:text-blue-300" />
               Store Profile
             </span>
             <span className={snapshot.storeProfileComplete ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}>
@@ -284,7 +284,7 @@ export function StoreOnboardingProgressCard({
             <button
               type="button"
               onClick={onGoToSettings}
-              className="mt-2 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 underline"
+              className="mt-2 text-xs font-bold text-brand dark:text-blue-300 underline"
             >
               Finish store details →
             </button>
@@ -294,17 +294,17 @@ export function StoreOnboardingProgressCard({
         <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-3">
           <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
             <span className="inline-flex items-center gap-1.5">
-              <Package className="h-3.5 w-3.5 text-[#1E3A8A] dark:text-blue-300" />
+              <Package className="h-3.5 w-3.5 text-brand dark:text-blue-300" />
               Products Added
             </span>
-            <span className="font-extrabold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
+            <span className="font-bold text-brand dark:text-blue-300 tabular-nums">
               {snapshot.productsCount} / {snapshot.minProductsRequired}
             </span>
           </div>
           <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
             <div
               className={`h-full origin-left rounded-full transition-transform duration-300 ${
-                remaining === 0 ? 'bg-[#10B981]' : 'bg-[#F59E0B]'
+                remaining === 0 ? 'bg-emerald-600' : 'bg-accent'
               }`}
               style={{ transform: `scaleX(${pct / 100})` }}
             />
@@ -314,10 +314,10 @@ export function StoreOnboardingProgressCard({
         <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-3">
           <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
             <span className="inline-flex items-center gap-1.5">
-              <ImageIcon className="h-3.5 w-3.5 text-[#1E3A8A] dark:text-blue-300" />
+              <ImageIcon className="h-3.5 w-3.5 text-brand dark:text-blue-300" />
               Product Images
             </span>
-            <span className="font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
+            <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
               {snapshot.withImagesCount} / {snapshot.productsCount}
             </span>
           </div>
@@ -334,11 +334,11 @@ export function StoreOnboardingProgressCard({
         <div className="text-xs text-slate-600 dark:text-slate-300">
           {remaining > 0 ? (
             <span className="inline-flex items-center gap-1.5 font-semibold text-amber-800 dark:text-amber-300">
-              <AlertTriangle className="h-3.5 w-3.5 text-[#F59E0B]" />
+              <AlertTriangle className="h-3.5 w-3.5 text-accent" />
               Add {remaining} more product{remaining === 1 ? '' : 's'} to unlock submission.
             </span>
           ) : snapshot.approvalStatus === 'SUBMITTED' || snapshot.approvalStatus === 'UNDER_REVIEW' ? (
-            <span className="font-semibold text-[#1E3A8A] dark:text-blue-300">
+            <span className="font-semibold text-brand dark:text-blue-300">
               Your application is queued for Admin verification. We will notify you on approval.
             </span>
           ) : snapshot.canSubmit ? (
@@ -352,7 +352,7 @@ export function StoreOnboardingProgressCard({
           <button
             type="button"
             onClick={onGoToProducts}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E3A8A]/25 dark:border-blue-700/55 bg-[#1E3A8A]/5 dark:bg-blue-500/10 px-3.5 py-2 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-[#1E3A8A]/10 dark:hover:bg-blue-500/20"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-brand/25 dark:border-blue-700/55 bg-brand/5 dark:bg-blue-500/10 px-3.5 py-2 text-xs font-bold text-brand dark:text-blue-300 hover:bg-brand/10 dark:hover:bg-blue-500/20"
           >
             Add Products
             <ArrowRight className="h-3.5 w-3.5" />
@@ -363,7 +363,7 @@ export function StoreOnboardingProgressCard({
               type="button"
               disabled={!snapshot.canSubmit}
               onClick={() => setReviewOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#10B981] px-4 py-2 text-xs font-extrabold text-white shadow-2xs transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
             >
               <Send className="h-3.5 w-3.5" />
               {snapshot.approvalStatus === 'CHANGES_REQUESTED'
@@ -374,74 +374,57 @@ export function StoreOnboardingProgressCard({
         </div>
       </div>
 
-      {/* Final Submission Review Modal */}
-      {reviewOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-xs"
-          onClick={() => setReviewOpen(false)}
-        >
-          <div
-            className="w-full max-w-md space-y-4 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="hd-eyebrow">Final Application Review</p>
-                <h3 className="mt-1 text-base font-extrabold text-slate-950 dark:text-slate-50">
-                  Submit &ldquo;{snapshot.store?.name?.en || 'Your Store'}&rdquo;?
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setReviewOpen(false)}
-                className="rounded-xl p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
-              >
-                <X className="h-4 w-4" />
-              </button>
+      {/* Final Submission Review Sheet */}
+      <ActionBottomSheet
+        open={reviewOpen}
+        onClose={() => {
+          if (!submitting) setReviewOpen(false);
+        }}
+        busy={submitting}
+        title={`Submit "${snapshot.store?.name?.en || 'Your Store'}"?`}
+        subtitle="Final Application Review"
+        footer={
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => setReviewOpen(false)}
+              className="min-h-11 rounded-xl border border-line bg-surface py-2.5 text-xs font-bold text-ink-secondary hover:bg-surface-subtle"
+            >
+              Keep Editing
+            </button>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void handleConfirmSubmit()}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand py-2.5 text-xs font-bold text-white hover:bg-brand-hover disabled:opacity-60"
+            >
+              <Send className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              {submitting ? 'Submitting...' : 'Confirm & Submit'}
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <div className="space-y-2 rounded-2xl border border-line bg-surface-subtle p-3.5 text-xs text-ink-secondary">
+            <div className="flex justify-between">
+              <span>Store Profile</span>
+              <strong className="text-success">Complete</strong>
             </div>
-
-            <div className="space-y-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-3.5 text-xs text-slate-700 dark:text-slate-300">
-              <div className="flex justify-between">
-                <span>Store Profile</span>
-                <strong className="text-emerald-700 dark:text-emerald-300">Complete</strong>
-              </div>
-              <div className="flex justify-between">
-                <span>Products Added</span>
-                <strong>{snapshot.productsCount} (min {snapshot.minProductsRequired})</strong>
-              </div>
-              <div className="flex justify-between">
-                <span>Products with Images</span>
-                <strong>{snapshot.withImagesCount} / {snapshot.productsCount}</strong>
-              </div>
+            <div className="flex justify-between">
+              <span>Products Added</span>
+              <strong className="tabular-nums text-ink">{snapshot.productsCount} (min {snapshot.minProductsRequired})</strong>
             </div>
-
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Once submitted, our Admin team reviews your store profile and newly added SKUs. You will receive a live notification upon approval or if any corrections are needed.
-            </p>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => setReviewOpen(false)}
-                className="rounded-xl border border-slate-200 dark:border-slate-800 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300"
-              >
-                Keep Editing
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => void handleConfirmSubmit()}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1E3A8A] py-2.5 text-xs font-extrabold text-white disabled:opacity-60"
-              >
-                <Send className="h-3.5 w-3.5" />
-                {submitting ? 'Submitting...' : 'Confirm & Submit'}
-              </button>
+            <div className="flex justify-between">
+              <span>Products with Images</span>
+              <strong className="tabular-nums text-ink">{snapshot.withImagesCount} / {snapshot.productsCount}</strong>
             </div>
           </div>
+
+          <p className="text-xs leading-relaxed text-muted [&:lang(kn)]:leading-[1.55]">
+            Once submitted, our Admin team reviews your store profile and newly added SKUs. You will receive a live notification upon approval or if any corrections are needed.
+          </p>
         </div>
-      )}
+      </ActionBottomSheet>
     </section>
   );
 }

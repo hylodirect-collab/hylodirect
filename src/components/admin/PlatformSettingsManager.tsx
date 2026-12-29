@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   BellRing,
+  Check,
   ChevronDown,
   ChevronRight,
+  Circle,
   FileText,
   History,
   MapPin,
@@ -81,7 +83,7 @@ export const SETTINGS_SECTIONS_META: ReadonlyArray<{
     title: 'Business Rules, Security & Approvals',
     subtitle: '7-day auth session, min SKU rule, upload caps, fees & approval thresholds',
     icon: ShieldCheck,
-    iconCls: 'bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300',
+    iconCls: 'bg-blue-50 dark:bg-blue-950/45 text-brand dark:text-blue-300',
   },
   {
     id: 'towns',
@@ -109,7 +111,7 @@ export const SETTINGS_SECTIONS_META: ReadonlyArray<{
     title: 'UI Appearance & Motion',
     subtitle: 'Launch splash animation, glow intensity, accents & backgrounds',
     icon: Sparkles,
-    iconCls: 'bg-amber-50 dark:bg-amber-950/40 text-[#D97706]',
+    iconCls: 'bg-amber-50 dark:bg-amber-950/40 text-accent-ink',
   },
   {
     id: 'notifications',
@@ -350,11 +352,11 @@ export function PlatformSettingsManager({
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs">
           <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-base font-extrabold text-[#1E3A8A] dark:text-blue-300">
+            <h2 className="flex items-center gap-2 text-base font-bold text-brand dark:text-blue-300">
               <Sliders className="h-4 w-4 shrink-0" />
               <span className="truncate">Platform Configuration</span>
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 text-xs tabular-nums text-slate-500 dark:text-slate-400">
               Min {settings.minProductsBeforeSubmission} SKUs · Fee ₹{settings.platformFeeInr ?? 0} ·{' '}
               {canManageSettings ? 'Editable' : 'Read-only view'}
             </p>
@@ -374,7 +376,7 @@ export function PlatformSettingsManager({
 
         <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 shadow-2xs">
           <div className="min-w-0">
-            <p className="text-xs font-extrabold text-slate-950 dark:text-slate-50 sm:text-sm">
+            <p className="text-xs font-bold text-slate-950 dark:text-slate-50 sm:text-sm">
               {locale === 'kn' ? 'ಪ್ರದರ್ಶನ ಮೋಡ್' : 'Display Mode'}
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -391,7 +393,7 @@ export function PlatformSettingsManager({
               <Link
                 key={item.id}
                 href={`/${locale}/admin/settings/${item.id}`}
-                className="group flex min-h-[76px] items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
+                className="group flex min-h-[76px] items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs transition hover:border-brand/40 hover:shadow-sm"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span
@@ -400,7 +402,7 @@ export function PlatformSettingsManager({
                     <Icon className="h-5 w-5" />
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-extrabold text-slate-950 dark:text-slate-50">
+                    <p className="truncate text-sm font-bold text-slate-950 dark:text-slate-50">
                       {item.id === 'verification'
                         ? verificationT('sectionTitle')
                         : item.id === 'fulfillment'
@@ -416,7 +418,7 @@ export function PlatformSettingsManager({
                     </p>
                   </div>
                 </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#1E3A8A] dark:group-hover:text-blue-300" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-brand dark:group-hover:text-blue-300" />
               </Link>
             );
           })}
@@ -453,7 +455,7 @@ export function PlatformSettingsManager({
     <StickyContainer hasBottomBar={isEditableSection && canManageSettings} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs">
         <div className="min-w-0">
-          <h2 className="truncate text-base font-extrabold text-[#1E3A8A] dark:text-blue-300">
+          <h2 className="truncate text-base font-bold text-brand dark:text-blue-300">
             {section === 'verification'
               ? verificationT('sectionTitle')
               : section === 'fulfillment'
@@ -531,7 +533,7 @@ export function PlatformSettingsManager({
           const enabledMarketplaces = marketplaces.filter((m) => m.enabled).length;
 
           const accordionHeaderCls =
-            'flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1E3A8A] dark:hover:bg-slate-800/50';
+            'flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand dark:hover:bg-slate-800/50';
 
           return (
             <div className="space-y-2.5">
@@ -547,7 +549,7 @@ export function PlatformSettingsManager({
                     <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                       Catalog, Fees &amp; Security
                     </p>
-                    <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                    <p className="mt-0.5 truncate text-xs tabular-nums text-slate-500 dark:text-slate-400">
                       Min {settings.minProductsBeforeSubmission} SKUs · Fee ₹{settings.platformFeeInr ?? 0} · {settings.sessionDurationDays ?? 7}d session · {settings.trashRetentionDays ?? 30}d trash
                     </p>
                   </div>
@@ -575,7 +577,7 @@ export function PlatformSettingsManager({
                               minProductsBeforeSubmission: Math.max(1, Number(e.target.value || 10)),
                             })
                           }
-                          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#1E3A8A] dark:border-slate-700 dark:bg-slate-950 dark:text-blue-300"
+                          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-brand dark:border-slate-700 dark:bg-slate-950 dark:text-blue-300"
                         />
                       </div>
                       <div>
@@ -716,7 +718,7 @@ export function PlatformSettingsManager({
                         />
                       </div>
                     </div>
-                    <p className="mt-2.5 text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="mt-2.5 text-xs text-slate-500 dark:text-slate-400">
                       Session default is 7 days, cached in platform_settings with zero per-request session writes.
                     </p>
                   </div>
@@ -747,7 +749,7 @@ export function PlatformSettingsManager({
                 {openRuleSections.timeouts && (
                   <div className="space-y-4 border-t border-slate-100 p-4 dark:border-slate-800">
                     <div className="space-y-2">
-                      <p className="text-xs font-semibold tracking-wide text-[#1E3A8A] uppercase dark:text-blue-300">
+                      <p className="text-xs font-semibold tracking-wide text-brand uppercase dark:text-blue-300">
                         Customer No-Show Order Restriction
                       </p>
                       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -824,13 +826,13 @@ export function PlatformSettingsManager({
                           />
                         </div>
                       </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         Defaults: 3 reports in 30 days trigger a 7-day ordering restriction. Dismissed reports are excluded.
                       </p>
                     </div>
 
                     <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-                      <p className="text-xs font-semibold tracking-wide text-[#1E3A8A] uppercase dark:text-blue-300">
+                      <p className="text-xs font-semibold tracking-wide text-brand uppercase dark:text-blue-300">
                         Order Inactivity Timeouts (Minutes)
                       </p>
                       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -869,7 +871,7 @@ export function PlatformSettingsManager({
                           </div>
                         ))}
                       </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         Set to 0 to disable auto-action; defaults are 20 minutes.
                       </p>
                     </div>
@@ -918,7 +920,7 @@ export function PlatformSettingsManager({
                           disabled={!canManageSettings}
                           checked={Boolean(settings[key])}
                           onChange={(e) => setSettings({ ...settings, [key]: e.target.checked })}
-                          className="mt-0.5 h-4 w-4 shrink-0 accent-[#1E3A8A]"
+                          className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
                         />
                         <span>{label}</span>
                       </label>
@@ -971,11 +973,11 @@ export function PlatformSettingsManager({
                                 ),
                               });
                             }}
-                            className="h-4 w-4 shrink-0 accent-[#1E3A8A]"
+                            className="h-4 w-4 shrink-0 accent-brand"
                           />
                           <span className="inline-flex min-w-0 flex-1 items-center justify-between gap-2">
                             <span className="truncate">{marketplace.label}</span>
-                            <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-900 dark:text-slate-400">
+                            <span className="rounded bg-white px-1.5 py-0.5 text-xs font-bold text-slate-500 dark:bg-slate-900 dark:text-slate-400">
                               {marketplace.abbr}
                             </span>
                           </span>
@@ -1028,7 +1030,7 @@ export function PlatformSettingsManager({
             {/* Clean Read-Only Active Provider Status Card */}
             <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-800/60 dark:bg-emerald-950/35">
               <div className="flex min-w-0 items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#10B981] shadow-2xs dark:bg-slate-900">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-success shadow-2xs dark:bg-slate-900">
                   <ShieldCheck className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
@@ -1043,7 +1045,7 @@ export function PlatformSettingsManager({
                   </p>
                 </div>
               </div>
-              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white">
+              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white">
                 Live
               </span>
             </div>
@@ -1057,7 +1059,7 @@ export function PlatformSettingsManager({
               <div className="space-y-2 border-t border-slate-200 px-4 py-3 dark:border-slate-700">
                 <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                   Optional future migration for zero-tap Android WebOTP: configure a DLT-registered template ending with{' '}
-                  <code className="rounded bg-white px-1 py-0.5 font-mono text-[11px] text-[#1E3A8A] dark:bg-slate-900 dark:text-blue-300">
+                  <code className="rounded bg-white px-1 py-0.5 font-mono text-xs text-brand dark:bg-slate-900 dark:text-blue-300">
                     @hylodirect.in #&lt;code&gt;
                   </code>
                   .
@@ -1076,7 +1078,7 @@ export function PlatformSettingsManager({
                           )}
                         </p>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                          className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                             status?.ready
                               ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
                               : 'bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200'
@@ -1085,19 +1087,19 @@ export function PlatformSettingsManager({
                           {verificationT(status?.ready ? 'ready' : 'notReady')}
                         </span>
                       </div>
-                      <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300">
-                        <span className={status?.dltEntityIdConfigured ? 'text-emerald-700 dark:text-emerald-300' : ''}>
-                          {status?.dltEntityIdConfigured ? '✓' : '○'} {verificationT('dltEntityChecklist')}
+                      <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-ink-secondary">
+                        <span className={`inline-flex items-center gap-1 ${status?.dltEntityIdConfigured ? 'text-success' : ''}`}>
+                          {status?.dltEntityIdConfigured ? <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" /> : <Circle className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />} {verificationT('dltEntityChecklist')}
                         </span>
-                        <span className={status?.senderIdConfigured ? 'text-emerald-700 dark:text-emerald-300' : ''}>
-                          {status?.senderIdConfigured ? '✓' : '○'} {verificationT('dltSenderChecklist')}{' '}
+                        <span className={`inline-flex items-center gap-1 ${status?.senderIdConfigured ? 'text-success' : ''}`}>
+                          {status?.senderIdConfigured ? <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" /> : <Circle className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />} {verificationT('dltSenderChecklist')}{' '}
                           ({status?.senderId || 'HYLODR'})
                         </span>
-                        <span className={status?.templateIdConfigured ? 'text-emerald-700 dark:text-emerald-300' : ''}>
-                          {status?.templateIdConfigured ? '✓' : '○'} {verificationT('dltTemplateChecklist')}
+                        <span className={`inline-flex items-center gap-1 ${status?.templateIdConfigured ? 'text-success' : ''}`}>
+                          {status?.templateIdConfigured ? <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" /> : <Circle className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />} {verificationT('dltTemplateChecklist')}
                         </span>
-                        <span className={status?.apiKeyConfigured ? 'text-emerald-700 dark:text-emerald-300' : ''}>
-                          {status?.apiKeyConfigured ? '✓' : '○'} {verificationT('dltApiChecklist')}
+                        <span className={`inline-flex items-center gap-1 ${status?.apiKeyConfigured ? 'text-success' : ''}`}>
+                          {status?.apiKeyConfigured ? <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" /> : <Circle className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />} {verificationT('dltApiChecklist')}
                         </span>
                       </div>
                     </div>
@@ -1129,9 +1131,9 @@ export function PlatformSettingsManager({
                     onChange={(e) =>
                       setFulfillmentSettings({ ...fulfillmentSettings, [key]: e.target.checked })
                     }
-                    className="h-5 w-5 shrink-0 accent-[#1E3A8A]"
+                    className="h-5 w-5 shrink-0 accent-brand"
                   />
-                  <Icon className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
+                  <Icon className="h-4 w-4 shrink-0 text-brand dark:text-blue-300" />
                   <span>{fulfillmentT(labelKey)}</span>
                 </label>
               ))}
@@ -1199,13 +1201,13 @@ export function PlatformSettingsManager({
           <div className="hd-surface space-y-5 p-4 sm:p-5">
             <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#1E3A8A] dark:text-blue-300">
-                  <Sparkles className="h-4 w-4 text-[#F59E0B]" /> App Launch Animation
+                <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-brand dark:text-blue-300">
+                  <Sparkles className="h-4 w-4 text-accent" /> App Launch Animation
                 </h3>
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new CustomEvent('hylo:replay-launch'))}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E3A8A]/20 dark:border-blue-700/50 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/45"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-brand/20 dark:border-blue-700/50 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-brand dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/45"
                 >
                   <Play className="h-3.5 w-3.5" />
                   Replay
@@ -1228,7 +1230,7 @@ export function PlatformSettingsManager({
                         },
                       })
                     }
-                    className="h-4 w-4 accent-[#1E3A8A]"
+                    className="h-4 w-4 accent-brand"
                   />
                   Enable Launch Splash
                 </label>
@@ -1322,7 +1324,7 @@ export function PlatformSettingsManager({
             {/* Store Vertical -> Default Display Template Mapping */}
             <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-4">
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A] dark:text-blue-300">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-brand dark:text-blue-300">
                   Store Type → Default Storefront Template
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
@@ -1402,7 +1404,7 @@ export function PlatformSettingsManager({
             </div>
 
             <div className="rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/60 dark:bg-blue-950/40 p-3 text-xs">
-              <p className="text-xs font-extrabold uppercase tracking-wide text-[#1E3A8A] dark:text-blue-300">
+              <p className="text-xs font-bold uppercase tracking-wide text-brand dark:text-blue-300">
                 Compact Notification Preview
               </p>
               <p className="mt-1 font-bold text-slate-900 dark:text-slate-100">
@@ -1419,15 +1421,15 @@ export function PlatformSettingsManager({
         {section === 'policies' && (
           <div className="hd-surface space-y-3 p-4 sm:p-5">
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
-                Global Footer Credit Copy (Default: Crafted with ❤️)
+              <label className="mb-1 block text-xs font-bold text-ink-secondary">
+                Global Footer Credit Copy (Default: Crafted with care)
               </label>
               <input
                 type="text"
                 maxLength={80}
                 disabled={!canManageSettings}
-                placeholder="Crafted with ❤️"
-                value={settings.footerCreditCopy ?? 'Crafted with ❤️'}
+                placeholder="Crafted with care"
+                value={settings.footerCreditCopy ?? 'Crafted with care'}
                 onChange={(e) =>
                   setSettings({
                     ...settings,
@@ -1531,7 +1533,7 @@ export function PlatformSettingsManager({
                 return (
                   <div key={log.id} className="space-y-1.5 py-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-extrabold text-[#1E3A8A] dark:text-blue-300">
+                      <span className="font-bold text-brand dark:text-blue-300">
                         {log.actorEmail || 'Admin'}
                       </span>
                       <span className="text-xs text-slate-400">
@@ -1577,7 +1579,7 @@ export function PlatformSettingsManager({
               maxImagesPerProduct: 5,
               trashRetentionDays: 30,
               platformFeeInr: 0,
-              footerCreditCopy: 'Crafted with ❤️',
+              footerCreditCopy: 'Crafted with care',
               verticalTemplateDefaults: { ...DEFAULT_VERTICAL_TEMPLATE_MAP },
               launchAnimation: {
                 enabled: true,
@@ -1663,7 +1665,7 @@ export function PlatformSettingsManager({
             <div className="text-xs">
               {isDirty ? (
                 <span className="inline-flex items-center gap-1.5 font-bold text-amber-800 dark:text-amber-300">
-                  <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
+                  <span className="h-2 w-2 rounded-full bg-accent" />
                   Unsaved changes
                 </span>
               ) : (

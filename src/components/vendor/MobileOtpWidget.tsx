@@ -21,8 +21,8 @@ import {
   RefreshCw,
   ShieldCheck,
   Smartphone,
-  X,
 } from 'lucide-react';
+import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
 import {
   HyloButtonLoader,
   HyloVerificationStageLoader,
@@ -750,7 +750,7 @@ export function MobileOtpWidget({
     <div className="space-y-3.5">
       {(title || subtitle) && (
         <div>
-          {title && <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">{title}</h2>}
+          {title && <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">{title}</h2>}
           {subtitle && <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{subtitle}</p>}
         </div>
       )}
@@ -773,13 +773,13 @@ export function MobileOtpWidget({
                     setPhone('');
                     setBanner({ type: 'idle' });
                   }}
-                  className="inline-flex min-h-9 items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-extrabold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  className="inline-flex min-h-9 items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
                 >
                   {isKn ? 'ಬೇರೆ ಸಂಖ್ಯೆ ಬಳಸಿ' : 'Use another number'}
                 </button>
                 <a
                   href={`/${locale}/login`}
-                  className="inline-flex min-h-9 items-center rounded-lg bg-[#1E3A8A] px-3 py-1.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+                  className="inline-flex min-h-9 items-center rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-accent hover:bg-brand-hover"
                 >
                   {isKn ? 'ಈ ಸಂಖ್ಯೆಯೊಂದಿಗೆ ಸೈನ್ ಇನ್' : 'Sign in with this number'}
                 </a>
@@ -792,7 +792,7 @@ export function MobileOtpWidget({
                   setCaptchaMode('normal');
                   void sendOtp(false, 'normal');
                 }}
-                className="inline-flex min-h-9 items-center rounded-lg bg-[#1E3A8A] px-3 py-1.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+                className="inline-flex min-h-9 items-center rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-accent hover:bg-brand-hover"
               >
                 {isKn ? 'ದೃಶ್ಯ ಪರಿಶೀಲನೆಯೊಂದಿಗೆ ಮರುಪ್ರಯತ್ನಿಸಿ' : 'Retry with Visible CAPTCHA'}
               </button>
@@ -809,7 +809,7 @@ export function MobileOtpWidget({
                       otpProvider === 'wa_assisted' ? 'wa_assisted' : 'manual_fallback',
                   });
                 }}
-                className="inline-flex min-h-[44px] items-center rounded-lg bg-[#1E3A8A] px-3 py-1.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-accent hover:bg-brand-hover disabled:opacity-50"
               >
                 {isKn
                   ? 'WhatsApp / OTP ಇಲ್ಲದೆ ಮುಂದುವರಿಯಿರಿ →'
@@ -820,7 +820,7 @@ export function MobileOtpWidget({
               <button
                 type="button"
                 onClick={onSmsFallback}
-                className="inline-flex min-h-9 items-center rounded-lg bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 ring-1 ring-rose-200 hover:bg-blue-50 dark:hover:bg-blue-900/45"
+                className="inline-flex min-h-9 items-center rounded-lg bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-brand dark:text-blue-300 ring-1 ring-rose-200 hover:bg-blue-50 dark:hover:bg-blue-900/45"
               >
                 {isKn ? 'ಇಮೇಲ್ / Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ →' : 'Continue with Email or Google →'}
               </button>
@@ -834,13 +834,13 @@ export function MobileOtpWidget({
           role="status"
           className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
             banner.type === 'info'
-              ? 'border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300'
+              ? 'border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/45 text-brand dark:text-blue-300'
               : 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
           }`}
         >
           <CheckCircle2
             className={`mt-0.5 h-4 w-4 shrink-0 ${
-              banner.type === 'info' ? 'text-[#1E3A8A] dark:text-blue-300' : 'text-[#10B981]'
+              banner.type === 'info' ? 'text-brand dark:text-blue-300' : 'text-success'
             }`}
           />
           <span>{banner.message}</span>
@@ -871,9 +871,9 @@ export function MobileOtpWidget({
             >
               {isKn ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (+91)' : 'Mobile Number (+91)'}
             </label>
-            <div className="flex items-center overflow-hidden rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus-within:border-[#1E3A8A] dark:focus-within:border-[#F59E0B] focus-within:ring-2 focus-within:ring-[#1E3A8A]/15">
-              <span className="flex min-h-11 items-center gap-1.5 border-r border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                <Smartphone className="h-3.5 w-3.5 text-[#1E3A8A] dark:text-blue-300" />
+            <div className="flex items-center overflow-hidden rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus-within:border-brand dark:focus-within:border-accent focus-within:ring-2 focus-within:ring-brand/15">
+              <span className="flex min-h-11 items-center gap-1.5 border-r border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 text-xs font-bold text-slate-700 dark:text-slate-300">
+                <Smartphone className="h-3.5 w-3.5 text-brand dark:text-blue-300" />
                 +91
               </span>
               <input
@@ -936,7 +936,7 @@ export function MobileOtpWidget({
                 className="min-h-11 w-full border-0 bg-transparent px-3.5 py-2.5 text-base font-bold tracking-wide text-slate-900 dark:text-slate-100 placeholder:font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-0 focus:outline-none focus:ring-0 focus-visible:border-0 focus-visible:outline-none focus-visible:ring-0"
               />
               {phoneLooksValid && (
-                <span className="pr-3 text-[#10B981]" aria-label={isKn ? 'ಮಾನ್ಯ ಸಂಖ್ಯೆ' : 'Valid mobile number'}>
+                <span className="pr-3 text-success" aria-label={isKn ? 'ಮಾನ್ಯ ಸಂಖ್ಯೆ' : 'Valid mobile number'}>
                   <CheckCircle2 className="h-4 w-4" />
                 </span>
               )}
@@ -993,7 +993,7 @@ export function MobileOtpWidget({
               }
               void sendOtp(false);
             }}
-            className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-medium text-white shadow-xs transition hover:bg-[#14295F] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none dark:bg-[#F59E0B] dark:text-slate-900 dark:hover:bg-amber-400 dark:disabled:bg-slate-700 dark:disabled:text-slate-400"
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-brand px-4 py-3 text-sm font-medium text-white shadow-xs transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none dark:bg-accent dark:text-slate-900 dark:hover:bg-amber-400 dark:disabled:bg-slate-700 dark:disabled:text-slate-400"
           >
             {sending ? (
               <HyloButtonLoader
@@ -1033,7 +1033,7 @@ export function MobileOtpWidget({
               role="status"
               className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-medium text-emerald-900 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-200"
             >
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
               <span>
                 {isKn
                   ? `ಮರಳಿ ಸ್ವಾಗತ, ${welcomeBackName}`
@@ -1043,7 +1043,7 @@ export function MobileOtpWidget({
           )}
           <div className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5">
             <div className="flex items-center gap-2 text-xs">
-              <ShieldCheck className="h-4 w-4 text-[#10B981]" />
+              <ShieldCheck className="h-4 w-4 text-success" />
               <span className="font-semibold text-slate-700 dark:text-slate-300">
                 +91 {cleanPhone} ({maskedPhone})
               </span>
@@ -1059,7 +1059,7 @@ export function MobileOtpWidget({
                 setOtp('');
                 setBanner({ type: 'idle' });
               }}
-              className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:underline"
+              className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-bold text-brand dark:text-blue-300 hover:underline"
             >
               <Edit3 className="h-3 w-3" />
               {isKn ? 'ಬದಲಿಸಿ' : 'Change'}
@@ -1078,7 +1078,7 @@ export function MobileOtpWidget({
                 type="button"
                 disabled={verifying}
                 onClick={() => void handlePasteOtpClick()}
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-[#1E3A8A] transition hover:border-[#1E3A8A]/40 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-blue-300 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-brand transition hover:border-brand/40 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-blue-300 dark:hover:bg-slate-700 dark:focus-visible:ring-accent"
               >
                 <ClipboardPaste className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{tOtp('pasteOtp')}</span>
@@ -1096,18 +1096,18 @@ export function MobileOtpWidget({
                   return (
                     <div
                       key={index}
-                      className={`font-code-id flex h-12 min-w-0 items-center justify-center rounded-xl border-2 text-lg font-extrabold transition sm:h-13 sm:text-xl ${
+                      className={`font-code-id flex h-12 min-w-0 items-center justify-center rounded-xl border-2 text-lg font-bold transition sm:h-13 sm:text-xl ${
                         isActiveSlot
-                          ? 'border-[#1E3A8A] dark:border-blue-400 bg-white dark:bg-slate-900 text-slate-950 dark:text-slate-50 ring-2 ring-[#1E3A8A]/20'
+                          ? 'border-brand dark:border-blue-400 bg-white dark:bg-slate-900 text-slate-950 dark:text-slate-50 ring-2 ring-brand/20'
                           : char
-                            ? 'border-[#1E3A8A]/65 dark:border-blue-500/60 bg-blue-50/45 dark:bg-blue-950/50 text-slate-950 dark:text-slate-50'
+                            ? 'border-brand/65 dark:border-blue-500/60 bg-blue-50/45 dark:bg-blue-950/50 text-slate-950 dark:text-slate-50'
                             : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-400'
                       }`}
                     >
                       {char ? (
                         char
                       ) : isActiveSlot ? (
-                        <span className="h-5 w-0.5 animate-pulse rounded-full bg-[#1E3A8A] motion-reduce:animate-none dark:bg-blue-400" />
+                        <span className="h-5 w-0.5 animate-pulse rounded-full bg-brand motion-reduce:animate-none dark:bg-blue-400" />
                       ) : (
                         <span className="h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-600" />
                       )}
@@ -1149,7 +1149,7 @@ export function MobileOtpWidget({
                 className="absolute inset-0 z-10 h-full w-full cursor-text appearance-none border-0 bg-transparent text-base text-transparent caret-transparent opacity-100 outline-none ring-0 selection:bg-transparent focus:border-0 focus:outline-none focus:ring-0 focus-visible:border-0 focus-visible:outline-none focus-visible:ring-0"
               />
             </div>
-            <p className="mt-2 text-center text-[11px] font-normal text-slate-500 dark:text-slate-400">
+            <p className="mt-2 text-center text-xs font-normal text-slate-500 dark:text-slate-400">
               {tOtp('smsChipHint')}
             </p>
             {pasteNotice && (
@@ -1170,7 +1170,7 @@ export function MobileOtpWidget({
               void verifyOtp();
             }}
             disabled={otp.length !== 6 || verifying}
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#10B981] px-4 py-3 text-sm font-extrabold text-white shadow-xs transition hover:bg-emerald-600 disabled:opacity-50"
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-emerald-600 disabled:opacity-50"
           >
             {verifying ? (
               <HyloButtonLoader label={isKn ? 'ಪರಿಶೀಲಿಸುತ್ತಿದ್ದೇವೆ...' : 'Verifying...'} />
@@ -1198,7 +1198,7 @@ export function MobileOtpWidget({
                   e.stopPropagation();
                   void sendOtp(true);
                 }}
-                className="inline-flex min-h-9 items-center gap-1 font-bold text-[#1E3A8A] dark:text-blue-300 hover:underline disabled:opacity-50"
+                className="inline-flex min-h-9 items-center gap-1 font-bold text-brand dark:text-blue-300 hover:underline disabled:opacity-50"
               >
                 <RefreshCw className="h-3 w-3" />
                 {isKn ? 'OTP ಮರುಕಳುಹಿಸಿ' : 'Resend OTP'}
@@ -1209,45 +1209,29 @@ export function MobileOtpWidget({
       )}
 
       {portalMounted &&
-        createPortal(
-          normalCaptchaOpen && captchaMode === 'normal' ? (
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label={isKn ? 'ಭದ್ರತಾ ಪರಿಶೀಲನೆ' : 'Security verification'}
-              className="fixed inset-0 z-[115] flex items-center justify-center bg-slate-900/50 p-3 backdrop-blur-[1px]"
-            >
-              <div className="w-full max-w-[calc(100vw-16px)] sm:max-w-sm rounded-2xl bg-white dark:bg-slate-900 p-3.5 shadow-xl">
-                <div className="mb-2.5 flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold text-slate-800 dark:text-slate-200">
-                    {isKn ? 'ಭದ್ರತಾ ಪರಿಶೀಲನೆ ಪೂರ್ಣಗೊಳಿಸಿ' : 'Complete Security Check'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      clearRecaptcha();
-                      setCaptchaMode('invisible');
-                      setSending(false);
-                    }}
-                    aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-slate-100"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-                <div className="flex justify-center overflow-visible py-1 max-[348px]:scale-[0.9] max-[348px]:origin-center">
-                  <div ref={recaptchaHostRef} />
-                </div>
-              </div>
+        (normalCaptchaOpen && captchaMode === 'normal' ? (
+          <ActionBottomSheet
+            open
+            title={isKn ? 'ಭದ್ರತಾ ಪರಿಶೀಲನೆ ಪೂರ್ಣಗೊಳಿಸಿ' : 'Complete Security Check'}
+            onClose={() => {
+              clearRecaptcha();
+              setCaptchaMode('invisible');
+              setSending(false);
+            }}
+          >
+            <div className="flex justify-center overflow-visible py-1 max-[348px]:scale-[0.9] max-[348px]:origin-center">
+              <div ref={recaptchaHostRef} />
             </div>
-          ) : (
+          </ActionBottomSheet>
+        ) : (
+          createPortal(
             <div
               ref={recaptchaHostRef}
               className="pointer-events-none fixed right-2 bottom-2 z-[115]"
-            />
-          ),
-          document.body
-        )}
+            />,
+            document.body
+          )
+        ))}
     </div>
   );
 }
