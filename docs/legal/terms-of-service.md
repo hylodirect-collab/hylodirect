@@ -41,7 +41,13 @@ Product quality, pricing accuracy, packaging, and statutory compliance (such as 
 
 These Terms are governed by the **{{governingLaw}}**, with **exclusive jurisdiction vested in the competent courts in {{jurisdiction}}**.
 
-## 8. Contact & Grievance Redressal
+## 8. User-Posted Listings Disclaimer (Town Hub)
+
+{{productName}} may host community-posted **Town Hub** entries such as local rental listings, merchant flash deals, and verified civic updates across serviceable towns. With respect to user-posted listings, {{companyName}} acts as an **intermediary under Section 79 of the Information Technology Act, 2000** and applicable IT (Intermediary Guidelines and Digital Media Ethics Code) Rules. {{companyName}} does not own, inspect, broker, guarantee, or process payments for any property, rental agreement, or third-party listing posted by users.
+
+Users and Merchants posting contact details (such as a phone or WhatsApp number) or photos confirm they hold rights and consent to publish them publicly in accordance with the **Digital Personal Data Protection (DPDP) Act, 2023**. To report inaccurate, misleading, or unauthorized listings, use the in-app **Report** action or contact the Grievance Officer listed in Section 9 below.
+
+## 9. Contact & Grievance Redressal
 
 - **Grievance Officer:** {{directorAndGrievanceOfficer}}, {{grievanceDesignation}} — {{companyName}}
 - **Registered Office:** {{registeredAddress}}

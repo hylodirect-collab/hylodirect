@@ -33,6 +33,7 @@ import { AdminOrdersManager } from '@/components/admin/AdminOrdersManager';
 import { AdminOverviewPanel, type AdminWorkspaceId } from '@/components/admin/AdminOverviewPanel';
 import { AdminPaymentsQueue } from '@/components/admin/AdminPaymentsQueue';
 import { AdminPendingImagesQueue } from '@/components/admin/AdminPendingImagesQueue';
+import { AdminTownUpdatesManager } from '@/components/admin/AdminTownUpdatesManager';
 import { AdminPromotionsAndThemesPanel } from '@/components/admin/AdminPromotionsAndThemesPanel';
 import { CategoriesManager } from '@/components/admin/CategoriesManager';
 import { CitiesManager } from '@/components/admin/CitiesManager';
@@ -72,6 +73,7 @@ type MoreSubView =
   | 'settings'
   | 'cities'
   | 'offers'
+  | 'townUpdates'
   | 'reviews'
   | 'growth'
   | 'payments'
@@ -127,6 +129,7 @@ const VALID_MORE_VIEWS: ReadonlySet<MoreSubView> = new Set<MoreSubView>([
   'settings',
   'cities',
   'offers',
+  'townUpdates',
   'reviews',
   'growth',
   'payments',
@@ -365,6 +368,14 @@ export default function AdminDashboardPage() {
       icon: Megaphone,
       iconCls: 'bg-amber-50 dark:bg-amber-950/40 text-[#D97706]',
       allowed: true,
+    },
+    {
+      id: 'townUpdates',
+      title: 'Town Updates',
+      subtitle: 'Verified civic notices & alerts',
+      icon: Megaphone,
+      iconCls: 'bg-info-surface text-brand dark:text-info',
+      allowed: permissions.canManageSettings || permissions.canApproveStores,
     },
     {
       id: 'reviews',
@@ -920,6 +931,7 @@ export default function AdminDashboardPage() {
                 onDataChanged={handleDataUpdate}
               />
             )}
+            {moreSubView === 'townUpdates' && <AdminTownUpdatesManager />}
             {moreSubView === 'reviews' && <ProductReviewsModeration />}
             {moreSubView === 'growth' && <PlansAndReferralsManager />}
             {moreSubView === 'payments' && (

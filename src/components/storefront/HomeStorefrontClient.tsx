@@ -10,6 +10,7 @@ import {
   BadgePercent,
   BookOpen,
   ChevronDown,
+  ChevronRight,
   Clock,
   Flame,
   HeartPulse,
@@ -17,6 +18,7 @@ import {
   LayoutGrid,
   LogOut,
   MapPin,
+  Megaphone,
   Milk,
   ReceiptText,
   RefreshCw,
@@ -1103,6 +1105,28 @@ export function HomeStorefrontClient({
           </div>
         ) : (
           <div className="space-y-2 sm:space-y-4">
+            <Link
+              href={`/${locale}/town-hub`}
+              className="group flex min-h-[48px] w-full min-w-0 items-center gap-3 rounded-2xl border border-line bg-surface px-3.5 py-2.5 text-left transition duration-150 ease-out hover:border-line-strong active:scale-[0.98]"
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-info-surface text-brand dark:text-info">
+                <Megaphone className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold leading-[1.5] text-ink">
+                  {isKn ? 'ಟೌನ್ ಹಬ್' : 'Town Hub'}
+                </span>
+                <span className="block truncate text-xs leading-[1.5] text-ink-secondary">
+                  {isKn
+                    ? 'ಪರಿಶೀಲಿತ ಸೂಚನೆಗಳು, ಬಾಡಿಗೆ & ಫ್ಲ್ಯಾಶ್ ಡೀಲ್ಸ್'
+                    : 'Verified notices, rentals & flash deals'}
+                </span>
+              </span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-subtle text-ink-secondary transition duration-150 ease-out group-hover:bg-info-surface group-hover:text-brand dark:group-hover:text-info">
+                <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </span>
+            </Link>
+
             <section aria-label={isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ ವಿಭಾಗಗಳು' : 'Store types'}>
               <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {activeVerticals.map((vertical) => {

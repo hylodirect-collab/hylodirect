@@ -1,0 +1,269 @@
+import { NextRequest, NextResponse } from 'next/server';
+import {
+  ApiAuthenticationError,
+  getIdentityRoles,
+  getOptionalApiIdentity,
+  requireAdminRole,
+  requireApiIdentity,
+} from '@/lib/api/auth';
+import { adminDb } from '@/lib/firebase/admin';
+import {
+  findOwnedStoreContext,
+  getTownPulseSummary,
+  queryActiveTownListings,
+  toPublicTownListing,
+} from '@/lib/town-hub/store.server';
+import {
+  TOWN_HUB_MAX_PAGE_SIZE,
+  TOWN_LISTINGS_COLLECTION,
+  type TownListing,
+} from '@/lib/town-hub/types';
+import {
+  getEndOfIstDayIso,
+  isValidListingType,
+  isValidTownId,
+  validateCreateTownListing,
+} from '@/lib/town-hub/validation';
+
+export const dynamic = 'force-dynamic';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export async function GET(req: NextRequest) {
+  try {
+    const sp = req.nextUrl.searchParams;
+    const rawTownId = sp.get('townId') || '';
+    const rawType = sp.get('type') || 'update';
+    const rawLimit = Number(sp.get('limit') || TOWN_HUB_MAX_PAGE_SIZE);
+    const includeAll = sp.get('includeAll') === '1';
+
+    if (!isValidTownId(rawTownId)) {
+      return NextResponse.json(
+        { error: 'A valid townId query parameter is required.', code: 'INVALID_TOWN' },
+        { status: 400 }
+      );
+    }
+    const townId = rawTownId.trim().toLowerCase();
+
+    if (rawType === 'summary') {
+      const summary = await getTownPulseSummary(townId);
+      return NextResponse.json(
+        { summary },
+        { headers: { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60' } }
+      );
+    }
+
+    if (!isValidListingType(rawType)) {
+      return NextResponse.json(
+        { error: 'Invalid listing type.', code: 'INVALID_TYPE' },
+        { status: 400 }
+      );
+    }
+
+    const identity = await getOptionalApiIdentity(req);
+    const viewerIsAdmin = identity ? getIdentityRoles(identity).includes('admin') : false;
+
+    const [items, summary] = await Promise.all([
+      queryActiveTownListings({
+        townId,
+        type: rawType,
+        limit: Number.isFinite(rawLimit) ? rawLimit : TOWN_HUB_MAX_PAGE_SIZE,
+        viewerUid: identity?.uid ?? null,
+        viewerIsAdmin,
+        includeAllForAdmin: includeAll && viewerIsAdmin,
+      }),
+      getTownPulseSummary(townId),
+    ]);
+
+    return NextResponse.json(
+      { items, summary },
+      {
+        headers: {
+          'Cache-Control':
+            includeAll && viewerIsAdmin
+              ? 'no-store'
+              : 'public, s-maxage=30, stale-while-revalidate=60',
+        },
+      }
+    );
+  } catch (error) {
+    console.error('[town-hub/listings GET] error:', error);
+    return NextResponse.json(
+      { error: 'Could not load Town Hub listings.', code: 'TOWN_HUB_READ_ERROR' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const identity = await requireApiIdentity(req);
+    const roles = getIdentityRoles(identity);
+    const isAdmin = roles.includes('admin');
+    const body = (await req.json()) as unknown;
+
+    const parsed = validateCreateTownListing(body);
+    if (!parsed.ok) {
+      return NextResponse.json(
+        { error: parsed.error, code: parsed.code },
+        { status: 400 }
+      );
+    }
+
+    const data = parsed.data;
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const docRef = adminDb.collection(TOWN_LISTINGS_COLLECTION).doc();
+
+    if (data.type === 'update') {
+      requireAdminRole(identity);
+      const expiresAt = data.expiresAt || new Date(now.getTime() + 7 * DAY_MS).toISOString();
+      const ttlDeleteAt = new Date(Date.parse(expiresAt) + 30 * DAY_MS).toISOString();
+
+      const record: TownListing = {
+        id: docRef.id,
+        townId: data.townId,
+        townName: data.townName,
+        type: 'update',
+        status: 'active',
+        isPinned: data.isPinned,
+        category: data.category,
+        title: data.title,
+        body: data.body,
+        ...(data.windowText ? { windowText: data.windowText } : {}),
+        sourceLabel: data.sourceLabel,
+        ...(data.partnerCredit ? { partnerCredit: data.partnerCredit } : {}),
+        images: data.images,
+        ownerUid: identity.uid,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        expiresAt,
+        ttlDeleteAt,
+      };
+      await docRef.set(record);
+      return NextResponse.json(
+        {
+          item: toPublicTownListing(record, {
+            nowMs: now.getTime(),
+            viewerUid: identity.uid,
+            viewerIsAdmin: isAdmin,
+          }),
+        },
+        { status: 201 }
+      );
+    }
+
+    if (data.type === 'rent') {
+      const expiresAt = new Date(now.getTime() + 30 * DAY_MS).toISOString();
+      const ttlDeleteAt = new Date(now.getTime() + 60 * DAY_MS).toISOString();
+
+      const record: TownListing = {
+        id: docRef.id,
+        townId: data.townId,
+        townName: data.townName,
+        type: 'rent',
+        status: 'active',
+        isPinned: false,
+        category: data.category,
+        title: data.title,
+        description: data.description,
+        rentAmount: data.rentAmount,
+        ...(data.depositAmount !== undefined ? { depositAmount: data.depositAmount } : {}),
+        area: data.area,
+        contactPhone: data.contactPhone,
+        ...(data.whatsappNumber ? { whatsappNumber: data.whatsappNumber } : {}),
+        images: data.images,
+        ownerUid: identity.uid,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        expiresAt,
+        ttlDeleteAt,
+      };
+      await docRef.set(record);
+      return NextResponse.json(
+        {
+          item: toPublicTownListing(record, {
+            nowMs: now.getTime(),
+            viewerUid: identity.uid,
+            viewerIsAdmin: isAdmin,
+          }),
+        },
+        { status: 201 }
+      );
+    }
+
+    // flash_deal: strictly verified store owners on 'growth' or 'power' plan
+    const storeCtx = await findOwnedStoreContext(identity.uid);
+    if (!storeCtx) {
+      return NextResponse.json(
+        {
+          error: 'Only verified store owners can publish Flash Local Deals.',
+          code: 'STORE_REQUIRED',
+        },
+        { status: 403 }
+      );
+    }
+    if (storeCtx.planKey !== 'growth' && storeCtx.planKey !== 'power') {
+      return NextResponse.json(
+        {
+          error: 'Flash Local Deals require a Growth or Power plan.',
+          code: 'PLAN_UPGRADE_REQUIRED',
+          currentPlan: storeCtx.planKey,
+          requiredPlans: ['growth', 'power'],
+        },
+        { status: 403 }
+      );
+    }
+
+    const expiresAt = getEndOfIstDayIso(now);
+    const ttlDeleteAt = new Date(Date.parse(expiresAt) + 14 * DAY_MS).toISOString();
+    const record: TownListing = {
+      id: docRef.id,
+      townId: storeCtx.cityId || data.townId,
+      townName: data.townName,
+      type: 'flash_deal',
+      status: 'active',
+      isPinned: false,
+      storeId: storeCtx.storeId,
+      storeName: storeCtx.storeName,
+      planId: storeCtx.planKey,
+      title: data.title,
+      priceAmount: data.priceAmount,
+      ...(data.mrpAmount !== undefined ? { mrpAmount: data.mrpAmount } : {}),
+      quantityCap: data.quantityCap,
+      remainingCount: data.quantityCap,
+      area: data.area || storeCtx.area || data.townName,
+      ...(storeCtx.contactPhone ? { contactPhone: storeCtx.contactPhone } : {}),
+      ...(storeCtx.whatsappNumber ? { whatsappNumber: storeCtx.whatsappNumber } : {}),
+      images: data.images,
+      ownerUid: identity.uid,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      expiresAt,
+      ttlDeleteAt,
+    };
+    await docRef.set(record);
+    return NextResponse.json(
+      {
+        item: toPublicTownListing(record, {
+          nowMs: now.getTime(),
+          viewerUid: identity.uid,
+          viewerIsAdmin: isAdmin,
+        }),
+      },
+      { status: 201 }
+    );
+  } catch (error) {
+    if (error instanceof ApiAuthenticationError) {
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        { status: error.status }
+      );
+    }
+    console.error('[town-hub/listings POST] error:', error);
+    return NextResponse.json(
+      { error: 'Could not publish listing.', code: 'TOWN_HUB_WRITE_ERROR' },
+      { status: 500 }
+    );
+  }
+}

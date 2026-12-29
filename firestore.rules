@@ -547,5 +547,13 @@ service cloud.firestore {
       allow read, update, delete: if false;
       allow create: if isValidTownWaitlistEntry(request.resource.data);
     }
+
+    match /town_listings/{listingId} {
+      // Publicly readable only when status == 'active'; admins can read all.
+      // All writes go through authenticated Firebase Admin SDK API routes.
+      // NOTE: Ensure active town_listings documents do not contain private PII.
+      allow read: if isAdmin() || (resource != null && resource.data.status == 'active');
+      allow create, update, delete: if false;
+    }
   }
 }
