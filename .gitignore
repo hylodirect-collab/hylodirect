@@ -72,6 +72,11 @@ screenshots/
 tests/e2e/screenshots/
 playwright-report/
 test-results/
+emulator-data/
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
 dist/
 .turbo/
 

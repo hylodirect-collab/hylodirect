@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:e2e": "playwright test",
+    "test:e2e:local": "node scripts/run-e2e-local.mjs",
     "docs:sync": "node scripts/sync-legal-docs.mjs",
     "seed:test": "node scripts/seed-comprehensive.mjs seed --preset=standard",
     "seed:test:minimal": "node scripts/seed-comprehensive.mjs seed --preset=minimal",

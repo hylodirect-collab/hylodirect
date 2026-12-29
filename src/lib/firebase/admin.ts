@@ -80,17 +80,35 @@ function resolveExplicitServiceAccount(): ParsedServiceAccount | null {
 }
 
 const isNextBuildPhase = process.env.NEXT_PHASE === 'phase-production-build';
-const serviceAccount = resolveExplicitServiceAccount();
+const firestoreEmulatorHost = process.env.FIRESTORE_EMULATOR_HOST?.trim() || '';
+const authEmulatorHost = process.env.FIREBASE_AUTH_EMULATOR_HOST?.trim() || '';
+const isLocalEmulatorHost = (host: string) => /^(127\.0\.0\.1|localhost):\d+$/.test(host);
+
+if (
+  (firestoreEmulatorHost && !isLocalEmulatorHost(firestoreEmulatorHost)) ||
+  (authEmulatorHost && !isLocalEmulatorHost(authEmulatorHost))
+) {
+  throw new Error(
+    'UNSAFE_EMULATOR_HOST: Firebase emulator hosts must point to 127.0.0.1 or localhost.'
+  );
+}
+
+const isEmulatorMode = Boolean(firestoreEmulatorHost || authEmulatorHost);
+const serviceAccount = isEmulatorMode ? null : resolveExplicitServiceAccount();
 const hasAdcOrEmulator = Boolean(
-  process.env.GOOGLE_APPLICATION_CREDENTIALS?.trim() ||
-    process.env.FIRESTORE_EMULATOR_HOST?.trim() ||
-    process.env.FIREBASE_AUTH_EMULATOR_HOST?.trim()
+  process.env.GOOGLE_APPLICATION_CREDENTIALS?.trim() || isEmulatorMode
 );
 export const isFirebaseAdminConfigured = Boolean(serviceAccount || hasAdcOrEmulator);
 
 let adminApp: App;
 if (!getApps().length) {
-  if (serviceAccount) {
+  if (isEmulatorMode) {
+    const projectId =
+      process.env.FIREBASE_PROJECT_ID?.trim() ||
+      process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() ||
+      'demo-hylodirect';
+    adminApp = initializeApp({ projectId });
+  } else if (serviceAccount) {
     adminApp = initializeApp({
       credential: cert({
         projectId: serviceAccount.projectId,
