@@ -237,8 +237,9 @@ Execute cleanly in this sequence—no legacy shims:
    - [x] Fixed `src/app/[locale]/layout.tsx` (removed `maximumScale: 1, userScalable: false`, replaced raw hex `<body>` classes with `bg-canvas text-ink`, dropped `hylodirect_theme` fallback across layout & `ThemeModeSwitch.tsx`).
    - [x] Removed `src/components/common/GlowSystem.tsx` and replaced all `Glow*` / `hd-glow-*` / `hd-plan-glow-*` usages across 17 files; added zero-runtime `src/lib/design-config.ts` (`STATUS_PILL_TONES`, `NOTICE_CATEGORY_STYLES`, `PLAN_BADGE_STYLES`), wired `StatusPill` to consume `STATUS_PILL_TONES` directly (removed obsolete `.hd-status-pill*` CSS), and added shared `ActionBottomSheet` + `EmptyState` primitives.
    - [ ] *Follow-up in Batch 2/3:* Rename `StorefrontClient.tsx` local seller-color `--hd-accent` override to `--hd-store-accent`, and replace remaining `--hd-navy`/`--hd-saffron` refs in `PersonalizedShelvesSection.tsx`.
-2. **Batch 1 — Town Hub Phase 1 Primitives (`US-34`–`US-37`):**
-   - Build `TodayInTownStrip`, `VerifiedNoticeCard`, `ListingCard`, `ListingSkeleton`, `ExpiryBadge`, `ContactActionBar`, and `MediaCarousel` strictly on locked tokens with all 5 states verified in `en` and `kn` at `360px`.
+2. **Batch 1 — Town Hub Phase 1 Primitives (`US-34`–`US-37` — Completed 2026-12-29):**
+   - [x] Built pure, zero-hardcoded-copy primitives in `src/components/town-hub/ui/`: `TodayInTownStrip`, `VerifiedNoticeCard`, `MediaCarousel`, `ExpiryBadge`, `ListingCard`, `ListingSkeleton`, `ContactActionBar`, and `index.ts`.
+   - [x] Reused `StatusPill`, `ActionBottomSheet`, `EmptyState`, and `NOTICE_CATEGORY_STYLES` from `src/lib/design-config.ts`; verified `0` raw hexes, `0` glows/heavy shadows, Kannada-safe line-heights (`1.5`–`1.6`), `text-xs` floor, max `font-bold`, and `tabular-nums` across all 5 states in Light & Dark.
 3. **Batch 2 — Customer Home & Discovery (`HomeStorefrontClient.tsx`, `DiscoveryProductCard.tsx`, `StoresDirectoryClient.tsx`, `HowItWorksStrip.tsx`):**
    - Strip arbitrary hex, `GlowCard`, micro-text (`< 12px`), tight Kannada leading, and hardcoded town copy; mount `TodayInTownStrip`.
 4. **Batch 3 — Storefront & PDP (`StorefrontClient.tsx`, `StoreTemplateCatalogue.tsx`, `ProductDetailClient.tsx`):**
