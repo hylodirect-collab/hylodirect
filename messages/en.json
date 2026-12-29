@@ -1007,7 +1007,20 @@
     "tileGifts": "Gifts",
     "tileStationery": "Stationery",
     "tileBooks": "Books",
-    "tileElectronics": "Gadgets"
+    "tileElectronics": "Gadgets",
+    "quickExplore": "Quick Browse",
+    "badgeLive": "Live",
+    "badgeOffers": "Offers",
+    "badgePopular": "Popular",
+    "townHubAlertAria": "Town Hub ({count} urgent alert active)"
+  },
+  "headerSettings": {
+    "openLabel": "Language and display settings",
+    "menuLabel": "Quick preferences",
+    "languageLabel": "Language",
+    "displayModeLabel": "Display mode",
+    "lightLabel": "Light",
+    "darkLabel": "Dark"
   },
   "townHubSeed": {
     "title": "QA Test Data",

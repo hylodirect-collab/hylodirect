@@ -12,9 +12,6 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
-  Cpu,
-  Flame,
-  Gift,
   HeartPulse,
   Home,
   LayoutGrid,
@@ -22,7 +19,6 @@ import {
   MapPin,
   Megaphone,
   Milk,
-  NotebookPen,
   ReceiptText,
   RefreshCw,
   ShoppingBag,
@@ -78,6 +74,7 @@ import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { NotificationsBellDrawer } from '@/components/common/NotificationsBellDrawer';
+import { HeaderSettingsPopover } from '@/components/customer/HeaderSettingsPopover';
 import { RoleExperienceSwitcher } from '@/components/common/RoleExperienceSwitcher';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import {
@@ -101,7 +98,6 @@ import {
   saveTownChoice,
   TownDetectionPrompt,
 } from '@/components/storefront/TownDetectionPrompt';
-import { TodayInTownStrip } from '@/components/town-hub/ui';
 import { trackProductInteraction } from '@/lib/ranking/personalizationTracker';
 import {
   rankStoresForUser,
@@ -207,6 +203,23 @@ export function HomeStorefrontClient({
   const [loadingMoreStores, setLoadingMoreStores] = useState(false);
   const [showClosedStores, setShowClosedStores] = useState(false);
   const [offersExpanded, setOffersExpanded] = useState(false);
+  const [gridCollapsed, setGridCollapsed] = useState(false);
+
+  useEffect(() => {
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const y = window.scrollY;
+        setGridCollapsed((prev) => (prev ? y > 48 : y > 140));
+        ticking = false;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   const [townPulse, setTownPulse] = useState<{
     townId: string;
     urgentAlertCount: number;
@@ -976,6 +989,7 @@ export function HomeStorefrontClient({
             {authReady && user && (
               <NotificationsBellDrawer audience="customer" />
             )}
+            <HeaderSettingsPopover />
 
             <div className="hidden items-center gap-1.5 sm:flex">
               <Link
@@ -1171,126 +1185,175 @@ export function HomeStorefrontClient({
           </div>
         ) : (
           <div className="space-y-3 sm:space-y-5">
-            {/* Pinned TodayInTownStrip (synced with cached /api/v1/town-hub/summary) */}
+            {/* Unified Non-Scrollable 2x4 Quick Grid (Includes Town Hub w/ Urgent Alert Dot) */}
             {(() => {
               const matchingPulse =
                 townPulse && townPulse.townId === selectedCityId ? townPulse : null;
               const urgentCount = matchingPulse?.urgentAlertCount ?? 0;
-              const updateCount = matchingPulse?.activeUpdateCount ?? 0;
-              const dealCount = matchingPulse?.activeFlashDealsCount ?? 0;
-              const stripSeverity = matchingPulse?.severity ?? 'calm';
-              const stripTab = urgentCount > 0 ? 'alert' : 'update';
-              const stripSummary =
-                urgentCount === 1
-                  ? hd('pulseUrgentSingular', { town: activeCityName })
-                  : urgentCount > 1
-                    ? hd('pulseUrgentPlural', { count: urgentCount, town: activeCityName })
-                    : updateCount > 0 || dealCount > 0
-                      ? hd('pulseCountsSummary', { updates: updateCount, deals: dealCount })
-                      : hd('pulseAllClear', { town: activeCityName });
-              const stripUpdatedLabel = matchingPulse?.updatedAt
-                ? new Date(matchingPulse.updatedAt).toLocaleTimeString(
-                    isKn ? 'kn-IN' : 'en-IN',
-                    { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }
-                  )
-                : hd('pulseLive');
+              const townHubHref =
+                urgentCount > 0 ? `/${locale}/town-hub?tab=alert` : `/${locale}/town-hub`;
+              const quickTiles = [
+                { key: 'all', label: hd('tileAll'), icon: LayoutGrid, href: null },
+                { key: 'kirana_groceries', label: hd('tileKirana'), icon: ShoppingBasket, href: null },
+                { key: 'farm_fresh', label: hd('tileFresh'), icon: Sprout, href: null },
+                { key: 'dairy_bakery', label: hd('tileBakerySweets'), icon: Milk, href: null },
+                { key: 'hotels_tiffins', label: hd('tileHotels'), icon: UtensilsCrossed, href: null },
+                { key: 'pharmacy_health', label: hd('tilePharmacy'), icon: HeartPulse, href: null },
+                { key: 'hardware_electricals', label: hd('tileHardware'), icon: Wrench, href: null },
+                { key: 'town_hub', label: hd('tileTownHub'), icon: Megaphone, href: townHubHref },
+              ] as const;
+
               return (
-                <TodayInTownStrip
-                  townId={selectedCityId || 'default'}
-                  townName={activeCityName}
-                  summary={stripSummary}
-                  severity={stripSeverity}
-                  updatedAtLabel={stripUpdatedLabel}
-                  ctaHref={`/${locale}/town-hub?tab=${stripTab}`}
-                  ariaLabel={hd('pulseAria', { town: activeCityName })}
-                />
+                <>
+                  <section
+                    aria-label={isKn ? 'ತ್ವರಿತ ವಿಭಾಗಗಳು' : 'Quick categories'}
+                    className={`overflow-hidden rounded-3xl bg-surface p-2 shadow-xs transition-[max-height,opacity,transform] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                      gridCollapsed
+                        ? 'pointer-events-none max-h-0 -translate-y-2 p-0 opacity-0'
+                        : 'max-h-[260px] translate-y-0 opacity-100'
+                    }`}
+                  >
+                    <div className="grid grid-cols-4 gap-1">
+                      {quickTiles.map((tile) => {
+                        const TileIcon = tile.icon;
+                        const isTownHub = tile.key === 'town_hub';
+                        const active = tile.href === null && selectedVertical === tile.key;
+                        const tileCls = `group relative flex min-h-[70px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-center transition-all duration-150 ease-out active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:focus-visible:outline-accent ${
+                          active
+                            ? 'bg-brand text-white shadow-2xs dark:bg-info dark:text-canvas'
+                            : 'bg-transparent text-ink hover:bg-surface-subtle'
+                        }`;
+                        const inner = (
+                          <>
+                            <span
+                              className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors duration-150 ${
+                                active
+                                  ? 'bg-white/15 text-white dark:bg-canvas/15 dark:text-canvas'
+                                  : isTownHub
+                                    ? 'bg-info-surface text-brand dark:text-info'
+                                    : 'bg-surface-subtle text-ink-secondary group-hover:text-ink'
+                              }`}
+                            >
+                              <TileIcon
+                                className="h-4.5 w-4.5"
+                                strokeWidth={active ? 2 : 1.75}
+                                aria-hidden="true"
+                              />
+                              {isTownHub && urgentCount > 0 && (
+                                <span
+                                  aria-hidden="true"
+                                  className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5"
+                                >
+                                  <span className="absolute inline-flex h-full w-full rounded-full bg-danger opacity-75 motion-safe:animate-ping" />
+                                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-danger ring-2 ring-surface" />
+                                </span>
+                              )}
+                            </span>
+                            <span
+                              className={`line-clamp-1 w-full text-xs leading-[1.35] ${
+                                active ? 'font-bold' : 'font-medium text-ink-secondary group-hover:text-ink'
+                              }`}
+                            >
+                              {tile.label}
+                            </span>
+                          </>
+                        );
+                        if (tile.href) {
+                          return (
+                            <Link
+                              key={tile.key}
+                              href={tile.href}
+                              aria-label={
+                                urgentCount > 0
+                                  ? hd('townHubAlertAria', { count: urgentCount })
+                                  : tile.label
+                              }
+                              className={tileCls}
+                            >
+                              {inner}
+                            </Link>
+                          );
+                        }
+                        return (
+                          <button
+                            key={tile.key}
+                            type="button"
+                            onClick={() => {
+                              setSelectedVertical(tile.key as StoreVerticalId);
+                              setVisibleStoreCount(12);
+                            }}
+                            className={tileCls}
+                          >
+                            {inner}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+
+                  {/* Compact Sticky Single-Row Pill Bar (Visible while scrolled down) */}
+                  <div
+                    aria-hidden={!gridCollapsed}
+                    className={`sticky top-[104px] z-20 -mx-3 px-3 transition-[opacity,transform,max-height] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:top-[56px] sm:-mx-6 sm:px-6 ${
+                      gridCollapsed
+                        ? 'max-h-14 translate-y-0 py-1.5 opacity-100'
+                        : 'pointer-events-none max-h-0 -translate-y-2 overflow-hidden py-0 opacity-0'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 overflow-x-auto rounded-full bg-surface/95 p-1 shadow-sm backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      {quickTiles.map((tile) => {
+                        const TileIcon = tile.icon;
+                        const active = tile.href === null && selectedVertical === tile.key;
+                        const chipCls = `relative inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold leading-[1.45] transition duration-150 ${
+                          active
+                            ? 'bg-brand text-white dark:bg-info dark:text-canvas'
+                            : 'bg-surface-subtle text-ink-secondary hover:text-ink'
+                        }`;
+                        if (tile.href) {
+                          return (
+                            <Link
+                              key={`mini-${tile.key}`}
+                              href={tile.href}
+                              tabIndex={gridCollapsed ? 0 : -1}
+                              aria-label={
+                                urgentCount > 0
+                                  ? hd('townHubAlertAria', { count: urgentCount })
+                                  : tile.label
+                              }
+                              className={chipCls}
+                            >
+                              <TileIcon className="h-3.5 w-3.5 shrink-0 text-brand dark:text-info" strokeWidth={1.75} aria-hidden="true" />
+                              <span>{tile.label}</span>
+                              {urgentCount > 0 && (
+                                <span
+                                  aria-hidden="true"
+                                  className="h-2 w-2 rounded-full bg-danger"
+                                />
+                              )}
+                            </Link>
+                          );
+                        }
+                        return (
+                          <button
+                            key={`mini-${tile.key}`}
+                            type="button"
+                            tabIndex={gridCollapsed ? 0 : -1}
+                            onClick={() => {
+                              setSelectedVertical(tile.key as StoreVerticalId);
+                              setVisibleStoreCount(12);
+                            }}
+                            className={chipCls}
+                          >
+                            <TileIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={active ? 2 : 1.75} aria-hidden="true" />
+                            <span>{tile.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
               );
             })()}
-
-            {/* Smooth horizontal scrollable category strip (compact height, expanded categories) */}
-            <section aria-label={isKn ? 'ತ್ವರಿತ ವಿಭಾಗಗಳು' : 'Quick categories'}>
-              <div className="flex gap-2.5 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {([
-                  { key: 'all', label: hd('tileAll'), icon: LayoutGrid, href: null },
-                  { key: 'kirana_groceries', label: hd('tileKirana'), icon: ShoppingBasket, href: null },
-                  { key: 'farm_fresh', label: hd('tileFruits'), icon: Sprout, href: null },
-                  { key: 'dairy_bakery', label: hd('tileBakerySweets'), icon: Milk, href: null },
-                  { key: 'hotels_tiffins', label: hd('tileHotels'), icon: UtensilsCrossed, href: null },
-                  { key: 'gifts_novelty', label: hd('tileGifts'), icon: Gift, href: null },
-                  { key: 'stationery_books', label: hd('tileStationery'), icon: NotebookPen, href: null },
-                  { key: 'books', label: hd('tileBooks'), icon: BookOpen, href: null, vertical: 'stationery_books' },
-                  { key: 'pharmacy_health', label: hd('tilePharmacy'), icon: HeartPulse, href: null },
-                  { key: 'hardware_electricals', label: hd('tileHardware'), icon: Wrench, href: null },
-                  { key: 'electronics_accessories', label: hd('tileElectronics'), icon: Cpu, href: null },
-                  { key: 'town_hub', label: hd('tileTownHub'), icon: Megaphone, href: `/${locale}/town-hub` },
-                ] as const).map((tile) => {
-                  const TileIcon = tile.icon;
-                  const targetVertical = 'vertical' in tile ? tile.vertical : tile.key;
-                  const active = tile.href === null && tile.key !== 'books' && selectedVertical === targetVertical;
-                  const tileCls = `flex min-h-[72px] w-[78px] min-w-[78px] shrink-0 snap-start flex-col items-center justify-center gap-1.5 rounded-2xl px-1.5 py-2 text-center transition duration-150 ease-out active:scale-[0.96] ${
-                    active
-                      ? 'bg-brand text-white'
-                      : 'bg-surface-subtle text-ink hover:bg-info-surface/70'
-                  }`;
-                  if (tile.href) {
-                    return (
-                      <Link key={tile.key} href={tile.href} className={tileCls}>
-                        <TileIcon className="h-5 w-5 shrink-0 text-brand dark:text-info" strokeWidth={1.75} aria-hidden="true" />
-                        <span className="line-clamp-2 w-full text-xs font-medium leading-[1.35]">
-                          {tile.label}
-                        </span>
-                      </Link>
-                    );
-                  }
-                  return (
-                    <button
-                      key={tile.key}
-                      type="button"
-                      onClick={() => {
-                        setSelectedVertical(targetVertical as StoreVerticalId);
-                        setVisibleStoreCount(12);
-                      }}
-                      className={tileCls}
-                    >
-                      <TileIcon
-                        className={`h-5 w-5 shrink-0 ${active ? 'text-white' : 'text-ink-secondary'}`}
-                        strokeWidth={active ? 2 : 1.75}
-                        aria-hidden="true"
-                      />
-                      <span className={`line-clamp-2 w-full text-xs leading-[1.35] ${active ? 'font-bold' : 'font-medium'}`}>
-                        {tile.label}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* 3-item featured strip: Town Hub, Flash Deals, Offers */}
-            <section className="grid grid-cols-3 gap-2">
-              <Link
-                href={`/${locale}/town-hub`}
-                className="flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-2 text-xs font-semibold leading-[1.5] text-ink transition hover:border-line-strong active:scale-[0.98]"
-              >
-                <Megaphone className="h-4 w-4 shrink-0 text-brand dark:text-info" strokeWidth={1.75} aria-hidden="true" />
-                <span className="truncate">{hd('featuredTownHub')}</span>
-              </Link>
-              <Link
-                href={`/${locale}/town-hub`}
-                className="flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-2 text-xs font-semibold leading-[1.5] text-ink transition hover:border-line-strong active:scale-[0.98]"
-              >
-                <Flame className="h-4 w-4 shrink-0 text-accent" strokeWidth={1.75} aria-hidden="true" />
-                <span className="truncate">{hd('featuredFlashDeals')}</span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => setOffersExpanded((prev) => !prev)}
-                className="flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-2 text-xs font-semibold leading-[1.5] text-ink transition hover:border-line-strong active:scale-[0.98]"
-              >
-                <BadgePercent className="h-4 w-4 shrink-0 text-success" strokeWidth={1.75} aria-hidden="true" />
-                <span className="truncate">{hd('featuredOffers')}</span>
-              </button>
-            </section>
 
             {/* Horizontal category tab strip with active underline */}
             <section aria-label={isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ ವಿಭಾಗಗಳು' : 'Store types'} className="border-b border-line">
@@ -1330,27 +1393,27 @@ export function HomeStorefrontClient({
               </div>
             </section>
 
-            {/* Collapsible Customer Offer Bar + Expandable Carousel (Soft Warm Cream Container) */}
+            {/* Collapsible Customer Offer Bar + Expandable Carousel (Borderless Soft Tonal Surface) */}
             {publicOffers.length > 0 && (() => {
               const firstOffer = publicOffers[0];
               const hasMoreOffers = publicOffers.length > 1;
               return (
-                <div className="space-y-2 rounded-2xl border border-accent/30 bg-accent-surface p-2 sm:p-2.5">
+                <div className="space-y-2 rounded-2xl bg-accent-surface p-2 dark:bg-accent/10 sm:p-2.5">
                   <button
                     type="button"
                     aria-expanded={offersExpanded}
                     onClick={() => setOffersExpanded((prev) => !prev)}
-                    className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-left text-xs leading-[1.5] text-ink transition hover:bg-surface-subtle"
+                    className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl bg-surface/95 px-3 py-2 text-left text-xs leading-[1.5] text-ink shadow-2xs transition hover:bg-surface"
                   >
                     <span className="flex min-w-0 flex-1 items-start gap-2">
-                      <BadgePercent className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink" strokeWidth={1.75} aria-hidden="true" />
+                      <BadgePercent className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink dark:text-accent" strokeWidth={1.75} aria-hidden="true" />
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-1.5">
                           <span className="font-semibold text-brand dark:text-info">
                             {firstOffer.title}
                           </span>
                           {firstOffer.couponCode && (
-                            <span className="font-code-id shrink-0 whitespace-nowrap rounded-md border border-accent/35 bg-accent-surface px-1.5 py-0.5 text-xs font-semibold leading-[1.5] text-accent-ink">
+                            <span className="font-code-id shrink-0 whitespace-nowrap rounded-md bg-accent-surface px-1.5 py-0.5 text-xs font-semibold leading-[1.5] text-accent-ink dark:bg-accent/15 dark:text-accent">
                               {firstOffer.couponCode}
                             </span>
                           )}
@@ -1362,7 +1425,7 @@ export function HomeStorefrontClient({
                         )}
                       </span>
                     </span>
-                    <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-xs font-semibold leading-[1.5] text-accent-ink">
+                    <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-xs font-semibold leading-[1.5] text-accent-ink dark:text-accent">
                       <span>
                         {hasMoreOffers
                           ? isKn
@@ -1398,7 +1461,7 @@ export function HomeStorefrontClient({
             <section
               id="trusted-stores"
               aria-labelledby="shop-by-stores-heading"
-              className="scroll-mt-28 space-y-3 rounded-2xl border border-line bg-surface p-3 sm:p-4"
+              className="scroll-mt-28 space-y-3 rounded-2xl bg-surface p-3 shadow-2xs sm:p-4"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0 flex-1">
@@ -1421,7 +1484,7 @@ export function HomeStorefrontClient({
                   href={`/${locale}/stores`}
                   prefetch
                   aria-label={isKn ? 'ಎಲ್ಲಾ ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ' : 'View all stores'}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface-subtle text-brand transition hover:bg-info-surface dark:text-info"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-subtle text-brand transition hover:bg-info-surface dark:text-info"
                 >
                   <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </Link>
@@ -1444,10 +1507,10 @@ export function HomeStorefrontClient({
                       type="button"
                       aria-pressed={active}
                       onClick={() => toggleQuickFilter(chip.key)}
-                      className={`hd-hit-expand inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-semibold leading-[1.5] transition ${
+                      className={`hd-hit-expand inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold leading-[1.5] transition ${
                         active
-                          ? 'border-brand bg-brand text-white dark:border-info dark:bg-info dark:text-canvas'
-                          : 'border-line bg-surface-subtle text-ink-secondary hover:border-line-strong'
+                          ? 'bg-brand text-white dark:bg-info dark:text-canvas'
+                          : 'bg-surface-subtle text-ink-secondary hover:text-ink'
                       }`}
                     >
                       {chip.icon === 'dot' ? (
@@ -1522,7 +1585,7 @@ export function HomeStorefrontClient({
                         type="button"
                         aria-expanded={showClosedStores || openStores.length === 0}
                         onClick={() => setShowClosedStores((prev) => !prev)}
-                        className="flex min-h-[40px] w-full items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/80 px-3 text-xs font-bold text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-700"
+                        className="flex min-h-[40px] w-full items-center justify-between rounded-xl bg-surface-subtle px-3 text-xs font-semibold text-ink-secondary transition hover:text-ink"
                       >
                         <span>
                           {isKn
@@ -1570,7 +1633,7 @@ export function HomeStorefrontClient({
                             setLoadingMoreStores(false);
                           }, 120);
                         }}
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-line bg-surface px-6 text-xs font-semibold leading-[1.5] text-brand transition hover:border-line-strong hover:bg-surface-subtle dark:text-info"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl bg-surface-subtle px-6 text-xs font-semibold leading-[1.5] text-brand transition hover:bg-info-surface dark:text-info"
                       >
                         <span>
                           {isKn
@@ -1610,13 +1673,13 @@ export function HomeStorefrontClient({
                 hideStoreSelector
                 hideStoreLabel
                 compactGrid
-                className="rounded-2xl border border-line bg-surface p-3 sm:p-4"
+                className="rounded-2xl bg-surface p-3 shadow-2xs sm:p-4"
                 action={
                   <Link
                     href={`/${locale}/categories`}
                     prefetch
                     aria-label={isKn ? 'ಎಲ್ಲವನ್ನೂ ನೋಡಿ' : 'See all deals'}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface-subtle text-brand transition hover:bg-info-surface dark:text-info"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-subtle text-brand transition hover:bg-info-surface dark:text-info"
                   >
                     <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </Link>

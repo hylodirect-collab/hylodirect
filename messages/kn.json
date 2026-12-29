@@ -1007,7 +1007,20 @@
     "tileGifts": "ಉಡುಗೊರೆ",
     "tileStationery": "ಸ್ಟೇಷನರಿ",
     "tileBooks": "ಪುಸ್ತಕಗಳು",
-    "tileElectronics": "ಗ್ಯಾಜೆಟ್ಸ್"
+    "tileElectronics": "ಗ್ಯಾಜೆಟ್ಸ್",
+    "quickExplore": "ತ್ವರಿತ ಆಯ್ಕೆ",
+    "badgeLive": "ಲೈವ್",
+    "badgeOffers": "ಆಫರ್ಸ್",
+    "badgePopular": "ಜನಪ್ರಿಯ",
+    "townHubAlertAria": "ಟೌನ್ ಹಬ್ ({count} ತುರ್ತು ಎಚ್ಚರಿಕೆ ಸಕ್ರಿಯವಾಗಿದೆ)"
+  },
+  "headerSettings": {
+    "openLabel": "ಭಾಷೆ ಮತ್ತು ಪ್ರದರ್ಶನ ಸೆಟ್ಟಿಂಗ್ಸ್",
+    "menuLabel": "ತ್ವರಿತ ಆದ್ಯತೆಗಳು",
+    "languageLabel": "ಭಾಷೆ",
+    "displayModeLabel": "ಪ್ರದರ್ಶನ ಮೋಡ್",
+    "lightLabel": "ಬೆಳಕು",
+    "darkLabel": "ಗಾಢ"
   },
   "townHubSeed": {
     "title": "QA ಪರೀಕ್ಷಾ ಡೇಟಾ",

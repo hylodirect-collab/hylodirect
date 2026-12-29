@@ -186,6 +186,7 @@ Every screen and module built for **Town Hub (`US-34`–`US-43`)** **must** desi
 | `ActionBottomSheet` | `open`, `onClose`, `title`, `subtitle?`, `children`, `footer?` | **Thumb-friendly bottom sheet on mobile** (`items-end`, `rounded-t-3xl`, drag handle, safe-area inset, `useVisualViewportHeight`, `useBackDismiss`, focus trap, `Escape` close); centered `max-w-md rounded-2xl` on `sm:`+. Replace all centered-only mobile modals. |
 | `EmptyState` | `icon`, `title`, `description`, `ctaLabel?`, `onCta?` | Centered calm block (`rounded-2xl border border-dashed border-line-strong bg-surface p-6 text-center`), single `lucide-react` icon inside `h-12 w-12 rounded-2xl bg-surface-subtle`, bilingual copy, **max 1 CTA** (`min-h-[44px]`). |
 | `CodeDigitStrip` | `code`, `label`, `sublabel?`, `tone?`, `action?` | Soft-tinted rounded strip with individual boxed `tabular-nums` digit chips (`src/components/ui/CodeDigitStrip.tsx`). Shared by Order Pickup/Delivery OTP codes and Town Hub 4-digit Event RSVP passes (`US-42`). |
+| `HeaderSettingsPopover` | `className?` | Anchored header Gear popover (`src/components/customer/HeaderSettingsPopover.tsx`) with instant **Language (`EN \| ಕನ್ನಡ`)** and **Display Mode (`Light \| Dark`, canonical `theme` key)** switches. Closes on outside click, `Escape`, or route change. |
 
 ### 4.2 Mobile Ergonomics Checklist (`360px` Baseline)
 
