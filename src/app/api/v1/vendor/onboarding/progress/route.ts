@@ -4,6 +4,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import {
   CACHE_TAGS,
   cityCatalogTag,
+  collectCursorBatches,
   revalidateCacheTags,
   storeTag,
 } from '@/lib/cache/firestore-cache.server';
@@ -38,31 +39,16 @@ export async function GET(req: NextRequest) {
     const itemsQuery = adminDb
       .collection('store_items')
       .where('storeId', '==', identity.uid);
-    const [storeSnap, counts, settings] = await Promise.all([
+    const [storeSnap, itemDocs, settings] = await Promise.all([
       adminDb.collection('stores').doc(identity.uid).get(),
-      Promise.all([
-        itemsQuery.count().get(),
-        itemsQuery.where('status', '==', 'DRAFT').count().get(),
-        itemsQuery.where('status', '==', 'PENDING_APPROVAL').count().get(),
-        itemsQuery
-          .where('status', 'in', ['CHANGES_REQUESTED', 'REJECTED'])
-          .count()
-          .get(),
-        itemsQuery.where('stockQty', '==', 0).count().get(),
-        itemsQuery.where('imageUrl', '>', '').count().get(),
-      ]),
+      collectCursorBatches(
+        itemsQuery.select('isDeleted', 'status', 'stockQty', 'imageUrl', 'isAvailable'),
+        { batchSize: 100, maxDocs: 500 }
+      ),
       getPlatformSettings(),
     ]);
 
     const storeData = storeSnap.exists ? storeSnap.data()! : null;
-    const [
-      productsCountSnapshot,
-      draftCountSnapshot,
-      pendingCountSnapshot,
-      changesRequestedCountSnapshot,
-      zeroStockCountSnapshot,
-      withImagesCountSnapshot,
-    ] = counts;
     const approvalStatus = deriveStoreApprovalStatus(storeData);
     const minProductsRequired =
       ['SUBMITTED', 'UNDER_REVIEW', 'APPROVED'].includes(approvalStatus) &&
@@ -70,16 +56,30 @@ export async function GET(req: NextRequest) {
         ? storeData.requiredProductsSnapshot
         : settings.minProductsBeforeSubmission;
 
-    const productsCount = productsCountSnapshot.data().count;
-    const draftCount = draftCountSnapshot.data().count;
-    const pendingCount = pendingCountSnapshot.data().count;
-    const changesRequestedCount = changesRequestedCountSnapshot.data().count;
-    const approvedCount = Math.max(
-      0,
-      productsCount - draftCount - pendingCount - changesRequestedCount
-    );
-    const outOfStockCount = zeroStockCountSnapshot.data().count;
-    const withImagesCount = withImagesCountSnapshot.data().count;
+    let productsCount = 0;
+    let draftCount = 0;
+    let pendingCount = 0;
+    let changesRequestedCount = 0;
+    let approvedCount = 0;
+    let activeApprovedCount = 0;
+    let outOfStockCount = 0;
+    let withImagesCount = 0;
+
+    for (const doc of itemDocs) {
+      if (doc.get('isDeleted') === true) continue;
+      productsCount += 1;
+      const st = String(doc.get('status') || 'APPROVED');
+      if (st === 'DRAFT') draftCount += 1;
+      else if (st === 'PENDING_APPROVAL') pendingCount += 1;
+      else if (st === 'CHANGES_REQUESTED' || st === 'REJECTED') changesRequestedCount += 1;
+      else {
+        approvedCount += 1;
+        if (doc.get('isAvailable') !== false) activeApprovedCount += 1;
+      }
+      if (doc.get('stockQty') === 0) outOfStockCount += 1;
+      const img = doc.get('imageUrl');
+      if (typeof img === 'string' && img.trim()) withImagesCount += 1;
+    }
 
     const storeProfileComplete = Boolean(
       storeData &&
@@ -114,6 +114,7 @@ export async function GET(req: NextRequest) {
       requireBankDetails: settings.requireBankDetails,
       storeProfileComplete,
       productsCount,
+      activeApprovedCount,
       withImagesCount,
       draftCount,
       pendingCount,
@@ -148,12 +149,12 @@ export async function POST(req: NextRequest) {
     const itemsQuery = adminDb
       .collection('store_items')
       .where('storeId', '==', identity.uid);
-    const [storeSnap, itemsCountSnapshot, settings] = await Promise.all([
+    const [storeSnap, itemDocs, settings] = await Promise.all([
       adminDb.collection('stores').doc(identity.uid).get(),
-      itemsQuery.count().get(),
+      collectCursorBatches(itemsQuery.select('isDeleted'), { batchSize: 100, maxDocs: 500 }),
       getPlatformSettings(),
     ]);
-    const productCount = itemsCountSnapshot.data().count;
+    const productCount = itemDocs.filter((doc) => doc.get('isDeleted') !== true).length;
 
     if (!storeSnap.exists) {
       return NextResponse.json(

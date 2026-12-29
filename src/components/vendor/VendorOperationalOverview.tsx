@@ -57,6 +57,7 @@ interface VendorOperationalOverviewProps {
 interface ProgressSummary {
   productsCount: number;
   approvedCount: number;
+  activeApprovedCount?: number;
   draftCount: number;
   pendingCount: number;
   changesRequestedCount: number;
@@ -150,6 +151,10 @@ export function VendorOperationalOverview({
       setProgressStats({
         productsCount: normalizeCount(result.productsCount),
         approvedCount: normalizeCount(result.approvedCount),
+        activeApprovedCount:
+          typeof result.activeApprovedCount === 'number'
+            ? normalizeCount(result.activeApprovedCount)
+            : undefined,
         draftCount: normalizeCount(result.draftCount),
         pendingCount: normalizeCount(result.pendingCount),
         changesRequestedCount: normalizeCount(result.changesRequestedCount),
@@ -309,7 +314,7 @@ export function VendorOperationalOverview({
   const eligibleHomeShelfCount =
     progressStats !== null
       ? store.isApproved
-        ? progressStats.approvedCount
+        ? (progressStats.activeApprovedCount ?? progressStats.approvedCount)
         : Math.max(0, progressStats.productsCount - progressStats.changesRequestedCount)
       : minRequired;
   const productCountNow = progressStats?.productsCount ?? 0;
@@ -527,6 +532,7 @@ export function VendorOperationalOverview({
         <LowCatalogueWarningBanner
           currentCount={eligibleHomeShelfCount}
           minRequired={minRequired}
+          totalShelfCount={progressStats.productsCount}
           isKn={isKn}
           isStoreApproved={Boolean(store.isApproved)}
           ctaLabel={

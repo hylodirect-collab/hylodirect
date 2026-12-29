@@ -193,22 +193,44 @@ export async function GET(req: NextRequest) {
     const pageSize = clampPageSize(searchParams.get('limit'), 50, 10, 50);
     const includeMasters = searchParams.get('includeMasters') === '1';
 
-    const [storeItemsPage, storeItemCount, categories, settings, masterTotalCount] = await Promise.all([
+    const [storeItemsPage, categories, settings, masterTotalCount] = await Promise.all([
       queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
         collectionName: 'store_items',
         baseQuery: adminDb.collection('store_items').where('storeId', '==', store.id),
         pageSize,
         cursor: storeCursor,
       }),
-      adminDb
-        .collection('store_items')
-        .where('storeId', '==', store.id)
-        .count()
-        .get(),
       getCachedCategories(false),
       getPlatformSettings(),
       getCachedMasterItemCount(),
     ]);
+
+    const visibleStoreItems = storeItemsPage.items.filter((i) => i.isDeleted !== true);
+    let storeItemTotalCount = visibleStoreItems.length;
+    let storeItemActiveCount = visibleStoreItems.filter((i) => {
+      const st = String(i.status || 'APPROVED');
+      return st === 'APPROVED' && i.isAvailable !== false;
+    }).length;
+
+    if (storeCursor || storeItemsPage.hasMore) {
+      const allDocs = await collectCursorBatches(
+        adminDb
+          .collection('store_items')
+          .where('storeId', '==', store.id)
+          .select('isDeleted', 'status', 'isAvailable'),
+        { batchSize: 100, maxDocs: 500 }
+      );
+      storeItemTotalCount = 0;
+      storeItemActiveCount = 0;
+      for (const doc of allDocs) {
+        if (doc.get('isDeleted') === true) continue;
+        storeItemTotalCount += 1;
+        const st = String(doc.get('status') || 'APPROVED');
+        if (st === 'APPROVED' && doc.get('isAvailable') !== false) {
+          storeItemActiveCount += 1;
+        }
+      }
+    }
 
     let masterItemsSlice: Awaited<ReturnType<typeof getCachedMasterCatalogList>> = [];
     let nextMasterCursor: string | null = null;
@@ -230,8 +252,9 @@ export async function GET(req: NextRequest) {
       masterTotalCount,
       nextMasterCursor,
       hasMoreMasters,
-      storeItems: storeItemsPage.items.filter((i) => i.isDeleted !== true),
-      storeItemTotalCount: storeItemCount.data().count,
+      storeItems: visibleStoreItems,
+      storeItemTotalCount,
+      storeItemActiveCount,
       nextStoreCursor: storeItemsPage.nextCursor,
       hasMoreStoreItems: storeItemsPage.hasMore,
       categories,
@@ -1040,6 +1063,7 @@ export async function DELETE(req: NextRequest) {
     }
     await itemRef.delete();
     await adminDb.collection('seller_sku_submissions').doc(itemId).delete().catch(() => undefined);
+    await syncStoreProductStats(store.id).catch(() => undefined);
     revalidateCacheTags([
       CACHE_TAGS.STORE_ITEMS,
       CACHE_TAGS.CITY_CATALOG,

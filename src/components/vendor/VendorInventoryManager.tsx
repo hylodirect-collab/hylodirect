@@ -134,6 +134,7 @@ export function VendorInventoryManager({
   const [unfilteredAvailableMasterCount, setUnfilteredAvailableMasterCount] = useState<number | null>(null);
   const [masterFilteredTotal, setMasterFilteredTotal] = useState<number | null>(null);
   const [storeItemTotalCount, setStoreItemTotalCount] = useState<number | null>(null);
+  const [storeItemActiveCount, setStoreItemActiveCount] = useState<number | null>(null);
   const [masterNextCursor, setMasterNextCursor] = useState<string | null>(null);
   const [masterHasMore, setMasterHasMore] = useState(false);
   const [masterLoading, setMasterLoading] = useState(false);
@@ -256,6 +257,7 @@ export function VendorInventoryManager({
       const result = (await response.json()) as {
         masterTotalCount?: number;
         storeItemTotalCount?: number;
+        storeItemActiveCount?: number;
         storeItems?: StoreItem[];
         categories?: CategoryConfig[];
         settings?: {
@@ -282,6 +284,9 @@ export function VendorInventoryManager({
       }
       if (typeof result.storeItemTotalCount === 'number') {
         setStoreItemTotalCount(result.storeItemTotalCount);
+      }
+      if (typeof result.storeItemActiveCount === 'number') {
+        setStoreItemActiveCount(result.storeItemActiveCount);
       }
       setUnfilteredAvailableMasterCount(null);
       setStoreItems(mine);
@@ -527,7 +532,13 @@ export function VendorInventoryManager({
   }, [masterCatalogTotal, shelfMasterCount, unfilteredAvailableMasterCount]);
 
   const eligibleShelfCount = useMemo(() => {
-    const activeLoaded = storeItems.filter((item) => {
+    if (store.isApproved && typeof storeItemActiveCount === 'number') {
+      return storeItemActiveCount;
+    }
+    if (!store.isApproved && typeof storeItemTotalCount === 'number') {
+      return storeItemTotalCount;
+    }
+    return storeItems.filter((item) => {
       const st = item.status || 'APPROVED';
       if (st === 'REJECTED' || st === 'CHANGES_REQUESTED') return false;
       if (store.isApproved) {
@@ -535,15 +546,7 @@ export function VendorInventoryManager({
       }
       return true;
     }).length;
-    if (
-      typeof storeItemTotalCount === 'number' &&
-      storeItemTotalCount > storeItems.length &&
-      activeLoaded >= storeItems.length
-    ) {
-      return storeItemTotalCount;
-    }
-    return activeLoaded;
-  }, [storeItems, store.isApproved, storeItemTotalCount]);
+  }, [storeItems, store.isApproved, storeItemTotalCount, storeItemActiveCount]);
 
   const filteredShelf = useMemo(() => {
     const q = shelfSearch.trim().toLowerCase();
@@ -912,6 +915,11 @@ export function VendorInventoryManager({
       setStoreItems((prev) =>
         prev.map((x) => (x.id === item.id ? { ...x, isAvailable: nextAvail } : x))
       );
+      if ((item.status || 'APPROVED') === 'APPROVED') {
+        setStoreItemActiveCount((prev) =>
+          typeof prev === 'number' ? Math.max(0, prev + (nextAvail ? 1 : -1)) : prev
+        );
+      }
       onInventoryChanged?.();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Update failed.');
@@ -1472,6 +1480,7 @@ export function VendorInventoryManager({
           <LowCatalogueWarningBanner
             currentCount={eligibleShelfCount}
             minRequired={minProductsRequired}
+            totalShelfCount={storeItemTotalCount ?? storeItems.length}
             isKn={isKn}
             isStoreApproved={Boolean(store.isApproved)}
             ctaLabel={isKn ? 'ಮಾಸ್ಟರ್‌ನಿಂದ ಸೇರಿಸಿ' : 'Add from Master Catalogue'}
@@ -1820,6 +1829,7 @@ export function VendorInventoryManager({
           <LowCatalogueWarningBanner
             currentCount={eligibleShelfCount}
             minRequired={minProductsRequired}
+            totalShelfCount={storeItemTotalCount ?? storeItems.length}
             isKn={isKn}
             isStoreApproved={Boolean(store.isApproved)}
             ctaLabel={isKn ? 'ಹೊಸ SKU ರಚಿಸಿ' : 'Create New SKU'}
@@ -2180,6 +2190,7 @@ export function VendorInventoryManager({
           <LowCatalogueWarningBanner
             currentCount={eligibleShelfCount}
             minRequired={minProductsRequired}
+            totalShelfCount={storeItemTotalCount ?? storeItems.length}
             isKn={isKn}
             isStoreApproved={Boolean(store.isApproved)}
             ctaLabel={isKn ? 'ಮಾಸ್ಟರ್‌ನಿಂದ ಸೇರಿಸಿ' : 'Add from Master Catalogue'}
