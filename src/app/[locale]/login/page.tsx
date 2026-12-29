@@ -224,7 +224,7 @@ function CustomerAuthContent() {
       recoveryParam: string | null;
       refCode: string | null;
     }) => {
-      if (modeParam === 'signup' && recoveryParam !== 'admin') setMode('signup');
+      if ((modeParam === 'signup' || modeParam === 'register') && recoveryParam !== 'admin') setMode('signup');
       if (recoveryParam === 'admin') {
         setIsAdminRecoveryMode(true);
         setMode('signin');

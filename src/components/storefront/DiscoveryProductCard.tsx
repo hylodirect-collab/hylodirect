@@ -48,6 +48,7 @@ interface Props {
   layout?: 'grid' | 'carousel';
   hideStoreSelector?: boolean;
   hideStoreLabel?: boolean;
+  hideShareButton?: boolean;
   compactGrid?: boolean;
 }
 
@@ -103,6 +104,7 @@ export function DiscoveryProductCard({
   layout = 'grid',
   hideStoreSelector = false,
   hideStoreLabel = false,
+  hideShareButton = false,
   compactGrid = false,
 }: Props) {
   const isKn = locale === 'kn';
@@ -378,14 +380,16 @@ export function DiscoveryProductCard({
             locale={locale}
             className="h-8 w-8 border-line bg-surface/95"
           />
-          <ShareProductButton
-            productPath={`/${locale}/store/${encodeURIComponent(activeOffer.storeId)}/product/${encodeURIComponent(activeOffer.storeItemId)}`}
-            productName={displayName}
-            unit={activeOffer.unit}
-            price={activeOffer.sellingPrice}
-            locale={locale}
-            className="h-8 w-8 border-line bg-surface/95"
-          />
+          {!hideShareButton && (
+            <ShareProductButton
+              productPath={`/${locale}/store/${encodeURIComponent(activeOffer.storeId)}/product/${encodeURIComponent(activeOffer.storeItemId)}`}
+              productName={displayName}
+              unit={activeOffer.unit}
+              price={activeOffer.sellingPrice}
+              locale={locale}
+              className="h-8 w-8 border-line bg-surface/95"
+            />
+          )}
         </div>
       </div>
 
@@ -665,13 +669,13 @@ export function DiscoveryProductCard({
           )}
         </div>
 
-        <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-2">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-1.5 border-t border-line pt-2">
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0">
               <span className="whitespace-nowrap text-sm font-bold leading-[1.5] text-ink tabular-nums">
                 ₹{shownPrice}
               </span>
-              {activeOffer.mrp > activeOffer.sellingPrice && qty === 0 && (
+              {activeOffer.mrp > activeOffer.sellingPrice && qty === 0 && activeOffer.inStock && activeOffer.stockQty !== 0 && (
                 <span className="whitespace-nowrap text-xs font-normal leading-[1.5] text-muted line-through tabular-nums">
                   ₹{activeOffer.mrp}
                 </span>

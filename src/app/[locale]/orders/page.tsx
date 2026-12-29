@@ -1642,7 +1642,8 @@ export default function CustomerOrdersPage() {
                         )}
 
                         {ACTIVE_STATUSES.has(ord.status) &&
-                          (ord.isLockedForEdit || ord.isLockedForCancel) && (
+                          (ord.isLockedForEdit || ord.isLockedForCancel) &&
+                          !['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'NO_SHOW_DISPUTED'].includes(ord.status) && (
                           <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
                             <Lock className="h-3.5 w-3.5" />
                             <span>

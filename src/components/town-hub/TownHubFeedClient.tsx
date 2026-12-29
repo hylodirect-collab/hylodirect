@@ -37,10 +37,10 @@ interface TownHubFeedClientProps {
   locale: 'en' | 'kn';
 }
 
-function formatUpdatedClock(iso: string | null | undefined, locale: 'en' | 'kn'): string {
-  if (!iso) return '--:--';
+function formatUpdatedClock(iso: string | null | undefined, locale: 'en' | 'kn'): string | null {
+  if (!iso) return null;
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '--:--';
+  if (Number.isNaN(d.getTime())) return null;
   return d.toLocaleTimeString(locale === 'kn' ? 'kn-IN' : 'en-IN', {
     hour: '2-digit',
     minute: '2-digit',
@@ -64,6 +64,8 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   const [reloadNonce, setReloadNonce] = useState(0);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardInitialMode, setWizardInitialMode] = useState<'rent' | 'flash_deal' | null>(null);
+  const [guestSheetOpen, setGuestSheetOpen] = useState(false);
+  const [guestPostMode, setGuestPostMode] = useState<'rent' | 'flash_deal'>('rent');
   const [toast, setToast] = useState<string | null>(null);
   const [reportTargetId, setReportTargetId] = useState<string | null>(null);
   const [savedIds, setSavedIds] = useState<Record<string, true>>({});
@@ -139,13 +141,26 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   }, [townId, activeTab, reloadNonce]);
 
   const handleOpenPost = (mode: 'rent' | 'flash_deal' | null = null) => {
+    const resolvedMode: 'rent' | 'flash_deal' = mode === 'flash_deal' ? 'flash_deal' : 'rent';
     if (!user) {
-      router.push(createSignInHref(locale, `/${locale}/town-hub`));
+      setGuestPostMode(resolvedMode);
+      setGuestSheetOpen(true);
       return;
     }
-    setWizardInitialMode(mode);
+    setWizardInitialMode(resolvedMode);
     setWizardOpen(true);
   };
+
+  useEffect(() => {
+    if (!user || typeof window === 'undefined') return;
+    const postParam = new URLSearchParams(window.location.search).get('post');
+    if (postParam === 'rent' || postParam === 'flash_deal') {
+      queueMicrotask(() => {
+        setWizardInitialMode(postParam);
+        setWizardOpen(true);
+      });
+    }
+  }, [user]);
 
   const handleShare = async (listing: PublicTownListing) => {
     const url =
@@ -171,6 +186,8 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
       : summary && summary.advisoryUpdatesCount > 0
         ? 'advisory'
         : 'calm';
+
+  const updatedClock = formatUpdatedClock(summary?.latestUpdatedAt, locale);
 
   const pulseSummaryText =
     summary && (summary.activeUpdatesCount > 0 || summary.activeFlashDealsCount > 0)
@@ -268,9 +285,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             townName={townName}
             summary={pulseSummaryText}
             severity={severity}
-            updatedAtLabel={t('updatedAt', {
-              time: formatUpdatedClock(summary?.latestUpdatedAt, locale),
-            })}
+            updatedAtLabel={updatedClock ? t('updatedAt', { time: updatedClock }) : t('noUpdatesToday')}
             ctaHref={`/${locale}/town-hub`}
             ariaLabel={t('pulseAria', { town: townName })}
           />
@@ -348,7 +363,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                   body={item.body}
                   windowText={item.windowText}
                   sourceLabel={`${t('sourcePrefix')}: ${item.sourceLabel}`}
-                  verifiedAtLabel={formatUpdatedClock(item.updatedAt, locale)}
+                  verifiedAtLabel={formatUpdatedClock(item.updatedAt, locale) || t('noUpdatesToday')}
                   partnerCredit={
                     item.partnerCredit
                       ? {
@@ -462,6 +477,35 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
           setReloadNonce((n) => n + 1);
         }}
       />
+
+      <ActionBottomSheet
+        open={guestSheetOpen}
+        onClose={() => setGuestSheetOpen(false)}
+        title={t('guestPostTitle', { town: townName || t('pageTitle') })}
+        subtitle={t('guestPostDesc', { town: townName || t('pageTitle') })}
+        footer={
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Link
+              href={`/${locale}/login?mode=signup&next=${encodeURIComponent(`/${locale}/town-hub?post=${guestPostMode}`)}`}
+              onClick={() => setGuestSheetOpen(false)}
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-sm font-semibold leading-[1.5] text-ink transition duration-150 ease-out hover:bg-surface-subtle active:scale-[0.98] sm:w-auto"
+            >
+              {t('guestCreateCta')}
+            </Link>
+            <Link
+              href={createSignInHref(locale, `/${locale}/town-hub?post=${guestPostMode}`)}
+              onClick={() => setGuestSheetOpen(false)}
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold leading-[1.5] text-white transition duration-150 ease-out hover:bg-brand-hover active:scale-[0.98] sm:w-auto"
+            >
+              {t('guestSignInCta')}
+            </Link>
+          </div>
+        }
+      >
+        <p className="text-xs leading-[1.55] text-ink-secondary">
+          {t('pageSubtitle')}
+        </p>
+      </ActionBottomSheet>
 
       <ActionBottomSheet
         open={Boolean(reportTargetId)}
