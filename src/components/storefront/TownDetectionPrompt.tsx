@@ -22,7 +22,6 @@ import {
   getGoogleMapsBrowserKey,
   loadGoogleMapsScript,
 } from '@/lib/location/google-maps-loader';
-import { haversineDistanceKm, SHIGGAON_CENTER } from '@/lib/location/delivery-pin';
 import {
   isValidIndianMobile,
   normalizeIndianMobile,
@@ -187,12 +186,6 @@ function matchServiceableCity(
     if (byName) return byName;
   }
 
-  // Coordinate proximity fallback for Shiggaon (12 km radius).
-  const shiggaon = cities.find((c) => c.id === 'shiggaon');
-  if (shiggaon && haversineDistanceKm({ lat: geo.lat, lng: geo.lng }, SHIGGAON_CENTER) <= 12) {
-    return shiggaon;
-  }
-
   return null;
 }
 
@@ -270,8 +263,7 @@ export function TownDetectionPrompt({
     }, 3600);
   }, []);
 
-  const fallbackCityId =
-    cities.find((c) => c.id === 'shiggaon')?.id || cities[0]?.id || 'shiggaon';
+  const fallbackCityId = cities[0]?.id || '';
 
   const selectServiceableCity = useCallback(
     (city: CityConfig, showBanner = true) => {
@@ -290,7 +282,9 @@ export function TownDetectionPrompt({
     const city = cities.find((c) => c.id === fallbackCityId);
     const label = city
       ? (isKn ? city.name?.kn : city.name?.en) || city.name?.en || city.id
-      : 'Shiggaon';
+      : isKn
+        ? 'ನಿಮ್ಮ ಊರು'
+        : 'Your town';
     saveTownChoice({ cityId: fallbackCityId, townName: label, serviceable: false });
     onTownSelected(fallbackCityId);
     setView('hidden');
@@ -300,7 +294,9 @@ export function TownDetectionPrompt({
     const city = cities.find((c) => c.id === fallbackCityId);
     const label = city
       ? (isKn ? city.name?.kn : city.name?.en) || city.name?.en || city.id
-      : 'Shiggaon';
+      : isKn
+        ? 'ನಿಮ್ಮ ಊರು'
+        : 'Your town';
     saveTownChoice({ cityId: fallbackCityId, townName: label, serviceable: true });
     setView('hidden');
   }, [cities, fallbackCityId, isKn]);

@@ -49,7 +49,6 @@ async function revalidateCatalogEverywhere(
   extraStoreIds: string[] = []
 ) {
   const uniqueCities = [...new Set(cityIds.map((c) => c.trim().toLowerCase()).filter(Boolean))];
-  if (uniqueCities.length === 0) uniqueCities.push('shiggaon');
 
   await bumpPublicConfigVersion('storefront_merchandising_updated').catch(() => undefined);
 
@@ -136,7 +135,7 @@ export async function GET(req: NextRequest) {
           id: s.id,
           name: (raw.name as { en?: string; kn?: string }) || { en: s.id, kn: s.id },
           ownerName: String(raw.ownerName || ''),
-          cityId: String(raw.cityId || 'shiggaon'),
+          cityId: String(raw.cityId || '').trim().toLowerCase(),
           storeCategory: String(raw.storeCategory || ''),
           logoUrl: String(raw.logoUrl || ''),
           isOpen: typeof raw.isOpen === 'boolean' ? raw.isOpen : true,
@@ -223,7 +222,7 @@ export async function GET(req: NextRequest) {
         selectedStore = {
           id: storeSnap.id,
           name: d.name || { en: storeSnap.id, kn: storeSnap.id },
-          cityId: String(d.cityId || 'shiggaon'),
+          cityId: String(d.cityId || '').trim().toLowerCase(),
           storeCategory: String(d.storeCategory || ''),
           logoUrl: String(d.logoUrl || ''),
           bannerUrl: String(d.bannerUrl || ''),
@@ -378,7 +377,7 @@ export async function PATCH(req: NextRequest) {
         return NextResponse.json({ error: 'Store not found.' }, { status: 404 });
       }
       const current = storeSnap.data()!;
-      const cityId = String(current.cityId || 'shiggaon').toLowerCase();
+      const cityId = String(current.cityId || '').trim().toLowerCase();
 
       const logoUrl = typeof body.logoUrl === 'string' ? body.logoUrl.trim() : '';
       const bannerUrl = typeof body.bannerUrl === 'string' ? body.bannerUrl.trim() : '';
@@ -649,7 +648,7 @@ export async function PATCH(req: NextRequest) {
       }
       const bannerData = bannerSnap.data()!;
       const storeId = String(bannerData.storeId || '');
-      const cityId = String(bannerData.cityId || 'shiggaon').toLowerCase();
+      const cityId = String(bannerData.cityId || '').trim().toLowerCase();
 
       const patch: Record<string, unknown> = { updatedAt: nowIso };
       if (typeof body.isPaused === 'boolean') patch.isPaused = body.isPaused;

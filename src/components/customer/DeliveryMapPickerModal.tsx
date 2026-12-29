@@ -18,7 +18,6 @@ import { clientAuth } from '@/lib/firebase/client';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { useVisualViewportHeight } from '@/hooks/useVisualViewportHeight';
 import {
-  SHIGGAON_CENTER,
   formatCoordinates,
   haversineDistanceKm,
   type StructuredPinAddress,
@@ -31,6 +30,11 @@ import {
   type GoogleMapsNamespace,
 } from '@/lib/location/google-maps-loader';
 import type { DeliveryLocation } from '@/types/order';
+
+const DEFAULT_INDIA_CENTER: Readonly<{ lat: number; lng: number }> = {
+  lat: 20.5937,
+  lng: 78.9629,
+};
 
 interface DeliveryMapPickerModalProps {
   open: boolean;
@@ -175,7 +179,7 @@ export function DeliveryMapPickerModal({
   locale,
   addressQuery,
   pincode,
-  cityId = 'shiggaon',
+  cityId = '',
   defaultLabelChip = 'Home',
   initialLocation,
   confirmLabel,
@@ -210,7 +214,7 @@ export function DeliveryMapPickerModal({
   const [coords, setCoords] = useState<{ lat: number; lng: number }>(() =>
     initialLocation
       ? { lat: initialLocation.lat, lng: initialLocation.lng }
-      : { lat: SHIGGAON_CENTER.lat, lng: SHIGGAON_CENTER.lng }
+      : { lat: DEFAULT_INDIA_CENTER.lat, lng: DEFAULT_INDIA_CENTER.lng }
   );
   const [dragging, setDragging] = useState(false);
   const [layerMode, setLayerMode] = useState<'roadmap' | 'hybrid'>('roadmap');
@@ -228,25 +232,42 @@ export function DeliveryMapPickerModal({
   const [houseOrShopNo, setHouseOrShopNo] = useState('');
   const [streetArea, setStreetArea] = useState(() => addressQuery.trim());
   const [landmark, setLandmark] = useState(() => initialLocation?.label || '');
-  const [pinCodeInput, setPinCodeInput] = useState(() => pincode || '581205');
+  const [pinCodeInput, setPinCodeInput] = useState(() => pincode || '');
   const [labelChip, setLabelChip] = useState<'Home' | 'Work' | 'Shop'>(defaultLabelChip);
 
-  const activeCity = publicConfig.cities?.[cityId] || Object.values(publicConfig.cities || {})[0];
+  const activeCity =
+    (cityId ? publicConfig.cities?.[cityId] : undefined) ||
+    Object.values(publicConfig.cities || {}).find((c) => c.isActive);
   const activePincodes = useMemo(
-    () => (activeCity?.pincodes && activeCity.pincodes.length > 0 ? activeCity.pincodes : ['581205']),
+    () => (activeCity?.pincodes && activeCity.pincodes.length > 0 ? activeCity.pincodes : []),
     [activeCity]
   );
+  const activeTownCenter = useMemo(() => {
+    const maybeCenter = (activeCity as { center?: { lat?: number; lng?: number } } | undefined)
+      ?.center;
+    if (
+      maybeCenter &&
+      typeof maybeCenter.lat === 'number' &&
+      typeof maybeCenter.lng === 'number' &&
+      Number.isFinite(maybeCenter.lat) &&
+      Number.isFinite(maybeCenter.lng)
+    ) {
+      return { lat: maybeCenter.lat, lng: maybeCenter.lng };
+    }
+    return null;
+  }, [activeCity]);
 
   const townDistanceKm = useMemo(
-    () => haversineDistanceKm(coords, SHIGGAON_CENTER),
-    [coords]
+    () => (activeTownCenter ? haversineDistanceKm(coords, activeTownCenter) : 0),
+    [coords, activeTownCenter]
   );
   const isOutsideTownBoundary = useMemo(() => {
-    const tooFar = townDistanceKm > 12;
+    const tooFar = activeTownCenter ? townDistanceKm > 12 : false;
     const cleanPin = pinCodeInput.trim();
-    const wrongPincode = cleanPin.length === 6 && !activePincodes.includes(cleanPin);
+    const wrongPincode =
+      activePincodes.length > 0 && cleanPin.length === 6 && !activePincodes.includes(cleanPin);
     return tooFar || wrongPincode;
-  }, [townDistanceKm, pinCodeInput, activePincodes]);
+  }, [activeTownCenter, townDistanceKm, pinCodeInput, activePincodes]);
 
   const performReverseGeocode = useCallback(async (lat: number, lng: number) => {
     const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
@@ -531,7 +552,10 @@ export function DeliveryMapPickerModal({
       if (geocoderRef.current) {
         const geoResults = await new Promise<GoogleGeocoderResult[]>((resolve) => {
           geocoderRef.current!.geocode(
-            { address: `${q}, Shiggaon, Karnataka, India`, region: 'IN' },
+            {
+              address: `${q}${activeCity?.name?.en ? `, ${activeCity.name.en}` : ''}, India`,
+              region: 'IN',
+            },
             (results, status) => {
               if (status === 'OK' && results) resolve(results.slice(0, 4));
               else resolve([]);
@@ -596,8 +620,8 @@ export function DeliveryMapPickerModal({
     if (!open) return;
 
     let cancelled = false;
-    const startLat = initialLocation?.lat ?? SHIGGAON_CENTER.lat;
-    const startLng = initialLocation?.lng ?? SHIGGAON_CENTER.lng;
+    const startLat = initialLocation?.lat ?? activeTownCenter?.lat ?? DEFAULT_INDIA_CENTER.lat;
+    const startLng = initialLocation?.lng ?? activeTownCenter?.lng ?? DEFAULT_INDIA_CENTER.lng;
     const browserKey = getGoogleMapsBrowserKey();
 
     queueMicrotask(() => {
@@ -605,7 +629,7 @@ export function DeliveryMapPickerModal({
       setCoords({ lat: startLat, lng: startLng });
       setStreetArea(addressQuery.trim());
       setLandmark(initialLocation?.label || '');
-      setPinCodeInput(pincode || activePincodes[0] || '581205');
+      setPinCodeInput(pincode || activePincodes[0] || '');
       setLabelChip(defaultLabelChip);
       setLayerMode('roadmap');
       setSearchMatches([]);
@@ -985,8 +1009,8 @@ export function DeliveryMapPickerModal({
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
               <span>
                 {isKn
-                  ? `ಈ ಪಿನ್ (${townDistanceKm.toFixed(1)} ಕಿ.ಮೀ ದೂರ) ಅಥವಾ ಪಿನ್‌ಕೋಡ್ ಸಕ್ರಿಯ ಸೇವಾ ವಲಯದ (${activePincodes.join(', ')}) ಹೊರಗಿರಬಹುದು.`
-                  : `This pin (~${townDistanceKm.toFixed(1)} km from center) or pincode may be outside ${activeCity?.name?.en || 'Shiggaon'}'s active delivery zone (${activePincodes.join(', ')}).`}
+                  ? `ಈ ಪಿನ್${activeTownCenter ? ` (${townDistanceKm.toFixed(1)} ಕಿ.ಮೀ ದೂರ)` : ''} ಅಥವಾ ಪಿನ್‌ಕೋಡ್ ಸಕ್ರಿಯ ಸೇವಾ ವಲಯದ${activePincodes.length ? ` (${activePincodes.join(', ')})` : ''} ಹೊರಗಿರಬಹುದು.`
+                  : `This pin${activeTownCenter ? ` (~${townDistanceKm.toFixed(1)} km from center)` : ''} or pincode may be outside ${activeCity?.name?.en || 'your town'}'s active delivery zone${activePincodes.length ? ` (${activePincodes.join(', ')})` : ''}.`}
               </span>
             </div>
           )}
@@ -1014,7 +1038,7 @@ export function DeliveryMapPickerModal({
                   maxLength={6}
                   value={pinCodeInput}
                   onChange={(e) => setPinCodeInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="581205"
+                  placeholder={activePincodes[0] || (isKn ? '6 ಅಂಕಿಗಳ ಪಿನ್' : '6-digit PIN')}
                   className="min-h-[44px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-base font-bold text-slate-900 dark:text-slate-100 sm:text-xs"
                 />
               </label>

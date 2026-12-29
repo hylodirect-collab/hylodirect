@@ -430,15 +430,16 @@ export async function POST(req: NextRequest) {
 
       if (importedCount > 0) {
         await batch.commit();
+        const storeCityId = String(store.cityId || '').trim().toLowerCase();
         await Promise.all([
           syncStoreProductStats(store.id),
-          markCityCatalogSummaryDirty(store.cityId || 'shiggaon'),
+          storeCityId ? markCityCatalogSummaryDirty(storeCityId) : Promise.resolve(),
         ]);
         revalidateCacheTags([
           CACHE_TAGS.STORE_ITEMS,
           CACHE_TAGS.STORES,
           CACHE_TAGS.CITY_CATALOG,
-          cityCatalogTag(store.cityId || 'shiggaon'),
+          ...(storeCityId ? [cityCatalogTag(storeCityId)] : []),
           CACHE_TAGS.ADMIN_OVERVIEW,
         ]);
       }
@@ -606,15 +607,16 @@ export async function POST(req: NextRequest) {
       if (txShelfError) {
         return NextResponse.json({ error: txShelfError }, { status: 409 });
       }
+      const storeCityId = String(store.cityId || '').trim().toLowerCase();
       await Promise.all([
         syncStoreProductStats(store.id),
-        markCityCatalogSummaryDirty(store.cityId || 'shiggaon'),
+        storeCityId ? markCityCatalogSummaryDirty(storeCityId) : Promise.resolve(),
       ]);
       revalidateCacheTags([
         CACHE_TAGS.STORE_ITEMS,
         CACHE_TAGS.STORES,
         CACHE_TAGS.CITY_CATALOG,
-        cityCatalogTag(store.cityId || 'shiggaon'),
+        ...(storeCityId ? [cityCatalogTag(storeCityId)] : []),
         CACHE_TAGS.ADMIN_OVERVIEW,
       ]);
       return NextResponse.json({ item: { id: storeItemRef.id, ...payload } }, { status: 201 });
@@ -709,15 +711,16 @@ export async function POST(req: NextRequest) {
     if (txAddError) {
       return NextResponse.json({ error: txAddError.message }, { status: txAddError.status });
     }
+    const storeCityId = String(store.cityId || '').trim().toLowerCase();
     await Promise.all([
       syncStoreProductStats(store.id),
-      markCityCatalogSummaryDirty(store.cityId || 'shiggaon'),
+      storeCityId ? markCityCatalogSummaryDirty(storeCityId) : Promise.resolve(),
     ]);
     revalidateCacheTags([
       CACHE_TAGS.STORE_ITEMS,
       CACHE_TAGS.STORES,
       CACHE_TAGS.CITY_CATALOG,
-      cityCatalogTag(store.cityId || 'shiggaon'),
+      ...(storeCityId ? [cityCatalogTag(storeCityId)] : []),
       CACHE_TAGS.ADMIN_OVERVIEW,
     ]);
     return NextResponse.json({
@@ -959,10 +962,11 @@ export async function PUT(req: NextRequest) {
     }
 
     await itemRef.update(patch);
+    const storeCityId = String(store.cityId || '').trim().toLowerCase();
     revalidateCacheTags([
       CACHE_TAGS.STORE_ITEMS,
       CACHE_TAGS.CITY_CATALOG,
-      cityCatalogTag(store.cityId || 'shiggaon'),
+      ...(storeCityId ? [cityCatalogTag(storeCityId)] : []),
       CACHE_TAGS.ADMIN_OVERVIEW,
     ]);
     const updated = await itemRef.get();
@@ -1012,10 +1016,11 @@ export async function PATCH(req: NextRequest) {
     }
 
     await itemRef.update(patch);
+    const storeCityId = String(store.cityId || '').trim().toLowerCase();
     revalidateCacheTags([
       CACHE_TAGS.STORE_ITEMS,
       CACHE_TAGS.CITY_CATALOG,
-      cityCatalogTag(store.cityId || 'shiggaon'),
+      ...(storeCityId ? [cityCatalogTag(storeCityId)] : []),
       CACHE_TAGS.ADMIN_OVERVIEW,
     ]);
 
@@ -1064,10 +1069,11 @@ export async function DELETE(req: NextRequest) {
     await itemRef.delete();
     await adminDb.collection('seller_sku_submissions').doc(itemId).delete().catch(() => undefined);
     await syncStoreProductStats(store.id).catch(() => undefined);
+    const storeCityId = String(store.cityId || '').trim().toLowerCase();
     revalidateCacheTags([
       CACHE_TAGS.STORE_ITEMS,
       CACHE_TAGS.CITY_CATALOG,
-      cityCatalogTag(store.cityId || 'shiggaon'),
+      ...(storeCityId ? [cityCatalogTag(storeCityId)] : []),
       CACHE_TAGS.ADMIN_OVERVIEW,
     ]);
     return NextResponse.json({ ok: true });

@@ -84,11 +84,11 @@ export function getDefaultFallbackOfferCards(
   if (audience === 'store_owner') {
     return [
       {
-        campaignId: 'fallback-so-shiggaon',
+        campaignId: 'fallback-so-local',
         title:
           locale === 'kn'
-            ? 'ಶಿಗ್ಗಾಂವ್ ಅಂಗಡಿಗಳನ್ನು ಆನ್‌ಲೈನ್‌ಗೆ ತನ್ನಿ'
-            : 'Grow Your Shiggaon Store Online',
+            ? 'ನಿಮ್ಮ ಅಂಗಡಿಯನ್ನು ಆನ್‌ಲೈನ್‌ಗೆ ತನ್ನಿ'
+            : 'Grow Your Local Store Online',
         subtitle:
           locale === 'kn'
             ? 'ನೇರ UPI ಪಾವತಿ ಮತ್ತು ಶೂನ್ಯ ಕಮಿಷನ್ ಪೈಲಟ್ ಆಫರ್'
@@ -108,11 +108,11 @@ export function getDefaultFallbackOfferCards(
 
   return [
     {
-      campaignId: 'fallback-cust-shiggaon',
+      campaignId: 'fallback-cust-local',
       title:
         locale === 'kn'
-          ? 'ಶಿಗ್ಗಾಂವ್ ಲೋಕಲ್ ಮಾರ್ಕೆಟ್ — ಮನೆ ಬಾಗಿಲಿಗೆ'
-          : 'Shiggaon Local Market — Direct to Home',
+          ? 'ಸ್ಥಳೀಯ ಮಾರುಕಟ್ಟೆ — ಮನೆ ಬಾಗಿಲಿಗೆ'
+          : 'Local Market — Direct to Home',
       subtitle:
         locale === 'kn'
           ? 'ನಿಮ್ಮ ನಂಬಿಕೆಯ ಕಿರಾಣಿ ಅಂಗಡಿಗಳಿಂದ ತಾಜಾ ದಿನಸಿ ಆರ್ಡರ್ ಮಾಡಿ'
@@ -120,7 +120,7 @@ export function getDefaultFallbackOfferCards(
       badge: locale === 'kn' ? 'ಲೋಕಲ್ ಡೀಲ್' : 'Local Market',
       imageUrl: '',
       mediaType: 'image',
-      altText: 'HyloDirect Shiggaon Local Market Delivery',
+      altText: 'HyloDirect Local Market Delivery',
       themeColor: '#1E3A8A',
       ctaLabel: locale === 'kn' ? 'ಈಗ ಖರೀದಿಸಿ' : 'Shop Now',
       ctaDestination: `/${locale}/stores`,

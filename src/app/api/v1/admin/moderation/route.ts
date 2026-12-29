@@ -246,7 +246,8 @@ export async function PATCH(req: NextRequest) {
       const snap = await ref.get();
       if (!snap.exists) continue;
       const item = snap.data()!;
-      touchedCities.add(String(item.cityId || 'shiggaon'));
+      const itemCityId = String(item.cityId || '').trim().toLowerCase();
+      if (itemCityId) touchedCities.add(itemCityId);
 
       await ref.update({
         status: nextStatus,
@@ -381,7 +382,7 @@ export async function POST(req: NextRequest) {
             systemSku: String(sub.canonicalSystemSku || ''),
             storeId: String(sub.storeId || ''),
             ownerUid: String(sub.ownerUid || ''),
-            cityId: 'shiggaon',
+            cityId: String(sub.cityId || '').trim().toLowerCase(),
             title: '',
             message: '',
           };
@@ -450,7 +451,7 @@ export async function POST(req: NextRequest) {
           masterItemId: targetMasterId,
           storeId: String(sub.storeId || storeItemSnap.get('storeId') || ''),
           ownerUid: String(sub.ownerUid || ''),
-          cityId: String(storeItemSnap.get('cityId') || 'shiggaon'),
+          cityId: String(storeItemSnap.get('cityId') || sub.cityId || '').trim().toLowerCase(),
           title: settings.notificationTemplates.skuMatchedTitle,
           message: `"${sub.name?.en}" was matched to Master SKU "${master.name?.en || targetMasterId}" without changing your price or stock.`,
         };
@@ -551,7 +552,7 @@ export async function POST(req: NextRequest) {
           systemSku,
           storeId: String(sub.storeId || storeItemSnap.get('storeId') || ''),
           ownerUid: String(sub.ownerUid || ''),
-          cityId: String(storeItemSnap.get('cityId') || 'shiggaon'),
+          cityId: String(storeItemSnap.get('cityId') || sub.cityId || '').trim().toLowerCase(),
           title: settings.notificationTemplates.skuApprovedTitle,
           message: `"${canonEn}" (${systemSku}) is now approved and synchronized with the Master Catalogue.`,
         };
@@ -591,7 +592,7 @@ export async function POST(req: NextRequest) {
         status: failStatus,
         storeId: String(sub.storeId || storeItemSnap.get('storeId') || ''),
         ownerUid: String(sub.ownerUid || ''),
-        cityId: String(storeItemSnap.get('cityId') || 'shiggaon'),
+        cityId: String(storeItemSnap.get('cityId') || sub.cityId || '').trim().toLowerCase(),
         title: `SKU review update: ${sub.name?.en || submissionId}`,
         message: note,
       };
