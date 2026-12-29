@@ -18,7 +18,9 @@ export interface CategoryConfig {
   id: string;
   name: BilingualText;
   imageUrl: string;
+  iconKey?: string;
   sortOrder: number;
   isActive: boolean;
+  showOnHome?: boolean;
   updatedAt: string;
 }

@@ -229,6 +229,21 @@ export function CategoriesExplorerView({
     price_desc: { en: 'Price ↓', kn: 'ಹೆಚ್ಚು ಬೆಲೆ' },
   };
 
+  const activeCityEntry = citiesList.find((c) => c.id === cityId) || citiesList[0];
+  const activeTownName =
+    (activeCityEntry ? (isKn ? activeCityEntry.name.kn : activeCityEntry.name.en) || activeCityEntry.name.en : '') ||
+    (isKn ? 'ನಿಮ್ಮ ಪಟ್ಟಣ' : 'your town');
+
+  const visibleCategories = useMemo(
+    () =>
+      categories.filter(
+        (cat) =>
+          cat.isActive !== false &&
+          ((cat.itemCount ?? 0) > 0 || cat.id.toLowerCase() === slug)
+      ),
+    [categories, slug]
+  );
+
   const resultDisplayCount =
     onlyInStock || onlyOpenStores || onlyDiscounted ? displayedItems.length : totalCount;
 
@@ -469,7 +484,7 @@ export function CategoriesExplorerView({
                     : 'border-transparent text-ink-secondary hover:bg-surface/60 hover:text-ink'
                 }`}
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand text-accent dark:bg-accent dark:text-canvas">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand text-white dark:bg-indigo-700 dark:text-white">
                   <LayoutGrid className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </span>
                 <span className={`line-clamp-2 min-w-0 text-xs leading-[1.3] ${slug === 'all' ? 'font-bold' : 'font-medium'}`}>
@@ -477,7 +492,7 @@ export function CategoriesExplorerView({
                 </span>
               </button>
 
-              {categories.map((cat) => {
+              {visibleCategories.map((cat) => {
                 const active = cat.id.toLowerCase() === slug;
                 const catName = (isKn ? cat.name?.kn : cat.name?.en) || cat.name?.en || cat.id;
                 return (
@@ -526,10 +541,10 @@ export function CategoriesExplorerView({
               </span>
             </div>
 
-            {/* 3-Column Sub-Category / Quick-Browse Tonal Icon Grid */}
-            {slug === 'all' && categories.length > 0 ? (
+            {/* 3-Column Sub-Category Grid (All) OR Compact Horizontal Pill Chips (Category View) */}
+            {slug === 'all' && visibleCategories.length > 0 ? (
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
-                {categories.map((cat) => {
+                {visibleCategories.map((cat) => {
                   const catName = (isKn ? cat.name?.kn : cat.name?.en) || cat.name?.en || cat.id;
                   return (
                     <button
@@ -547,7 +562,7 @@ export function CategoriesExplorerView({
                           imgClassName="object-contain transition-transform duration-150 group-hover:scale-105"
                         />
                         {typeof cat.itemCount === 'number' && cat.itemCount > 0 && (
-                          <span className="absolute right-0.5 bottom-0.5 rounded-md bg-brand/90 px-1 py-0.5 text-xs font-bold leading-[1.1] text-white tabular-nums dark:bg-accent dark:text-canvas">
+                          <span className="absolute right-0.5 bottom-0.5 rounded-md bg-brand/90 px-1 py-0.5 text-xs font-bold leading-[1.1] text-white tabular-nums dark:bg-indigo-700">
                             {cat.itemCount}
                           </span>
                         )}
@@ -559,8 +574,8 @@ export function CategoriesExplorerView({
                   );
                 })}
               </div>
-            ) : (
-              <div className="grid grid-cols-3 gap-2">
+            ) : slug !== 'all' ? (
+              <div className="flex flex-wrap items-center gap-1.5">
                 {(
                   [
                     {
@@ -569,7 +584,7 @@ export function CategoriesExplorerView({
                       icon: Zap,
                       active: onlyOpenStores,
                       toggle: () => setOnlyOpenStores((v) => !v),
-                      tone: 'bg-success-surface text-success',
+                      idleTone: 'bg-success-surface text-success',
                     },
                     {
                       id: 'offers',
@@ -577,7 +592,7 @@ export function CategoriesExplorerView({
                       icon: BadgePercent,
                       active: onlyDiscounted,
                       toggle: () => setOnlyDiscounted((v) => !v),
-                      tone: 'bg-accent-surface text-accent-ink',
+                      idleTone: 'bg-accent-surface text-accent-ink',
                     },
                     {
                       id: 'popular',
@@ -589,38 +604,34 @@ export function CategoriesExplorerView({
                         setOnlyDiscounted(false);
                         setSort('relevance');
                       },
-                      tone: 'bg-info-surface text-brand dark:text-info',
+                      idleTone: 'bg-surface-subtle text-ink-secondary',
                     },
                   ] as const
-                ).map((tile) => {
-                  const Icon = tile.icon;
+                ).map((chip) => {
+                  const Icon = chip.icon;
                   return (
                     <button
-                      key={tile.id}
+                      key={chip.id}
                       type="button"
-                      aria-pressed={tile.active}
-                      onClick={tile.toggle}
-                      className={`flex min-w-0 flex-col items-center gap-1.5 rounded-2xl p-2 text-center transition active:scale-[0.96] ${
-                        tile.active
-                          ? 'bg-brand text-white dark:bg-info dark:text-canvas'
-                          : 'bg-surface-subtle/80 text-ink hover:bg-surface-subtle'
+                      aria-pressed={chip.active}
+                      onClick={chip.toggle}
+                      className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold leading-[1.35] transition active:scale-[0.96] ${
+                        chip.active
+                          ? 'bg-brand text-white dark:bg-indigo-700 dark:text-white'
+                          : chip.idleTone
                       }`}
                     >
-                      <span
-                        className={`flex h-9 w-9 items-center justify-center rounded-xl ${
-                          tile.active ? 'bg-white/15 text-white dark:bg-canvas/15 dark:text-canvas' : tile.tone
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                      </span>
-                      <span className="truncate w-full text-xs font-semibold leading-[1.35]">
-                        {tile.label}
-                      </span>
+                      <Icon
+                        className={`h-3.5 w-3.5 shrink-0 ${chip.active ? 'text-white' : ''}`}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <span>{chip.label}</span>
                     </button>
                   );
                 })}
               </div>
-            )}
+            ) : null}
 
             {loading ? (
               <HyloProductListingSkeleton count={6} />
@@ -645,12 +656,22 @@ export function CategoriesExplorerView({
             ) : displayedItems.length === 0 ? (
               <section className="rounded-2xl bg-surface-subtle/70 p-6 text-center">
                 <p className="text-sm font-bold text-ink">
-                  {isKn ? 'ಯಾವುದೇ ಉತ್ಪನ್ನಗಳು ಕಂಡುಬಂದಿಲ್ಲ' : 'No matching items found'}
+                  {slug !== 'all' && totalCount === 0 && !debouncedSearch
+                    ? isKn
+                      ? `${activeTownName} ನಲ್ಲಿ ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿದೆ`
+                      : `Coming soon in ${activeTownName}`
+                    : isKn
+                      ? 'ಯಾವುದೇ ಉತ್ಪನ್ನಗಳು ಕಂಡುಬಂದಿಲ್ಲ'
+                      : 'No matching items found'}
                 </p>
                 <p className="mt-1 text-xs text-muted">
-                  {isKn
-                    ? 'ಬೇರೆ ವರ್ಗ ಅಥವಾ ಹುಡುಕಾಟ ಪದವನ್ನು ಪ್ರಯತ್ನಿಸಿ.'
-                    : 'Try clearing your filters, search, or choosing another category.'}
+                  {slug !== 'all' && totalCount === 0 && !debouncedSearch
+                    ? isKn
+                      ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು ಈ ವರ್ಗಕ್ಕೆ ಉತ್ಪನ್ನಗಳನ್ನು ಸೇರಿಸುತ್ತಿದ್ದಂತೆ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.'
+                      : 'Local shops are onboarding products in this category soon.'
+                    : isKn
+                      ? 'ಬೇರೆ ವರ್ಗ ಅಥವಾ ಹುಡುಕಾಟ ಪದವನ್ನು ಪ್ರಯತ್ನಿಸಿ.'
+                      : 'Try clearing your filters, search, or choosing another category.'}
                 </p>
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
                   {(onlyInStock || onlyOpenStores || onlyDiscounted) && (
@@ -899,7 +920,7 @@ export function CategoriesExplorerView({
                   {isKn ? 'ವರ್ಗಗಳು' : 'Browse by Category'}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
-                  {categories.map((cat) => {
+                  {visibleCategories.map((cat) => {
                     const active = cat.id.toLowerCase() === slug;
                     return (
                       <button

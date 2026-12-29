@@ -691,7 +691,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
           </div>
         </nav>
 
-        {!townId ? (
+        {!townId || (!summary && loading) ? (
           <ListingSkeleton variant="strip" count={1} />
         ) : (
           <TodayInTownStrip

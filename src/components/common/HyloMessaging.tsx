@@ -227,7 +227,7 @@ export function HyloToast({
 export function HyloToastStack({
   toasts,
   onDismiss,
-  durationMs = 2_400,
+  durationMs = 1_800,
 }: {
   toasts: HyloToastItem[];
   onDismiss: (id: string) => void;
@@ -247,14 +247,14 @@ export function HyloToastStack({
 
   if (!activeToast) return null;
 
-  const bottomPositionCls = isStoreDetail
-    ? 'bottom-[calc(5.75rem+env(safe-area-inset-bottom))] sm:bottom-24'
-    : 'bottom-[calc(9.25rem+env(safe-area-inset-bottom))] sm:bottom-24';
+  const positionCls = isStoreDetail
+    ? 'top-[calc(3.75rem+env(safe-area-inset-top))] sm:top-auto sm:bottom-20 sm:left-auto sm:right-6'
+    : 'top-[calc(3.5rem+env(safe-area-inset-top))] sm:top-auto sm:bottom-20 sm:left-auto sm:right-6';
 
   return (
     <div
       aria-live="polite"
-      className={`pointer-events-none fixed inset-x-3 ${bottomPositionCls} z-[60] mx-auto flex max-w-xs flex-col sm:left-auto sm:right-6 sm:w-full sm:max-w-sm`}
+      className={`pointer-events-none fixed inset-x-3 ${positionCls} z-[60] mx-auto flex max-w-xs flex-col sm:w-full sm:max-w-sm`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
@@ -262,7 +262,7 @@ export function HyloToastStack({
     >
       <div
         key={activeToast.id}
-        className="pointer-events-auto hd-sticky-enter-bottom rounded-xl shadow-lg"
+        className="pointer-events-auto hd-sticky-enter-top rounded-xl shadow-md sm:hd-sticky-enter-bottom"
       >
         <HyloStatusMessage tone={activeToast.tone} onDismiss={() => onDismiss(activeToast.id)}>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -272,7 +272,7 @@ export function HyloToastStack({
                 <Link
                   href={activeToast.action.href}
                   onClick={() => onDismiss(activeToast.id)}
-                  className="inline-flex min-h-8 shrink-0 items-center rounded-lg bg-[#1E3A8A] px-2.5 py-1 text-xs font-extrabold text-[#F59E0B] transition hover:bg-[#14295F]"
+                  className="inline-flex min-h-8 shrink-0 items-center rounded-lg bg-brand px-2.5 py-1 text-xs font-bold text-white transition hover:bg-brand-hover dark:bg-accent dark:text-canvas"
                 >
                   {activeToast.action.label}
                 </Link>
@@ -283,7 +283,7 @@ export function HyloToastStack({
                     activeToast.action?.onClick?.();
                     onDismiss(activeToast.id);
                   }}
-                  className="inline-flex min-h-8 shrink-0 items-center rounded-lg bg-[#1E3A8A] px-2.5 py-1 text-xs font-extrabold text-[#F59E0B]"
+                  className="inline-flex min-h-8 shrink-0 items-center rounded-lg bg-brand px-2.5 py-1 text-xs font-bold text-white dark:bg-accent dark:text-canvas"
                 >
                   {activeToast.action.label}
                 </button>

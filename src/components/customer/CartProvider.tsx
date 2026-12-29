@@ -395,6 +395,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       <HyloToastStack
         toasts={toasts}
+        durationMs={1800}
         onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
       />
 

@@ -170,6 +170,12 @@
   border-color: rgb(148 163 184 / 16%);
 }
 
+html.hd-theme-switching *,
+html.hd-theme-switching *::before,
+html.hd-theme-switching *::after {
+  transition: none !important;
+}
+
 .hd-shadow-brand {
   box-shadow: var(--hd-shadow-brand);
 }

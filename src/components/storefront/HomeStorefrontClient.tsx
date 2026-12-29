@@ -8,12 +8,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowRight,
   BadgePercent,
-  BookOpen,
   ChevronDown,
   ChevronRight,
   Clock,
   HeartPulse,
-  Home,
   LayoutGrid,
   LogOut,
   MapPin,
@@ -33,11 +31,8 @@ import {
   Wrench,
 } from 'lucide-react';
 import {
-  getVerticalMeta,
   resolveStoreVertical,
-  STORE_VERTICALS,
   type StoreVerticalId,
-  type StoreVerticalMeta,
 } from '@/lib/store/verticals';
 import { StoreDirectoryCard, type StorePopularPreview } from '@/components/storefront/StoreDirectoryCard';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
@@ -204,18 +199,24 @@ export function HomeStorefrontClient({
   const [showClosedStores, setShowClosedStores] = useState(false);
   const [offersExpanded, setOffersExpanded] = useState(false);
   const [gridCollapsed, setGridCollapsed] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
 
   useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let ticking = false;
     const onScroll = () => {
       if (ticking) return;
       ticking = true;
       window.requestAnimationFrame(() => {
         const y = window.scrollY;
-        setGridCollapsed((prev) => (prev ? y > 48 : y > 140));
+        setGridCollapsed((prev) => (prev ? y > 30 : y > 80));
+        setScrollProgress(prefersReduced ? (y > 80 ? 1 : 0) : Math.min(1, Math.max(0, y / 80)));
         ticking = false;
       });
     };
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -558,39 +559,6 @@ export function HomeStorefrontClient({
 
   const merchandising = bundle?.merchandising || DEFAULT_MERCHANDISING_CONFIG;
 
-  const activeVerticals = useMemo(() => {
-    const stores = bundle?.stores || [];
-    const counts = new Map<StoreVerticalId, number>();
-    for (const s of stores) {
-      const v = resolveStoreVertical(s);
-      counts.set(v, (counts.get(v) || 0) + 1);
-    }
-    const configured =
-      Array.isArray(merchandising.verticals) && merchandising.verticals.length > 0
-        ? merchandising.verticals
-        : STORE_VERTICALS.map((v) => ({
-            id: v.id,
-            enabled: true,
-            labelEn: v.labelEn,
-            labelKn: v.labelKn,
-            subtitleEn: v.subtitleEn,
-            iconKey: v.iconKey,
-          }));
-    return configured
-      .filter((v) => v.enabled !== false && (v.id === 'all' || (counts.get(v.id) || 0) > 0))
-      .map((v) => {
-        const meta = getVerticalMeta(v.id);
-        return {
-          ...meta,
-          labelEn: v.labelEn || meta.labelEn,
-          labelKn: v.labelKn || meta.labelKn,
-          subtitleEn: v.subtitleEn || meta.subtitleEn,
-          iconKey: v.iconKey || meta.iconKey,
-          count: v.id === 'all' ? stores.length : counts.get(v.id) || 0,
-        };
-      });
-  }, [bundle?.stores, merchandising.verticals]);
-
   const dedupedSellerSpotlights = useMemo(() => {
     const seenIds = new Set<string>();
     const seenStores = new Set<string>();
@@ -734,30 +702,6 @@ export function HomeStorefrontClient({
   const toggleQuickFilter = (key: keyof typeof quickFilters) => {
     setQuickFilters((prev) => ({ ...prev, [key]: !prev[key] }));
     setVisibleStoreCount(12);
-  };
-
-  const renderVerticalIcon = (iconKey: StoreVerticalMeta['iconKey']) => {
-    switch (iconKey) {
-      case 'utensils':
-        return <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />;
-      case 'shopping_basket':
-        return <ShoppingBasket className="h-4 w-4" aria-hidden="true" />;
-      case 'milk':
-        return <Milk className="h-4 w-4" aria-hidden="true" />;
-      case 'sprout':
-        return <Sprout className="h-4 w-4" aria-hidden="true" />;
-      case 'heart_pulse':
-        return <HeartPulse className="h-4 w-4" aria-hidden="true" />;
-      case 'wrench':
-        return <Wrench className="h-4 w-4" aria-hidden="true" />;
-      case 'book_open':
-        return <BookOpen className="h-4 w-4" aria-hidden="true" />;
-      case 'home':
-        return <Home className="h-4 w-4" aria-hidden="true" />;
-      case 'all':
-      default:
-        return <Store className="h-4 w-4" aria-hidden="true" />;
-    }
   };
 
   const categoryFilteredItems = useMemo(() => {
@@ -1185,119 +1129,158 @@ export function HomeStorefrontClient({
           </div>
         ) : (
           <div className="space-y-3 sm:space-y-5">
-            {/* Unified Non-Scrollable 2x4 Quick Grid (Includes Town Hub w/ Urgent Alert Dot) */}
+            {/* Unified Non-Scrollable 2x4 Quick Grid w/ Smooth Scroll-Linked Collapse */}
             {(() => {
               const matchingPulse =
                 townPulse && townPulse.townId === selectedCityId ? townPulse : null;
               const urgentCount = matchingPulse?.urgentAlertCount ?? 0;
               const townHubHref =
                 urgentCount > 0 ? `/${locale}/town-hub?tab=alert` : `/${locale}/town-hub`;
-              const quickTiles = [
-                { key: 'all', label: hd('tileAll'), icon: LayoutGrid, href: null },
+              const storeCounts = new Map<StoreVerticalId, number>();
+              for (const s of bundle?.stores || []) {
+                const v = resolveStoreVertical(s);
+                storeCounts.set(v, (storeCounts.get(v) || 0) + 1);
+              }
+              const candidateMiddle = [
                 { key: 'kirana_groceries', label: hd('tileKirana'), icon: ShoppingBasket, href: null },
                 { key: 'farm_fresh', label: hd('tileFresh'), icon: Sprout, href: null },
                 { key: 'dairy_bakery', label: hd('tileBakerySweets'), icon: Milk, href: null },
                 { key: 'hotels_tiffins', label: hd('tileHotels'), icon: UtensilsCrossed, href: null },
                 { key: 'pharmacy_health', label: hd('tilePharmacy'), icon: HeartPulse, href: null },
                 { key: 'hardware_electricals', label: hd('tileHardware'), icon: Wrench, href: null },
-                { key: 'town_hub', label: hd('tileTownHub'), icon: Megaphone, href: townHubHref },
               ] as const;
+              const visibleMiddle =
+                (bundle?.stores?.length || 0) > 0
+                  ? candidateMiddle.filter(
+                      (t) =>
+                        selectedVertical === t.key ||
+                        (storeCounts.get(t.key as StoreVerticalId) || 0) > 0
+                    )
+                  : candidateMiddle;
+              const middleSlots = (visibleMiddle.length > 0 ? visibleMiddle : candidateMiddle).slice(0, 6);
+              const quickTiles = [
+                { key: 'all', label: hd('tileAll'), icon: LayoutGrid, href: null },
+                ...middleSlots,
+                { key: 'town_hub', label: hd('tileTownHub'), icon: Megaphone, href: townHubHref },
+              ];
+              const row1 = quickTiles.slice(0, 4);
+              const row2 = quickTiles.slice(4, 8);
+              const row2Opacity = Math.max(0, 1 - scrollProgress * 1.15);
+              const row2TranslateY = -18 * scrollProgress;
+              const row2Scale = 1 - 0.04 * scrollProgress;
+
+              const renderTile = (tile: (typeof quickTiles)[number]) => {
+                const TileIcon = tile.icon;
+                const isTownHub = tile.key === 'town_hub';
+                const active = tile.href === null && selectedVertical === tile.key;
+                const tileCls = `group relative flex min-h-[70px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-center transition-all duration-150 ease-out active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:focus-visible:outline-accent ${
+                  active
+                    ? 'bg-brand text-white shadow-2xs dark:bg-indigo-700 dark:text-white'
+                    : 'bg-transparent text-ink hover:bg-surface-subtle'
+                }`;
+                const inner = (
+                  <>
+                    <span
+                      className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors duration-150 ${
+                        active
+                          ? 'bg-white/15 text-white'
+                          : isTownHub
+                            ? 'bg-info-surface text-brand dark:text-info'
+                            : 'bg-surface-subtle text-ink-secondary group-hover:text-ink'
+                      }`}
+                    >
+                      <TileIcon
+                        className="h-4.5 w-4.5"
+                        strokeWidth={active ? 2 : 1.75}
+                        aria-hidden="true"
+                      />
+                      {isTownHub && urgentCount > 0 && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5"
+                        >
+                          <span className="absolute inline-flex h-full w-full rounded-full bg-danger opacity-75 motion-safe:animate-ping" />
+                          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-danger ring-2 ring-surface" />
+                        </span>
+                      )}
+                    </span>
+                    <span
+                      className={`line-clamp-1 w-full text-xs leading-[1.35] ${
+                        active ? 'font-bold text-white' : 'font-medium text-ink-secondary group-hover:text-ink'
+                      }`}
+                    >
+                      {tile.label}
+                    </span>
+                  </>
+                );
+                if (tile.href) {
+                  return (
+                    <Link
+                      key={tile.key}
+                      href={tile.href}
+                      aria-label={
+                        urgentCount > 0
+                          ? hd('townHubAlertAria', { count: urgentCount })
+                          : tile.label
+                      }
+                      className={tileCls}
+                    >
+                      {inner}
+                    </Link>
+                  );
+                }
+                return (
+                  <button
+                    key={tile.key}
+                    type="button"
+                    onClick={() => {
+                      setSelectedVertical(tile.key as StoreVerticalId);
+                      setVisibleStoreCount(12);
+                    }}
+                    className={tileCls}
+                  >
+                    {inner}
+                  </button>
+                );
+              };
 
               return (
                 <>
                   <section
                     aria-label={isKn ? 'ತ್ವರಿತ ವಿಭಾಗಗಳು' : 'Quick categories'}
-                    className={`overflow-hidden rounded-3xl bg-surface p-2 shadow-xs transition-[max-height,opacity,transform] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                      gridCollapsed
-                        ? 'pointer-events-none max-h-0 -translate-y-2 p-0 opacity-0'
-                        : 'max-h-[260px] translate-y-0 opacity-100'
+                    style={{
+                      opacity: Math.max(0.12, 1 - scrollProgress * 0.85),
+                      transform: `translate3d(0, ${-8 * scrollProgress}px, 0)`,
+                    }}
+                    className={`overflow-hidden rounded-3xl bg-surface p-2 shadow-xs will-change-transform motion-reduce:transform-none ${
+                      gridCollapsed ? 'pointer-events-none' : ''
                     }`}
                   >
                     <div className="grid grid-cols-4 gap-1">
-                      {quickTiles.map((tile) => {
-                        const TileIcon = tile.icon;
-                        const isTownHub = tile.key === 'town_hub';
-                        const active = tile.href === null && selectedVertical === tile.key;
-                        const tileCls = `group relative flex min-h-[70px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-center transition-all duration-150 ease-out active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:focus-visible:outline-accent ${
-                          active
-                            ? 'bg-brand text-white shadow-2xs dark:bg-info dark:text-canvas'
-                            : 'bg-transparent text-ink hover:bg-surface-subtle'
-                        }`;
-                        const inner = (
-                          <>
-                            <span
-                              className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors duration-150 ${
-                                active
-                                  ? 'bg-white/15 text-white dark:bg-canvas/15 dark:text-canvas'
-                                  : isTownHub
-                                    ? 'bg-info-surface text-brand dark:text-info'
-                                    : 'bg-surface-subtle text-ink-secondary group-hover:text-ink'
-                              }`}
-                            >
-                              <TileIcon
-                                className="h-4.5 w-4.5"
-                                strokeWidth={active ? 2 : 1.75}
-                                aria-hidden="true"
-                              />
-                              {isTownHub && urgentCount > 0 && (
-                                <span
-                                  aria-hidden="true"
-                                  className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5"
-                                >
-                                  <span className="absolute inline-flex h-full w-full rounded-full bg-danger opacity-75 motion-safe:animate-ping" />
-                                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-danger ring-2 ring-surface" />
-                                </span>
-                              )}
-                            </span>
-                            <span
-                              className={`line-clamp-1 w-full text-xs leading-[1.35] ${
-                                active ? 'font-bold' : 'font-medium text-ink-secondary group-hover:text-ink'
-                              }`}
-                            >
-                              {tile.label}
-                            </span>
-                          </>
-                        );
-                        if (tile.href) {
-                          return (
-                            <Link
-                              key={tile.key}
-                              href={tile.href}
-                              aria-label={
-                                urgentCount > 0
-                                  ? hd('townHubAlertAria', { count: urgentCount })
-                                  : tile.label
-                              }
-                              className={tileCls}
-                            >
-                              {inner}
-                            </Link>
-                          );
-                        }
-                        return (
-                          <button
-                            key={tile.key}
-                            type="button"
-                            onClick={() => {
-                              setSelectedVertical(tile.key as StoreVerticalId);
-                              setVisibleStoreCount(12);
-                            }}
-                            className={tileCls}
-                          >
-                            {inner}
-                          </button>
-                        );
-                      })}
+                      {row1.map(renderTile)}
                     </div>
+                    {row2.length > 0 && (
+                      <div
+                        style={{
+                          opacity: row2Opacity,
+                          transform: `translate3d(0, ${row2TranslateY}px, 0) scale(${row2Scale})`,
+                        }}
+                        className="mt-1 grid grid-cols-4 gap-1 origin-top will-change-transform motion-reduce:transform-none"
+                      >
+                        {row2.map(renderTile)}
+                      </div>
+                    )}
                   </section>
 
-                  {/* Compact Sticky Single-Row Pill Bar (Visible while scrolled down) */}
+                  {/* Compact Sticky Single-Row Pill Bar (Smooth cross-fade when scrolled past 80px) */}
                   <div
                     aria-hidden={!gridCollapsed}
-                    className={`sticky top-[104px] z-20 -mx-3 px-3 transition-[opacity,transform,max-height] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:top-[56px] sm:-mx-6 sm:px-6 ${
-                      gridCollapsed
-                        ? 'max-h-14 translate-y-0 py-1.5 opacity-100'
-                        : 'pointer-events-none max-h-0 -translate-y-2 overflow-hidden py-0 opacity-0'
+                    style={{
+                      opacity: gridCollapsed ? 1 : 0,
+                      transform: `translate3d(0, ${gridCollapsed ? 0 : -10}px, 0)`,
+                    }}
+                    className={`sticky top-[104px] z-20 -mx-3 -mt-2 px-3 transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:top-[56px] sm:-mx-6 sm:px-6 ${
+                      gridCollapsed ? 'pointer-events-auto pb-1.5' : 'pointer-events-none h-0 overflow-hidden'
                     }`}
                   >
                     <div className="flex items-center gap-1.5 overflow-x-auto rounded-full bg-surface/95 p-1 shadow-sm backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -1306,7 +1289,7 @@ export function HomeStorefrontClient({
                         const active = tile.href === null && selectedVertical === tile.key;
                         const chipCls = `relative inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold leading-[1.45] transition duration-150 ${
                           active
-                            ? 'bg-brand text-white dark:bg-info dark:text-canvas'
+                            ? 'bg-brand text-white dark:bg-indigo-700 dark:text-white'
                             : 'bg-surface-subtle text-ink-secondary hover:text-ink'
                         }`;
                         if (tile.href) {
@@ -1344,7 +1327,11 @@ export function HomeStorefrontClient({
                             }}
                             className={chipCls}
                           >
-                            <TileIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={active ? 2 : 1.75} aria-hidden="true" />
+                            <TileIcon
+                              className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-white' : ''}`}
+                              strokeWidth={active ? 2 : 1.75}
+                              aria-hidden="true"
+                            />
                             <span>{tile.label}</span>
                           </button>
                         );
@@ -1354,44 +1341,6 @@ export function HomeStorefrontClient({
                 </>
               );
             })()}
-
-            {/* Horizontal category tab strip with active underline */}
-            <section aria-label={isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ ವಿಭಾಗಗಳು' : 'Store types'} className="border-b border-line">
-              <div className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {activeVerticals.map((vertical) => {
-                  const isActive = selectedVertical === vertical.id;
-                  return (
-                    <button
-                      key={vertical.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedVertical(vertical.id);
-                        setVisibleStoreCount(12);
-                      }}
-                      className={`relative inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-xs font-semibold leading-[1.5] transition ${
-                        isActive
-                          ? 'text-brand dark:text-info'
-                          : 'text-ink-secondary hover:text-ink'
-                      }`}
-                    >
-                      <span className="shrink-0">
-                        {renderVerticalIcon(vertical.iconKey)}
-                      </span>
-                      <span className="whitespace-nowrap">{isKn ? vertical.labelKn : vertical.labelEn}</span>
-                      <span className="rounded-full bg-surface-subtle px-1.5 py-0.5 text-xs font-medium leading-[1.5] text-muted tabular-nums">
-                        {vertical.count}
-                      </span>
-                      {isActive && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute right-2 bottom-0 left-2 h-0.5 rounded-full bg-brand dark:bg-accent"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
 
             {/* Collapsible Customer Offer Bar + Expandable Carousel (Borderless Soft Tonal Surface) */}
             {publicOffers.length > 0 && (() => {

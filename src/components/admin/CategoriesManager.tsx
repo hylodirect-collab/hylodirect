@@ -8,18 +8,13 @@ import { ProductListSkeleton } from '@/components/common/HyloSkeletons';
 import { AdminListPaginator, type AdminPageSize } from '@/components/admin/AdminListPaginator';
 import { deleteAdminData, listAdminData, upsertAdminData } from '@/lib/api/admin-client';
 import { uploadImageToCloudinary } from '@/lib/cloudinary/uploadWebP';
+import {
+  EXPANDED_DEFAULT_CATEGORIES,
+  findMatchingCategoryId,
+} from '@/lib/catalog/default-categories';
 import { CategoryConfig } from '@/types/admin';
 
 type CategoryRow = CategoryConfig & { linkedCount?: number; masterCount?: number; storeItemCount?: number };
-
-const EXPANDED_DEFAULT_CATEGORIES: ReadonlyArray<{ id: string; en: string; kn: string; sortOrder: number }> = [
-  { id: 'fruits', en: 'Fruits', kn: 'ಹಣ್ಣುಗಳು', sortOrder: 10 },
-  { id: 'gifts', en: 'Gifts', kn: 'ಉಡುಗೊರೆಗಳು', sortOrder: 11 },
-  { id: 'stationery', en: 'Stationery', kn: 'ಸ್ಟೇಷನರಿ', sortOrder: 12 },
-  { id: 'books', en: 'Books', kn: 'ಪುಸ್ತಕಗಳು', sortOrder: 13 },
-  { id: 'bakery-sweets', en: 'Bakery & Sweets', kn: 'ಬೇಕರಿ ಮತ್ತು ಸಿಹಿತಿಂಡಿಗಳು', sortOrder: 14 },
-  { id: 'electronics-accessories', en: 'Electronics & Accessories', kn: 'ಎಲೆಕ್ಟ್ರಾನಿಕ್ಸ್ ಮತ್ತು ಸಾಮಗ್ರಿಗಳು', sortOrder: 15 },
-];
 
 export function CategoriesManager() {
   const [categories, setCategories] = useState<CategoryRow[]>([]);
@@ -34,6 +29,7 @@ export function CategoriesManager() {
 
   const [nameEn, setNameEn] = useState('');
   const [sortOrder, setSortOrder] = useState('1');
+  const [showOnHome, setShowOnHome] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
   const [uploadStats, setUploadStats] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +73,7 @@ export function CategoriesManager() {
   const resetForm = () => {
     setNameEn('');
     setSortOrder(String(categories.length + 1));
+    setShowOnHome(false);
     setImageUrl('');
     setUploadStats(null);
     setError(null);
@@ -99,6 +96,7 @@ export function CategoriesManager() {
         imageUrl: imageUrl.trim(),
         sortOrder: Number(sortOrder) || 1,
         isActive: true,
+        showOnHome,
         updatedAt: new Date().toISOString(),
       });
       setToast(`Saved "${nameEn.trim()}" (Kannada auto-translated on server).`);
@@ -113,10 +111,12 @@ export function CategoriesManager() {
   };
 
   const handleAddMissingDefaults = async () => {
-    const existingIds = new Set(categories.map((c) => c.id));
-    const missing = EXPANDED_DEFAULT_CATEGORIES.filter((c) => !existingIds.has(c.id));
+    const existingIds = new Set(categories.map((c) => c.id.toLowerCase()));
+    const missing = EXPANDED_DEFAULT_CATEGORIES.filter(
+      (c) => findMatchingCategoryId(c, existingIds) === null
+    );
     if (missing.length === 0) {
-      setToast('All expanded default categories are already added.');
+      setToast('All expanded default categories are already synced.');
       return;
     }
     setSeedingDefaults(true);
@@ -128,16 +128,18 @@ export function CategoriesManager() {
           upsertAdminData('categories', cat.id, {
             name: { en: cat.en, kn: cat.kn },
             imageUrl: '',
+            iconKey: cat.iconKey,
             sortOrder: cat.sortOrder,
-            isActive: true,
+            isActive: cat.isActive,
+            showOnHome: cat.showOnHome,
             updatedAt: nowIso,
           })
         )
       );
-      setToast(`Added ${missing.length} expanded categories (Fruits, Gifts, Stationery, Books, Bakery & Sweets, Electronics).`);
+      setToast(`Synced ${missing.length} missing default categories.`);
       await loadCategories();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not add default categories.');
+      setError(err instanceof Error ? err.message : 'Could not sync default categories.');
     } finally {
       setSeedingDefaults(false);
     }
@@ -162,8 +164,10 @@ export function CategoriesManager() {
     }
   };
 
-  const existingIds = new Set(categories.map((c) => c.id));
-  const missingDefaultsCount = EXPANDED_DEFAULT_CATEGORIES.filter((c) => !existingIds.has(c.id)).length;
+  const existingIds = new Set(categories.map((c) => c.id.toLowerCase()));
+  const missingDefaultsCount = EXPANDED_DEFAULT_CATEGORIES.filter(
+    (c) => findMatchingCategoryId(c, existingIds) === null
+  ).length;
 
   return (
     <div className="space-y-4">
@@ -186,7 +190,7 @@ export function CategoriesManager() {
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line-strong bg-surface-subtle px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50"
             >
               <Sparkles className="h-4 w-4 text-accent-ink" strokeWidth={1.75} aria-hidden="true" />
-              <span>{seedingDefaults ? 'Adding...' : `Add ${missingDefaultsCount} Defaults`}</span>
+              <span>{seedingDefaults ? 'Syncing...' : `Sync Default Categories (${missingDefaultsCount})`}</span>
             </button>
           )}
           <button
@@ -329,6 +333,16 @@ export function CategoriesManager() {
               onChange={(e) => setSortOrder(e.target.value)}
               className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink tabular-nums focus:border-brand focus:outline-none"
             />
+          </label>
+
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl bg-surface-subtle px-3 text-xs font-semibold text-ink">
+            <input
+              type="checkbox"
+              checked={showOnHome}
+              onChange={(e) => setShowOnHome(e.target.checked)}
+              className="h-4 w-4 shrink-0 accent-brand dark:accent-accent"
+            />
+            <span>Feature in Home 2×4 quick grid</span>
           </label>
 
           <div className="space-y-2">

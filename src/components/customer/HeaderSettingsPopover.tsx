@@ -120,6 +120,8 @@ export function HeaderSettingsPopover({ className = '' }: HeaderSettingsPopoverP
 
   const setThemeMode = (nextDark: boolean) => {
     if (!mounted) return;
+    const root = document.documentElement;
+    root.classList.add('hd-theme-switching');
     applyDark(nextDark);
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, nextDark ? 'dark' : 'light');
@@ -128,6 +130,11 @@ export function HeaderSettingsPopover({ className = '' }: HeaderSettingsPopoverP
     }
     setIsDark(nextDark);
     window.dispatchEvent(new CustomEvent(THEME_CHANGE_EVENT, { detail: { isDark: nextDark } }));
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        root.classList.remove('hd-theme-switching');
+      });
+    });
   };
 
   return (
