@@ -360,6 +360,7 @@
     "imageSubmissions": {
       "sectionTitle": "Submit Studio Photos (3 Slots)",
       "sectionHint": "Upload clear daylight photos. Live images stay unchanged until Admin approves.",
+      "masterImageFallbackNote": "Clearing custom photos restores the master catalog image.",
       "slotFront": "Front (Hero)",
       "slotBack": "Back / Label",
       "slotDetail": "Side / Detail",

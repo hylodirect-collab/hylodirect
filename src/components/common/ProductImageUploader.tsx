@@ -39,6 +39,7 @@ interface Props {
   compactStrip?: boolean;
   uploadPreset?: 'product' | 'banner';
   aspectClassName?: string;
+  masterFallbackNote?: string;
 }
 
 async function createCroppedSquareBlob(file: File, zoom = 1): Promise<File> {
@@ -81,6 +82,7 @@ export function ProductImageUploader({
   compactStrip = false,
   uploadPreset = 'product',
   aspectClassName,
+  masterFallbackNote,
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
@@ -497,6 +499,12 @@ export function ProductImageUploader({
       )}
 
       {/* Optional Quick Crop Preview Modal for Single-Image Uploads */}
+      {masterFallbackNote && (
+        <p className="text-xs leading-[1.5] text-muted">
+          {masterFallbackNote}
+        </p>
+      )}
+
       {cropDraft && typeof document !== 'undefined' && createPortal(
         <div
           role="dialog"

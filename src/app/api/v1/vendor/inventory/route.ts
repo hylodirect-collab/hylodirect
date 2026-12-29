@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, requireApiIdentity, requireStoreOwnerRole } from '@/lib/api/auth';
 import {
@@ -20,6 +21,25 @@ import { resolveServerProductImage } from '@/lib/media/product-images.server';
 import { resolveStorePlanLimits } from '@/lib/platform/plans.server';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
+
+const DEFAULT_PRODUCT_PLACEHOLDER_PATH = '/assets/placeholders/products/default-product.svg';
+
+function extractCloudinaryPublicId(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (!parsed.hostname.endsWith('res.cloudinary.com')) return null;
+    const uploadMarker = '/upload/';
+    const idx = parsed.pathname.indexOf(uploadMarker);
+    if (idx === -1) return null;
+    let tail = parsed.pathname.slice(idx + uploadMarker.length);
+    // Strip optional transformation/version segments (e.g. "f_auto,q_auto/v1700000000/")
+    tail = tail.replace(/^(?:[^/]+\/)*v\d+\//, '');
+    const publicId = tail.replace(/\.[a-z0-9]+$/i, '').trim();
+    return publicId || null;
+  } catch {
+    return null;
+  }
+}
 
 function failure(error: unknown) {
   if (error instanceof ApiAuthenticationError) {
@@ -791,12 +811,94 @@ export async function PUT(req: NextRequest) {
 
     if (typeof body.sellerSku === 'string') patch.sellerSku = body.sellerSku.trim().slice(0, 50);
     if (Array.isArray(body.images)) {
+      const previousImages =
+        Array.isArray(existing.images) && existing.images.length > 0
+          ? existing.images.filter((x): x is string => typeof x === 'string' && Boolean(x.trim()))
+          : typeof existing.imageUrl === 'string' &&
+              existing.imageUrl.trim() &&
+              !existing.imageUrl.includes('default-product')
+            ? [existing.imageUrl.trim()]
+            : [];
       const cleaned = body.images
         .filter((x): x is string => typeof x === 'string' && Boolean(x.trim()))
+        .map((x) => x.trim())
         .slice(0, settings.maxImagesPerProduct);
+
+      const masterItemId =
+        typeof existing.masterItemId === 'string' ? existing.masterItemId.trim() : '';
+      const isMasterLinked =
+        Boolean(masterItemId) &&
+        !existing.isSellerCreated &&
+        !masterItemId.startsWith('custom-') &&
+        !masterItemId.includes('/');
+
+      let masterFallbackUrl = '';
+      const masterImageUrls = new Set<string>();
+      if (isMasterLinked && (cleaned.length === 0 || cleaned.length < previousImages.length)) {
+        const masterSnap = await adminDb.collection('master_items').doc(masterItemId).get();
+        if (masterSnap.exists) {
+          const masterData = masterSnap.data() || {};
+          const rawMasterPrimary =
+            typeof masterData.imageUrl === 'string' ? masterData.imageUrl.trim() : '';
+          if (rawMasterPrimary) {
+            masterImageUrls.add(rawMasterPrimary);
+          }
+          if (Array.isArray(masterData.images)) {
+            for (const entry of masterData.images) {
+              if (typeof entry === 'string' && entry.trim()) {
+                masterImageUrls.add(entry.trim());
+              }
+            }
+          }
+          const resolvedMaster = resolveServerProductImage(
+            masterItemId,
+            rawMasterPrimary,
+            'medium'
+          );
+          if (resolvedMaster && !resolvedMaster.includes('default-product')) {
+            masterFallbackUrl = resolvedMaster;
+            masterImageUrls.add(resolvedMaster);
+          } else if (rawMasterPrimary && !rawMasterPrimary.includes('default-product')) {
+            masterFallbackUrl = rawMasterPrimary;
+          }
+        }
+      }
+
       patch.images = cleaned;
       patch.imageUrl =
-        cleaned[0] || '/assets/placeholders/products/default-product.svg';
+        cleaned[0] || masterFallbackUrl || DEFAULT_PRODUCT_PLACEHOLDER_PATH;
+
+      if (cleaned.length < previousImages.length) {
+        patch.imageUpdatedBy = identity.uid;
+        patch.imageRemovedAt = FieldValue.serverTimestamp();
+
+        const cleanedSet = new Set(cleaned);
+        const removedSellerUrls = previousImages.filter(
+          (url) =>
+            !cleanedSet.has(url) &&
+            !masterImageUrls.has(url) &&
+            url.includes('res.cloudinary.com/')
+        );
+
+        if (removedSellerUrls.length > 0) {
+          const publicIds = Array.from(
+            new Set(
+              removedSellerUrls
+                .map((url) => extractCloudinaryPublicId(url))
+                .filter((id): id is string => Boolean(id))
+            )
+          );
+          await adminDb.collection('media_cleanup_queue').add({
+            status: 'pending',
+            storeId: store.id,
+            storeItemId,
+            ownerUid: identity.uid,
+            urls: removedSellerUrls,
+            publicIds,
+            queuedAt: FieldValue.serverTimestamp(),
+          });
+        }
+      }
     }
     if (body.resubmit === true || (existing.status === 'DRAFT' && body.publish === true)) {
       patch.status =

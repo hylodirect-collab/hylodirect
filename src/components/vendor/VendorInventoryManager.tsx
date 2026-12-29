@@ -92,6 +92,7 @@ export function VendorInventoryManager({
   const locale = useLocale() === 'kn' ? 'kn' : 'en';
   const isKn = locale === 'kn';
   const tBarcode = useTranslations('barcodeScanner');
+  const tImageSubmissions = useTranslations('imageSubmissions');
   const [subTab, setSubTab] = useState<'shelf' | 'master' | 'create_sku' | 'bundles' | 'restock'>(initialSubTab);
   const [masterItems, setMasterItems] = useState<MasterItem[]>([]);
   const [storeItems, setStoreItems] = useState<StoreItem[]>([]);
@@ -2593,6 +2594,13 @@ export function VendorInventoryManager({
                   maxImages={maxImages}
                   maxSizeMb={maxSizeMb}
                   compactStrip
+                  masterFallbackNote={
+                    editingItem.masterItemId &&
+                    !editingItem.isSellerCreated &&
+                    !editingItem.masterItemId.startsWith('custom-')
+                      ? tImageSubmissions('masterImageFallbackNote')
+                      : undefined
+                  }
                 />
               </div>
 
