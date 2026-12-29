@@ -428,7 +428,7 @@ export function PromotionalOffersManager({
         </div>
       )}
 
-      {/* Unified Smart & Intelligent Campaigns Hub Summary */}
+      {/* Unified Smart Campaigns Hub Summary */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-2xs sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
@@ -438,7 +438,7 @@ export function PromotionalOffersManager({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
                 <h2 className="truncate text-sm font-bold text-slate-950 dark:text-slate-50 sm:text-base">
-                  Smart &amp; Intelligent Campaigns
+                  Smart Campaigns
                 </h2>
                 <span className="rounded-full bg-blue-50 dark:bg-blue-950/45 px-2 py-0.5 text-xs font-bold text-brand dark:text-blue-300">
                   {ADMIN_ROLE_LABELS[subRole]}

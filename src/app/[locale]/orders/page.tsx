@@ -14,7 +14,6 @@ import {
   Clock,
   Copy,
   ExternalLink,
-  KeyRound,
   LifeBuoy,
   Lock,
   MapPin,
@@ -57,7 +56,15 @@ import { createSignInHref } from '@/lib/auth/return-to';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
 import { EmptyState } from '@/components/common/EmptyState';
-import { StatusPill } from '@/components/common/BrandUI';
+import { StatusPill, type StatusTone } from '@/components/common/BrandUI';
+import { CodeDigitStrip } from '@/components/ui/CodeDigitStrip';
+import {
+  DEFAULT_CITY_TIMEZONE,
+  countOrderItems,
+  estimateOrderEta,
+  extractValidCoords,
+  formatEtaClock,
+} from '@/lib/logistics/eta';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { ACTIVE_ETA_STATUSES, OrderEtaBanner } from '@/components/orders/OrderEtaBanner';
 
@@ -150,6 +157,194 @@ function getLocalizedStatusLabel(status: string, isKn: boolean): string {
     default:
       return status;
   }
+}
+
+function getStatusPillMeta(status: string, isKn: boolean): {
+  label: string;
+  tone: StatusTone;
+  dotClass: string;
+} {
+  const normalized = String(status || '').toUpperCase();
+  switch (normalized) {
+    case 'OUT_FOR_DELIVERY':
+      return {
+        label: isKn ? 'ದಾರಿಯಲ್ಲಿದೆ' : 'On the way',
+        tone: 'info',
+        dotClass: 'bg-info',
+      };
+    case 'READY_FOR_PICKUP':
+      return {
+        label: isKn ? 'ಪಿಕಪ್‌ಗೆ ಸಿದ್ಧ' : 'Ready for pickup',
+        tone: 'success',
+        dotClass: 'bg-success',
+      };
+    case 'PREPARING':
+      return {
+        label: isKn ? 'ಪ್ಯಾಕ್ ಆಗಿದೆ' : 'Packed',
+        tone: 'brand',
+        dotClass: 'bg-brand dark:bg-info',
+      };
+    case 'ACCEPTED':
+      return {
+        label: isKn ? 'ಒಪ್ಪಿಕೊಳ್ಳಲಾಗಿದೆ' : 'Accepted',
+        tone: 'brand',
+        dotClass: 'bg-brand dark:bg-info',
+      };
+    case 'PENDING_ACCEPTANCE':
+      return {
+        label: isKn ? 'ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ' : 'Pending',
+        tone: 'accent',
+        dotClass: 'bg-accent',
+      };
+    case 'DELIVERED':
+      return {
+        label: isKn ? 'ತಲುಪಿಸಲಾಗಿದೆ' : 'Delivered',
+        tone: 'success',
+        dotClass: 'bg-success',
+      };
+    case 'COMPLETED':
+      return {
+        label: isKn ? 'ಪೂರ್ಣಗೊಂಡಿದೆ' : 'Completed',
+        tone: 'success',
+        dotClass: 'bg-success',
+      };
+    case 'NO_SHOW_DISPUTED':
+      return {
+        label: isKn ? 'ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ' : 'Disputed',
+        tone: 'accent',
+        dotClass: 'bg-accent',
+      };
+    case 'AUTO_CANCELLED':
+      return {
+        label: isKn ? 'ಸಮಯ ಮೀರಿ ರದ್ದು' : 'Auto-Cancelled',
+        tone: 'accent',
+        dotClass: 'bg-accent',
+      };
+    case 'CANCELLED':
+    case 'REJECTED':
+    case 'EXPIRED':
+      return {
+        label: getLocalizedStatusLabel(normalized, isKn),
+        tone: 'danger',
+        dotClass: 'bg-danger',
+      };
+    default:
+      return {
+        label: getLocalizedStatusLabel(normalized, isKn),
+        tone: 'neutral',
+        dotClass: 'bg-muted',
+      };
+  }
+}
+
+function getOrderHeadlineMeta(
+  ord: OrderRecord,
+  timezone: string | undefined,
+  nowMs: number,
+  locale: 'en' | 'kn'
+): { eyebrow: string; headline: string; subline?: string } {
+  const isKn = locale === 'kn';
+  const isPickup = ord.fulfillmentMode === 'SELF_PICKUP';
+
+  if (ACTIVE_ETA_STATUSES.has(ord.status) && !TERMINAL_PAYMENT_HIDE_STATUSES.has(ord.status)) {
+    const resolvedTz =
+      (typeof ord.cityTimezone === 'string' && ord.cityTimezone.trim()) ||
+      (typeof timezone === 'string' && timezone.trim()) ||
+      DEFAULT_CITY_TIMEZONE;
+
+    const fallbackEstimate =
+      typeof ord.etaMinMinutes === 'number' &&
+      typeof ord.etaMaxMinutes === 'number' &&
+      (ord.estimatedReadyAt || ord.estimatedDeliveryAt)
+        ? null
+        : estimateOrderEta({
+            fulfillmentType: ord.fulfillmentMode,
+            addressCoords: extractValidCoords(ord.deliveryLocation),
+            prepMinutes: ord.pickupPrepMinutes,
+            itemCount: countOrderItems(ord.items),
+            acceptedAt: ord.acceptedAt || ord.createdAt,
+          });
+
+    const etaMin =
+      typeof ord.etaMinMinutes === 'number'
+        ? ord.etaMinMinutes
+        : (fallbackEstimate?.etaMinMinutes ?? (isPickup ? 15 : 25));
+    const etaMax =
+      typeof ord.etaMaxMinutes === 'number'
+        ? ord.etaMaxMinutes
+        : (fallbackEstimate?.etaMaxMinutes ?? etaMin + (isPickup ? 5 : 10));
+
+    const readyIso = ord.estimatedReadyAt || fallbackEstimate?.estimatedReadyAtIso;
+    const deliveryIso = ord.estimatedDeliveryAt || fallbackEstimate?.estimatedDeliveryAtIso;
+    const hasLiveClock = Number.isFinite(nowMs) && nowMs > 0;
+
+    if (isPickup) {
+      const readyMs = readyIso ? Date.parse(readyIso) : NaN;
+      const clock = Number.isFinite(readyMs) ? formatEtaClock(readyMs, resolvedTz, locale) : '';
+      if (ord.status === 'READY_FOR_PICKUP') {
+        return {
+          eyebrow: isKn ? 'ಸ್ಥಿತಿ' : 'Status',
+          headline: isKn ? 'ಕೌಂಟರ್‌ನಲ್ಲಿ ಸಿದ್ಧವಾಗಿದೆ' : 'Ready at counter',
+          subline: clock ? (isKn ? `ಅಂದಾಜು ${clock}` : `Est. ${clock}`) : undefined,
+        };
+      }
+      const minsLeft =
+        hasLiveClock && Number.isFinite(readyMs)
+          ? Math.ceil((readyMs - nowMs) / 60_000)
+          : etaMin;
+      return {
+        eyebrow: isKn ? 'ಪಿಕಪ್‌ಗೆ ಸಿದ್ಧವಾಗುವ ಸಮಯ' : 'Ready for pickup in',
+        headline:
+          minsLeft <= 2
+            ? (isKn ? 'ಶೀಘ್ರದಲ್ಲೇ ಸಿದ್ಧ' : 'Ready shortly')
+            : (isKn ? `${minsLeft} ನಿಮಿಷ` : `${minsLeft} min`),
+        subline: clock ? (isKn ? `ಅಂದಾಜು ${clock}` : `Est. by ${clock}`) : undefined,
+      };
+    }
+
+    const deliveryEndMs = deliveryIso ? Date.parse(deliveryIso) : NaN;
+    const spanMins = Math.max(5, etaMax - etaMin);
+    const deliveryStartMs = Number.isFinite(deliveryEndMs)
+      ? deliveryEndMs - spanMins * 60_000
+      : NaN;
+    const startClock = Number.isFinite(deliveryStartMs)
+      ? formatEtaClock(deliveryStartMs, resolvedTz, locale)
+      : '';
+    const endClock = Number.isFinite(deliveryEndMs)
+      ? formatEtaClock(deliveryEndMs, resolvedTz, locale)
+      : '';
+
+    let headline: string;
+    if (hasLiveClock && Number.isFinite(deliveryEndMs) && Number.isFinite(deliveryStartMs)) {
+      const minLeft = Math.ceil((deliveryStartMs - nowMs) / 60_000);
+      const maxLeft = Math.ceil((deliveryEndMs - nowMs) / 60_000);
+      if (maxLeft <= 2) headline = isKn ? 'ಶೀಘ್ರದಲ್ಲೇ ತಲುಪುತ್ತದೆ' : 'Arriving soon';
+      else if (minLeft <= 1) headline = isKn ? `1–${Math.max(2, maxLeft)} ನಿಮಿಷ` : `1–${Math.max(2, maxLeft)} min`;
+      else headline = isKn ? `${minLeft}–${Math.max(minLeft + 5, maxLeft)} ನಿಮಿಷ` : `${minLeft}–${Math.max(minLeft + 5, maxLeft)} min`;
+    } else {
+      headline = isKn ? `${etaMin}–${etaMax} ನಿಮಿಷ` : `${etaMin}–${etaMax} min`;
+    }
+
+    return {
+      eyebrow: isKn ? 'ತಲುಪುವ ಸಮಯ' : 'Arriving in',
+      headline,
+      subline:
+        startClock && endClock
+          ? `${startClock} – ${endClock}`
+          : undefined,
+    };
+  }
+
+  return {
+    eyebrow: isKn ? 'ಸ್ಥಿತಿ' : 'Status',
+    headline: getLocalizedStatusLabel(ord.status, isKn),
+    subline: ord.createdAt
+      ? new Date(ord.createdAt).toLocaleDateString(isKn ? 'kn-IN' : 'en-IN', {
+          day: 'numeric',
+          month: 'short',
+        })
+      : undefined,
+  };
 }
 
 export default function CustomerOrdersPage() {
@@ -1044,88 +1239,136 @@ export default function CustomerOrdersPage() {
                       : ord.status === 'READY_FOR_PICKUP' || ord.status === 'OUT_FOR_DELIVERY'
                         ? 3
                         : progressSteps.length;
-                const statusBadgeCls = cancelled
-                  ? ord.status === 'AUTO_CANCELLED'
-                    ? 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200'
-                    : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 ring-1 ring-rose-200/80'
-                  : ord.status === 'DELIVERED' || ord.status === 'COMPLETED'
-                    ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300'
-                    : ord.status === 'NO_SHOW_DISPUTED'
-                      ? 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200'
-                    : 'bg-info-surface dark:bg-blue-500/15 text-brand dark:text-info';
+                const statusMeta = getStatusPillMeta(ord.status, isKn);
+                const headlineMeta = getOrderHeadlineMeta(
+                  ord,
+                  getCityRule(ord.cityId)?.timezone,
+                  etaNowMs,
+                  locale
+                );
+                const progressPct = Math.min(
+                  100,
+                  Math.max(12, Math.round((progressStep / progressSteps.length) * 100))
+                );
+                const isActiveCard = ACTIVE_STATUSES.has(ord.status) && !cancelled;
                 return (
                   <div
                     key={ord.id}
                     id={`order-${ord.id}`}
-                    className="scroll-mt-24 space-y-2.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)] sm:p-4"
+                    className="scroll-mt-24 space-y-3 rounded-2xl border border-line bg-surface p-3.5 shadow-2xs sm:p-4"
                   >
-                    {/* Redesign 1 Order Card Header */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-bold leading-snug text-slate-950 dark:text-slate-50">
-                          <Store className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                    {/* Answer-First Order Header + Status Pill + Thin Progress Bar */}
+                    <div className="space-y-2.5">
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <p className="text-xs font-medium leading-[1.45] text-muted">
+                            {headlineMeta.eyebrow}
+                          </p>
+                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                            <p className="text-lg font-bold leading-[1.35] text-ink tabular-nums">
+                              {headlineMeta.headline}
+                            </p>
+                            {headlineMeta.subline && (
+                              <span className="text-xs font-medium leading-[1.45] text-ink-secondary tabular-nums">
+                                {headlineMeta.subline}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <StatusPill tone={statusMeta.tone} className="shrink-0 leading-[1.45]">
+                          <span
+                            aria-hidden="true"
+                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusMeta.dotClass}`}
+                          />
+                          <span>{statusMeta.label}</span>
+                        </StatusPill>
+                      </div>
+
+                      {!cancelled && ord.status !== 'NO_SHOW_DISPUTED' && (
+                        <div
+                          className="h-1.5 w-full overflow-hidden rounded-full bg-surface-subtle"
+                          role="progressbar"
+                          aria-label={isKn ? 'ಆರ್ಡರ್ ಪ್ರಗತಿ' : 'Order progress'}
+                          aria-valuemin={1}
+                          aria-valuemax={progressSteps.length}
+                          aria-valuenow={progressStep}
+                        >
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ease-out ${
+                              ord.status === 'DELIVERED' ||
+                              ord.status === 'COMPLETED' ||
+                              ord.status === 'READY_FOR_PICKUP'
+                                ? 'bg-success'
+                                : isActiveCard
+                                  ? 'bg-brand dark:bg-info'
+                                  : 'bg-line-strong'
+                            }`}
+                            style={{ width: `${progressPct}%` }}
+                          />
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <p className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-semibold leading-[1.45] text-ink">
+                          <Store className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
                           <span className="truncate">{storeLabel}</span>
-                          <BadgeCheck className="h-4 w-4 shrink-0 text-success" aria-label={isKn ? 'ಪರಿಶೀಲಿತ ಅಂಗಡಿ' : 'Verified store'} />
+                          <BadgeCheck className="h-4 w-4 shrink-0 text-success" strokeWidth={1.75} aria-label={isKn ? 'ಪರಿಶೀಲಿತ ಅಂಗಡಿ' : 'Verified store'} />
                         </p>
-                        <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ${statusBadgeCls}`}>
-                          {getLocalizedStatusLabel(ord.status, isKn)}
+                        <span className="shrink-0 whitespace-nowrap text-base font-bold leading-[1.45] text-ink tabular-nums">
+                          {formatInr(ord.grandTotal)}
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                          <CopyChip
-                            value={getOrderDisplayNumber(ord)}
-                            locale={isKn ? 'kn' : 'en'}
-                            label={`#${getOrderDisplayNumber(ord)}`}
-                            className="!min-h-7 h-7 rounded-md border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-2 font-code-id text-xs"
-                          />
-                          {ticketsByOrderId[ord.id] && (
-                            <Link
-                              href={`/${locale}/account/tickets`}
-                              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/45 px-1.5 py-0.5 text-xs font-bold text-brand dark:text-info hover:bg-blue-100"
-                            >
-                              <LifeBuoy className="h-3 w-3 shrink-0" aria-hidden="true" />
-                              <span>{ticketsByOrderId[ord.id].ticketNo}</span>
-                              <span>
-                                ·{' '}
-                                {ticketsByOrderId[ord.id].status === 'RESOLVED'
-                                  ? isKn ? 'ಪರಿಹರಿಸಲಾಗಿದೆ' : 'Resolved'
-                                  : ticketsByOrderId[ord.id].status === 'CLOSED'
-                                    ? isKn ? 'ಮುಚ್ಚಲಾಗಿದೆ' : 'Closed'
-                                    : ticketsByOrderId[ord.id].status === 'IN_PROGRESS'
-                                      ? isKn ? 'ಪ್ರಗತಿಯಲ್ಲಿ' : 'In Progress'
-                                      : isKn ? 'ತೆರೆದಿದೆ' : 'Open'}
-                              </span>
-                            </Link>
-                          )}
-                          <span className={`shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-bold ${isPickup ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300' : 'bg-blue-50 dark:bg-blue-950/45 text-brand dark:text-info'}`}>
-                            {isPickup ? (isKn ? 'ಪಿಕಪ್' : 'Pickup') : isKn ? 'ಡೆಲಿವರಿ' : 'Delivery'}
-                          </span>
-                          {ord.couponCode && (
-                            <span className="shrink-0 whitespace-nowrap rounded-md bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                              <CodeText>{ord.couponCode}</CodeText>{' '}
-                              {ord.deliveryDiscountAmount && !(ord.discountAmount)
-                                ? isKn ? '· ಉಚಿತ' : '· Free'
-                                : `· ${formatInr(-((ord.discountAmount || 0) + (ord.deliveryDiscountAmount || 0)))}`}
+                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        <CopyChip
+                          value={getOrderDisplayNumber(ord)}
+                          locale={isKn ? 'kn' : 'en'}
+                          label={`#${getOrderDisplayNumber(ord)}`}
+                          className="!min-h-7 h-7 rounded-md border-line bg-surface-subtle px-2 font-code-id text-xs tabular-nums"
+                        />
+                        {ticketsByOrderId[ord.id] && (
+                          <Link
+                            href={`/${locale}/account/tickets`}
+                            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-brand/25 bg-info-surface px-1.5 py-0.5 text-xs font-bold leading-[1.45] text-brand hover:opacity-90 dark:border-info/35 dark:text-info"
+                          >
+                            <LifeBuoy className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                            <span>{ticketsByOrderId[ord.id].ticketNo}</span>
+                            <span>
+                              ·{' '}
+                              {ticketsByOrderId[ord.id].status === 'RESOLVED'
+                                ? isKn ? 'ಪರಿಹರಿಸಲಾಗಿದೆ' : 'Resolved'
+                                : ticketsByOrderId[ord.id].status === 'CLOSED'
+                                  ? isKn ? 'ಮುಚ್ಚಲಾಗಿದೆ' : 'Closed'
+                                  : ticketsByOrderId[ord.id].status === 'IN_PROGRESS'
+                                    ? isKn ? 'ಪ್ರಗತಿಯಲ್ಲಿ' : 'In Progress'
+                                    : isKn ? 'ತೆರೆದಿದೆ' : 'Open'}
                             </span>
-                          )}
-                          {(ord.referralCreditUsed || 0) > 0 && (
-                            <span className="shrink-0 whitespace-nowrap rounded-md bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 text-xs font-bold text-amber-900 dark:text-amber-200">
-                              {tPay('referralCreditApplied')} · {formatInr(-(ord.referralCreditUsed || 0))}
-                            </span>
-                          )}
-                        </div>
-                        <span className="shrink-0 whitespace-nowrap text-base font-bold tabular-nums text-slate-950 dark:text-slate-50">
-                          {formatInr(ord.grandTotal)}
+                          </Link>
+                        )}
+                        <span className={`shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-semibold leading-[1.45] ${isPickup ? 'bg-success-surface text-success' : 'bg-info-surface text-brand dark:text-info'}`}>
+                          {isPickup ? (isKn ? 'ಪಿಕಪ್' : 'Pickup') : isKn ? 'ಡೆಲಿವರಿ' : 'Delivery'}
                         </span>
+                        {ord.couponCode && (
+                          <span className="shrink-0 whitespace-nowrap rounded-md bg-success-surface px-1.5 py-0.5 text-xs font-semibold leading-[1.45] text-success tabular-nums">
+                            <CodeText>{ord.couponCode}</CodeText>{' '}
+                            {ord.deliveryDiscountAmount && !(ord.discountAmount)
+                              ? isKn ? '· ಉಚಿತ' : '· Free'
+                              : `· ${formatInr(-((ord.discountAmount || 0) + (ord.deliveryDiscountAmount || 0)))}`}
+                          </span>
+                        )}
+                        {(ord.referralCreditUsed || 0) > 0 && (
+                          <span className="shrink-0 whitespace-nowrap rounded-md bg-accent-surface px-1.5 py-0.5 text-xs font-semibold leading-[1.45] text-accent-ink tabular-nums">
+                            {tPay('referralCreditApplied')} · {formatInr(-(ord.referralCreditUsed || 0))}
+                          </span>
+                        )}
                       </div>
                     </div>
 
                     {/* 1-Line Address / Pickup Row */}
                     {isPickup ? (
-                      <p className="flex items-center gap-1.5 truncate text-xs font-medium text-slate-600 dark:text-slate-300">
-                        <User className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                      <p className="flex items-center gap-1.5 truncate text-xs font-medium leading-[1.45] text-ink-secondary">
+                        <User className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
                         <span className="truncate">
                           {[isKn ? 'ಪಿಕಪ್' : 'Pickup', ord.customerName, ord.deliveryContactPhone || ord.customerPhone]
                             .filter(Boolean)
@@ -1133,48 +1376,14 @@ export default function CustomerOrdersPage() {
                         </span>
                       </p>
                     ) : ord.deliveryAddress ? (
-                      <p className="flex items-center gap-1.5 truncate text-xs font-medium text-slate-600 dark:text-slate-300">
-                        <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                      <p className="flex items-center gap-1.5 truncate text-xs font-medium leading-[1.45] text-ink-secondary">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
                         <span className="truncate">
                           {ord.deliveryAddress}
                           {ord.pincode ? ` · ${ord.pincode}` : ''}
                         </span>
                       </p>
                     ) : null}
-
-                    {ACTIVE_ETA_STATUSES.has(ord.status) && !TERMINAL_PAYMENT_HIDE_STATUSES.has(ord.status) ? (
-                      <OrderEtaBanner
-                        order={ord}
-                        timezone={getCityRule(ord.cityId)?.timezone}
-                        nowMs={etaNowMs}
-                        compact
-                      />
-                    ) : null}
-
-                    {/* Compact Status Stepper (active/completed only) */}
-                    {!cancelled && ord.status !== 'NO_SHOW_DISPUTED' && (
-                      <div
-                        className={`grid w-full gap-1 ${progressSteps.length === 6 ? 'grid-cols-6' : 'grid-cols-5'}`}
-                        role="progressbar"
-                        aria-label={isKn ? 'ಆರ್ಡರ್ ಪ್ರಗತಿ' : 'Order progress'}
-                        aria-valuemin={1}
-                        aria-valuemax={progressSteps.length}
-                        aria-valuenow={progressStep}
-                      >
-                        {progressSteps.map((step, index) => (
-                          <div key={`${ord.id}-step-${index}`} className="min-w-0">
-                            <div className={`h-1.5 rounded-full ${index < progressStep ? 'bg-success' : 'bg-slate-200 dark:bg-slate-700'}`} />
-                            <p
-                              className={`mt-1 text-center text-[9.5px] font-semibold leading-[1.5] break-words sm:text-xs ${
-                                index < progressStep ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-400'
-                              }`}
-                            >
-                              {step}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
 
                     {/* Notice Strip for Disputed / Cancelled / Auto-Cancelled */}
                     {ord.status === 'NO_SHOW_DISPUTED' && (
@@ -1598,41 +1807,59 @@ export default function CustomerOrdersPage() {
                         {['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'NO_SHOW_DISPUTED'].includes(
                           ord.status
                         ) && (
-                          <section className="space-y-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-3">
-                            <p className="text-xs text-slate-600 dark:text-slate-300">
-                              {isKn
-                                ? 'ಒಪ್ಪಿಗೆಯ ನಂತರ ಐಟಂ ಬದಲಾವಣೆಗಳನ್ನು ಲಾಕ್ ಮಾಡಲಾಗಿದೆ. ಬದಲಾವಣೆ ಅಥವಾ ಸಮಯಕ್ಕಾಗಿ ಅಂಗಡಿಯನ್ನು ನೆನಪಿಸಿ ಅಥವಾ ಕರೆ ಮಾಡಿ.'
-                                : 'Item edits are locked after acceptance. Nudge or call the store about substitutions or timing.'}
-                            </p>
-                            <div className="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                              {(ord.cancellationRequested ||
-                                ['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP'].includes(ord.status)) && (
-                                <div className="shrink-0 whitespace-nowrap">{renderNudgeButton(ord)}</div>
-                              )}
-                              {storePhone && (
-                                <>
+                          <section className="space-y-2">
+                            {/* Single-Row Store Contact Footer */}
+                            <div className="flex min-w-0 items-center justify-between gap-2.5 rounded-2xl border border-line bg-surface-subtle p-2.5">
+                              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-brand dark:text-info">
+                                  <Store className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-bold leading-[1.45] text-ink">
+                                    {storeLabel}
+                                  </p>
+                                  <p className="truncate text-xs font-normal leading-[1.45] text-muted">
+                                    {isKn ? 'ಅಂಗಡಿ ಸಂಪರ್ಕ' : 'Store contact'}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                {(ord.cancellationRequested ||
+                                  ['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP'].includes(ord.status)) && (
+                                  <div className="shrink-0 whitespace-nowrap">{renderNudgeButton(ord)}</div>
+                                )}
+                                {storePhone && (
                                   <a
                                     href={`tel:${storePhone}`}
-                                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 text-xs font-bold text-slate-800 dark:text-slate-200"
+                                    aria-label={isKn ? `${storeLabel} ಗೆ ಕರೆ ಮಾಡಿ` : `Call ${storeLabel}`}
+                                    title={isKn ? 'ಕರೆ' : 'Call'}
+                                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-brand transition duration-150 ease-out hover:border-line-strong active:scale-[0.94] dark:text-info"
                                   >
-                                    <Phone className="h-4 w-4" aria-hidden="true" />
-                                    {isKn ? 'ಕರೆ' : 'Call'}
+                                    <Phone className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                                   </a>
-                                  {normalizedWhatsappPhone && (
-                                    <a
-                                      href={`https://wa.me/${normalizedWhatsappPhone}?text=${encodeURIComponent(`Order #${getOrderDisplayNumber(ord)}: `)}`}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl border border-emerald-300 dark:border-emerald-700/60 bg-white dark:bg-slate-900 px-3.5 text-xs font-bold text-emerald-900 dark:text-emerald-200"
-                                    >
-                                      WhatsApp
-                                    </a>
-                                  )}
-                                </>
-                              )}
+                                )}
+                              </div>
                             </div>
+
+                            {normalizedWhatsappPhone && (
+                              <div className="flex items-center justify-between gap-2 px-0.5 text-xs text-muted">
+                                <span className="truncate">
+                                  {isKn ? 'ಒಪ್ಪಿಗೆಯ ನಂತರ ಐಟಂ ಬದಲಾವಣೆ ಲಾಕ್ ಆಗಿದೆ.' : 'Item edits locked after acceptance.'}
+                                </span>
+                                <a
+                                  href={`https://wa.me/${normalizedWhatsappPhone}?text=${encodeURIComponent(`Order #${getOrderDisplayNumber(ord)}: `)}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="shrink-0 font-semibold text-success hover:underline"
+                                >
+                                  WhatsApp
+                                </a>
+                              </div>
+                            )}
+
                             {ord.status !== 'NO_SHOW_DISPUTED' && (ord.cancellationRequested ? (
-                              <p className="rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs font-bold text-amber-900 dark:text-amber-200">
+                              <p className="rounded-xl border border-accent/35 bg-accent-surface px-3 py-2 text-xs font-semibold leading-[1.45] text-accent-ink">
                                 {isKn
                                   ? 'ರದ್ದತಿ ವಿನಂತಿಸಲಾಗಿದೆ · ಅಂಗಡಿಯ ಅನುಮೋದನೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ'
                                   : 'Cancellation Requested · Awaiting Store Approval'}
@@ -1640,7 +1867,7 @@ export default function CustomerOrdersPage() {
                             ) : (
                               <>
                                 {(ord.cancellationRejected || ord.cancellationDeclined) && (
-                                  <p className="rounded-lg border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs font-semibold text-rose-800 dark:text-rose-300">
+                                  <p className="rounded-xl border border-danger/30 bg-danger-surface px-3 py-2 text-xs font-semibold leading-[1.45] text-danger">
                                     {isKn ? 'ಅಂಗಡಿಯು ರದ್ದತಿ ವಿನಂತಿಯನ್ನು ನಿರಾಕರಿಸಿದೆ.' : 'Store declined cancellation request'}
                                     {ord.cancellationRejectionNote ? ` · ${ord.cancellationRejectionNote}` : ''}
                                     {isKn
@@ -1654,11 +1881,11 @@ export default function CustomerOrdersPage() {
                                       event.preventDefault();
                                       setConfirmCancellationRequestOrder(ord);
                                     }}
-                                    className="space-y-2"
+                                    className="space-y-2 rounded-xl border border-line bg-surface-subtle p-3"
                                   >
                                     <label
                                       htmlFor={`cancel-reason-${ord.id}`}
-                                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                                      className="block text-xs font-semibold text-ink-secondary"
                                     >
                                       {isKn ? 'ಕಾರಣ (ಐಚ್ಛಿಕ)' : 'Reason (optional)'}
                                     </label>
@@ -1668,13 +1895,13 @@ export default function CustomerOrdersPage() {
                                       rows={2}
                                       value={cancelRequestReason}
                                       onChange={(event) => setCancelRequestReason(event.target.value)}
-                                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-brand dark:focus:border-accent focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:focus-visible:ring-accent"
+                                      className="w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-brand dark:focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:focus-visible:ring-accent"
                                     />
                                     <div className="flex flex-wrap gap-2">
                                       <button
                                         type="submit"
                                         disabled={requestingCancellation}
-                                        className="min-h-11 rounded-xl bg-rose-700 px-3.5 text-xs font-bold text-white disabled:opacity-50"
+                                        className="min-h-11 rounded-xl bg-danger px-3.5 text-xs font-bold text-white disabled:opacity-50"
                                       >
                                         {requestingCancellation
                                           ? (isKn ? 'ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...' : 'Submitting...')
@@ -1686,7 +1913,7 @@ export default function CustomerOrdersPage() {
                                           setCancelRequestOrderId(null);
                                           setCancelRequestReason('');
                                         }}
-                                        className="min-h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 text-xs font-bold text-slate-700 dark:text-slate-300"
+                                        className="min-h-11 rounded-xl border border-line-strong bg-surface px-3.5 text-xs font-bold text-ink-secondary"
                                       >
                                         {isKn ? 'ರದ್ದುಮಾಡಿ' : 'Keep Order'}
                                       </button>
@@ -1696,7 +1923,7 @@ export default function CustomerOrdersPage() {
                                   <button
                                     type="button"
                                     onClick={() => setCancelRequestOrderId(ord.id)}
-                                    className="min-h-11 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-white dark:bg-slate-900 px-3.5 text-xs font-bold text-rose-800 dark:text-rose-300"
+                                    className="inline-flex min-h-[40px] items-center rounded-lg px-1 text-xs font-semibold text-danger hover:underline"
                                   >
                                     {isKn ? 'ರದ್ದತಿಗೆ ವಿನಂತಿಸಿ' : 'Request Cancellation'}
                                   </button>
@@ -1709,23 +1936,20 @@ export default function CustomerOrdersPage() {
                         {ord.fulfillmentMode === 'SELF_PICKUP' &&
                           ord.pickupCode &&
                           ACTIVE_STATUSES.has(ord.status) && (
-                          <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200/70 bg-success-surface px-3 py-2 text-xs font-bold text-emerald-900 dark:text-emerald-200">
-                            <span className="inline-flex min-w-0 items-center gap-1.5">
-                              <KeyRound className="h-4 w-4 shrink-0 text-success" />
-                              <span className="truncate">
-                                {isKn ? 'ಪಿಕಪ್ OTP: ' : 'Self-Pickup OTP: '}
-                                <CodeText className="text-sm font-bold tracking-widest text-success">
-                                  {ord.pickupCode}
-                                </CodeText>
-                              </span>
-                            </span>
-                            <CopyChip
-                              value={ord.pickupCode}
-                              locale={isKn ? 'kn' : 'en'}
-                              label={isKn ? 'ನಕಲಿಸಿ' : 'Copy code'}
-                              className="min-h-9 shrink-0"
-                            />
-                          </div>
+                          <CodeDigitStrip
+                            code={ord.pickupCode}
+                            label={isKn ? 'ಪಿಕಪ್ ಕೋಡ್' : 'Pickup Code'}
+                            sublabel={isKn ? 'ಕೌಂಟರ್‌ನಲ್ಲಿ ತೋರಿಸಿ' : 'Share at the counter'}
+                            tone="accent"
+                            action={
+                              <CopyChip
+                                value={ord.pickupCode}
+                                locale={isKn ? 'kn' : 'en'}
+                                label={isKn ? 'ನಕಲಿಸಿ' : 'Copy code'}
+                                className="!min-h-8 h-8 rounded-lg border-accent/35 bg-surface px-2.5 text-xs"
+                              />
+                            }
+                          />
                         )}
 
                         {ACTIVE_STATUSES.has(ord.status) &&
@@ -1935,6 +2159,68 @@ export default function CustomerOrdersPage() {
             </div>
 
             <div className="mt-4 space-y-4">
+              {!isCancelledStatus(detailsOrderTarget.status) &&
+                detailsOrderTarget.status !== 'NO_SHOW_DISPUTED' && (() => {
+                  const detailPickup = detailsOrderTarget.fulfillmentMode === 'SELF_PICKUP';
+                  const detailSteps = detailPickup
+                    ? isKn
+                      ? ['ಇಟ್ಟಿದೆ', 'ಒಪ್ಪಿದೆ', 'ತಯಾರಿದೆ', 'ಪಡೆಯಿರಿ']
+                      : ['Placed', 'Accepted', 'Ready', 'Picked Up']
+                    : isKn
+                      ? ['ಇಟ್ಟಿದೆ', 'ಒಪ್ಪಿದೆ', 'ಹೊರಟಿದೆ', 'ತಲುಪಿದೆ']
+                      : ['Placed', 'Accepted', 'Out for Delivery', 'Delivered'];
+                  const detailStep =
+                    detailsOrderTarget.status === 'PENDING_ACCEPTANCE'
+                      ? 1
+                      : detailsOrderTarget.status === 'ACCEPTED' || detailsOrderTarget.status === 'PREPARING'
+                        ? 2
+                        : detailsOrderTarget.status === 'READY_FOR_PICKUP' || detailsOrderTarget.status === 'OUT_FOR_DELIVERY'
+                          ? 3
+                          : detailSteps.length;
+                  return (
+                    <div
+                      className="grid w-full grid-cols-4 gap-1.5 rounded-2xl border border-line bg-surface-subtle p-3"
+                      role="progressbar"
+                      aria-label={isKn ? 'ಆರ್ಡರ್ ಪ್ರಗತಿ' : 'Order progress'}
+                      aria-valuemin={1}
+                      aria-valuemax={detailSteps.length}
+                      aria-valuenow={detailStep}
+                    >
+                      {detailSteps.map((step, index) => (
+                        <div key={`detail-step-${index}`} className="min-w-0">
+                          <div className={`h-1.5 rounded-full ${index < detailStep ? 'bg-success' : 'bg-line-strong'}`} />
+                          <p
+                            className={`mt-1.5 text-center text-xs font-semibold leading-[1.35] break-words ${
+                              index < detailStep ? 'text-success' : 'text-muted'
+                            }`}
+                          >
+                            {step}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+
+              {detailsOrderTarget.fulfillmentMode === 'SELF_PICKUP' &&
+                detailsOrderTarget.pickupCode &&
+                ACTIVE_STATUSES.has(detailsOrderTarget.status) && (
+                <CodeDigitStrip
+                  code={detailsOrderTarget.pickupCode}
+                  label={isKn ? 'ಪಿಕಪ್ ಕೋಡ್' : 'Pickup Code'}
+                  sublabel={isKn ? 'ಕೌಂಟರ್‌ನಲ್ಲಿ ತೋರಿಸಿ' : 'Share at the counter'}
+                  tone="accent"
+                  action={
+                    <CopyChip
+                      value={detailsOrderTarget.pickupCode}
+                      locale={isKn ? 'kn' : 'en'}
+                      label={isKn ? 'ನಕಲಿಸಿ' : 'Copy code'}
+                      className="!min-h-8 h-8 rounded-lg border-accent/35 bg-surface px-2.5 text-xs"
+                    />
+                  }
+                />
+              )}
+
               <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800">
                 {detailsOrderTarget.items.map((item, index) => {
                   const name = sanitizeCustomerDisplayLabel(

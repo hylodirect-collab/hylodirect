@@ -351,13 +351,13 @@ export function PlansAndReferralsManager() {
       <div className="space-y-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
-            <Award className="h-5 w-5 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
+            <Award className="h-5 w-5 shrink-0 text-brand dark:text-info" />
             <div>
-              <h2 className="text-base font-extrabold text-[#1E3A8A] dark:text-blue-300">
-                Store Subscription Plans (Dynamic)
+              <h2 className="text-base font-bold text-brand dark:text-info">
+                Subscription Plans
               </h2>
-              <p className="text-xs text-slate-600 dark:text-slate-300">
-                Cached in <code>platform_config/plans</code>. Enforces live shelf SKU caps and search ranking boost.
+              <p className="text-xs leading-[1.45] text-ink-secondary">
+                Controls live shelf SKU caps and search ranking boost.
               </p>
             </div>
           </div>
@@ -449,14 +449,14 @@ export function PlansAndReferralsManager() {
                   </div>
                 </div>
 
-                {/* Dedicated bottom action row with zero clipping at 320px–360px */}
-                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200/70 pt-2.5 dark:border-slate-800">
+                {/* Dedicated single-row bottom action bar */}
+                <div className="flex flex-nowrap items-center justify-end gap-1.5 overflow-x-auto border-t border-line pt-2.5">
                   {!p.isDefault && (
                     <button
                       type="button"
                       disabled={saving}
                       onClick={() => void setDefaultPlan(p.id)}
-                      className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-2.5 text-xs font-medium text-amber-900 dark:text-amber-200 hover:bg-amber-100 disabled:opacity-40"
+                      className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-xl border border-accent/40 bg-accent-surface px-2.5 text-xs font-medium text-accent-ink hover:opacity-90 disabled:opacity-40"
                     >
                       Set Default
                     </button>
@@ -465,7 +465,7 @@ export function PlansAndReferralsManager() {
                     type="button"
                     disabled={saving}
                     onClick={() => void togglePlanActive(p.id)}
-                    className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40"
+                    className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-xl border border-line bg-surface px-2.5 text-xs font-medium text-ink-secondary hover:bg-surface-subtle disabled:opacity-40"
                   >
                     {p.isActive ? 'Deactivate' : 'Activate'}
                   </button>
@@ -474,7 +474,7 @@ export function PlansAndReferralsManager() {
                     disabled={saving}
                     onClick={() => setEditingForm(planToForm(p))}
                     aria-label={`Edit ${p.nameEn}`}
-                    className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-[#1E3A8A]/25 dark:border-blue-700/55 bg-blue-50/70 dark:bg-blue-950/40 px-2.5 text-xs font-semibold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-100"
+                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-brand/25 bg-info-surface px-2.5 text-xs font-semibold text-brand hover:opacity-90 dark:border-info/35 dark:text-info"
                   >
                     <Edit3 className="h-3.5 w-3.5 shrink-0" />
                     <span>Edit</span>

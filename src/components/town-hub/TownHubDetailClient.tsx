@@ -27,6 +27,7 @@ import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
 import { StatusPill } from '@/components/common/BrandUI';
 import { EmptyState } from '@/components/common/EmptyState';
+import { CodeDigitStrip } from '@/components/ui/CodeDigitStrip';
 import { TownHubShareSheet } from '@/components/town-hub/TownHubShareSheet';
 import {
   ContactActionBar,
@@ -669,42 +670,51 @@ export function TownHubDetailClient({
               </button>
             )}
 
-            {item.type === 'flash_deal' && (
-              <Link
-                href={`/${locale}/store/${item.storeId}`}
-                className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-sm font-semibold leading-[1.5] text-brand transition duration-150 ease-out hover:bg-surface-subtle dark:text-info"
-              >
-                <Store className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                <span>
-                  {t('visitStoreBtn')}: {item.storeName}
+            <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line pt-2.5">
+              {item.type === 'flash_deal' ? (
+                <Link
+                  href={`/${locale}/store/${item.storeId}`}
+                  className="inline-flex min-h-[40px] min-w-0 items-center gap-1.5 rounded-xl border border-brand/25 bg-info-surface px-3 text-xs font-semibold leading-[1.45] text-brand transition duration-150 ease-out hover:opacity-90 active:scale-[0.98] dark:border-info/35 dark:text-info"
+                >
+                  <Store className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="truncate">{t('visitStoreBtn')}</span>
+                </Link>
+              ) : (
+                <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium leading-[1.45] text-muted">
+                  <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="truncate">
+                    {item.type === 'update' ? item.sourceLabel : item.area}
+                  </span>
                 </span>
-              </Link>
-            )}
+              )}
 
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setShareOpen(true)}
-                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface-subtle px-3 text-xs font-semibold leading-[1.5] text-ink transition duration-150 ease-out hover:border-line-strong active:scale-[0.98]"
-              >
-                <Share2 className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                <span>{t('shareLabel')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!user) {
-                    setGuestReason('report');
-                    setGuestSheetOpen(true);
-                  } else {
-                    setReportOpen(true);
-                  }
-                }}
-                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-semibold leading-[1.5] text-ink-secondary transition duration-150 ease-out hover:bg-surface-subtle active:scale-[0.98]"
-              >
-                <Flag className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                <span>{t('reportShortLabel')}</span>
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShareOpen(true)}
+                  aria-label={t('shareLabel')}
+                  title={t('shareLabel')}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface-subtle text-ink-secondary transition duration-150 ease-out hover:border-line-strong hover:text-ink active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <Share2 className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!user) {
+                      setGuestReason('report');
+                      setGuestSheetOpen(true);
+                    } else {
+                      setReportOpen(true);
+                    }
+                  }}
+                  aria-label={t('reportAriaLabel')}
+                  title={t('reportShortLabel')}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-muted transition duration-150 ease-out hover:bg-danger-surface hover:text-danger active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <Flag className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -856,17 +866,16 @@ export function TownHubDetailClient({
             </div>
           }
         >
-          <div className="space-y-3 rounded-2xl border border-dashed border-brand/40 bg-info-surface p-5 text-center dark:border-info/40">
-            <p className="text-xs font-semibold uppercase tracking-wide text-brand dark:text-info">
-              {t('rsvpPassCodeLabel')}
-            </p>
-            <p className="text-3xl font-bold tracking-[0.25em] text-ink tabular-nums">
-              {item.myRsvpPassCode || '----'}
-            </p>
-            <p className="text-xs leading-[1.5] text-ink-secondary tabular-nums">
+          <div className="space-y-3">
+            <CodeDigitStrip
+              code={item.myRsvpPassCode || '----'}
+              label={t('rsvpPassCodeLabel')}
+              sublabel={t('rsvpPassHint')}
+              tone="success"
+            />
+            <p className="text-center text-xs leading-[1.5] text-ink-secondary tabular-nums">
               {formatEventDateTime(item.eventDateTime, locale)} · {item.venue}
             </p>
-            <p className="text-xs leading-[1.5] text-muted">{t('rsvpPassHint')}</p>
           </div>
         </ActionBottomSheet>
       )}
