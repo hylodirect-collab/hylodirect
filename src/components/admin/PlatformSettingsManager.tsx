@@ -453,16 +453,16 @@ export function PlatformSettingsManager({
 
   return (
     <StickyContainer hasBottomBar={isEditableSection && canManageSettings} className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs">
-        <div className="min-w-0">
-          <h2 className="truncate text-base font-bold text-brand dark:text-blue-300">
+      <div className="flex items-start justify-between gap-2 rounded-2xl border border-line bg-surface p-4">
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-base font-bold leading-snug text-brand dark:text-info [&:lang(kn)]:leading-[1.5]">
             {section === 'verification'
               ? verificationT('sectionTitle')
               : section === 'fulfillment'
                 ? fulfillmentT('sectionTitle')
                 : activeSectionMeta?.title || 'Platform Settings'}
           </h2>
-          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted [&:lang(kn)]:leading-[1.55]">
             {section === 'verification'
               ? verificationT('sectionSubtitle')
               : section === 'fulfillment'
@@ -470,12 +470,12 @@ export function PlatformSettingsManager({
                 : activeSectionMeta?.subtitle}
           </p>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
           {isEditableSection && canManageSettings && (
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
-              className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3 text-xs font-bold text-ink-secondary hover:bg-surface-subtle"
             >
               Reset Defaults
             </button>
@@ -487,9 +487,9 @@ export function PlatformSettingsManager({
               void loadSettings();
             }}
             aria-label="Refresh settings"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink-secondary hover:bg-surface-subtle"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -514,7 +514,11 @@ export function PlatformSettingsManager({
       <form
         id="platform-settings-form"
         onSubmit={handleSave}
-        className="min-w-0 space-y-4 pb-[calc(7rem+env(safe-area-inset-bottom))]"
+        className={
+          section === 'towns' || section === 'audit-log'
+            ? 'hidden'
+            : 'min-w-0 space-y-4 pb-[calc(7rem+env(safe-area-inset-bottom))]'
+        }
       >
         {/* SECTION 1: BUSINESS RULES & APPROVALS — 5 Compact Collapsible Accordions */}
         {section === 'business-rules' && (() => {

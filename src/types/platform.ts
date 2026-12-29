@@ -241,9 +241,11 @@ export interface SellerSkuSubmission {
 export interface UserNotificationRecord {
   id: string;
   uid: string;
+  audience?: 'customer' | 'seller' | 'admin';
   title: string;
   message: string;
   category: 'store_approval' | 'product_moderation' | 'sku_sync' | 'orders' | 'system';
+  preferenceCategory?: string;
   referenceId?: string;
   actionHref?: string;
   read: boolean;

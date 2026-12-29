@@ -260,6 +260,7 @@
       "verified": "Verified",
       "ivePaid": "I've Paid",
       "confirmPaymentReceived": "Confirm Payment Received",
+      "confirmPaymentShort": "Confirm Paid",
       "confirmPaymentDescription": "Confirm that you have received full payment for this order before marking payment as verified.",
       "referralCreditApplied": "Referral credit applied",
       "maxRedeemable": "Max redeemable",

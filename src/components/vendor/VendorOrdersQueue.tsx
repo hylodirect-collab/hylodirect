@@ -1188,10 +1188,10 @@ export function VendorOrdersQueue({
               event.preventDefault();
               void runTransition(noShowTarget.order.id, noShowTarget.action, noShowAttemptNote);
             }}
-            className="w-full max-w-md space-y-4 rounded-2xl bg-white dark:bg-slate-900 p-5 shadow-2xl"
+            className="w-full max-w-md space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-lg"
           >
             <div>
-              <h2 id="no-show-dialog-title" className="text-base font-extrabold text-slate-950 dark:text-slate-50">
+              <h2 id="no-show-dialog-title" className="text-base font-bold leading-snug text-ink [&:lang(kn)]:leading-[1.5]">
                 {noShowTarget.action === 'MARK_PICKUP_NO_SHOW'
                   ? isKn
                     ? 'ಪಿಕಪ್‌ಗೆ ಬರದಿರುವುದನ್ನು ವರದಿ ಮಾಡಿ'
@@ -1229,7 +1229,7 @@ export function VendorOrdersQueue({
                 {errorMsg}
               </p>
             )}
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 disabled={busyOrderId === noShowTarget.order.id}
@@ -1237,7 +1237,7 @@ export function VendorOrdersQueue({
                   setNoShowTarget(null);
                   setNoShowAttemptNote('');
                 }}
-                className="min-h-11 rounded-xl border border-slate-300 dark:border-slate-700 px-4 text-xs font-bold text-slate-700 dark:text-slate-300 disabled:opacity-50"
+                className="min-h-[44px] w-full rounded-xl border border-line-strong px-4 text-xs font-bold text-ink-secondary disabled:opacity-50 sm:w-auto"
               >
                 {isKn ? 'ರದ್ದುಮಾಡಿ' : 'Cancel'}
               </button>
@@ -1246,7 +1246,7 @@ export function VendorOrdersQueue({
                 disabled={
                   busyOrderId === noShowTarget.order.id || noShowAttemptNote.trim().length < 3
                 }
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-700 px-4 text-xs font-extrabold text-white disabled:opacity-50"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-amber-700 px-4 text-xs font-bold text-white disabled:opacity-50 sm:w-auto"
               >
                 {busyOrderId === noShowTarget.order.id && (
                   <HyloSpinner size="sm" label={null} />
@@ -1312,7 +1312,7 @@ export function VendorOrdersQueue({
             : undefined
         }
         description={tPay('confirmPaymentDescription')}
-        confirmLabel={tPay('confirmPaymentReceived')}
+        confirmLabel={tPay('confirmPaymentShort')}
         cancelLabel={isKn ? 'ರದ್ದುಮಾಡಿ' : 'Cancel'}
       />
       <HyloActionLoader

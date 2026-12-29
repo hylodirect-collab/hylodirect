@@ -44,6 +44,8 @@ export function BackNavigationProvider({ children }: { children: ReactNode }) {
   const exitArmedUntilRef = useRef<number>(0);
   const homeGuardPushedRef = useRef<boolean>(false);
   const exitToastTimerRef = useRef<number | null>(null);
+  const suppressNextPopCountRef = useRef<number>(0);
+  const suppressResetTimerRef = useRef<number | null>(null);
   const [exitToastVisible, setExitToastVisible] = useState(false);
   const [activeWorkspace, setActiveWorkspaceState] = useState<ActiveWorkspace>(() =>
     resolveWorkspaceFromPath(pathname, readStoredWorkspace())
@@ -116,6 +118,16 @@ export function BackNavigationProvider({ children }: { children: ReactNode }) {
     };
 
     const handlePopState = () => {
+      // Ignore synthetic popstate fired by programmatic overlay close (window.history.back())
+      if (suppressNextPopCountRef.current > 0) {
+        suppressNextPopCountRef.current -= 1;
+        if (suppressNextPopCountRef.current === 0 && suppressResetTimerRef.current !== null) {
+          window.clearTimeout(suppressResetTimerRef.current);
+          suppressResetTimerRef.current = null;
+        }
+        return;
+      }
+
       // 1. Dismiss open overlay first
       const topOverlay = overlaysRef.current[overlaysRef.current.length - 1];
       const currentOverlayId = window.history.state?.__hyloOverlayId;
@@ -199,6 +211,10 @@ export function BackNavigationProvider({ children }: { children: ReactNode }) {
         window.clearTimeout(exitToastTimerRef.current);
         exitToastTimerRef.current = null;
       }
+      if (suppressResetTimerRef.current !== null) {
+        window.clearTimeout(suppressResetTimerRef.current);
+        suppressResetTimerRef.current = null;
+      }
     };
   }, [router]);
 
@@ -226,6 +242,14 @@ export function BackNavigationProvider({ children }: { children: ReactNode }) {
         overlaysRef.current = overlaysRef.current.filter((entry) => entry.id !== id);
         window.setTimeout(() => {
           if (overlaysRef.current.length === 0 && window.history.state?.__hyloOverlayId === id) {
+            suppressNextPopCountRef.current += 1;
+            if (suppressResetTimerRef.current !== null) {
+              window.clearTimeout(suppressResetTimerRef.current);
+            }
+            suppressResetTimerRef.current = window.setTimeout(() => {
+              suppressNextPopCountRef.current = 0;
+              suppressResetTimerRef.current = null;
+            }, 350);
             window.history.back();
           }
         }, 0);
@@ -257,7 +281,7 @@ export function BackNavigationProvider({ children }: { children: ReactNode }) {
           aria-live="polite"
           className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[110] flex justify-center px-4"
         >
-          <div className="rounded-full border border-slate-700/60 bg-slate-900/95 px-4 py-2 text-xs font-extrabold text-white shadow-xl">
+          <div className="rounded-full border border-slate-700/60 bg-slate-900/95 px-4 py-2 text-xs font-bold text-white shadow-lg">
             {isKn ? 'ನಿರ್ಗಮಿಸಲು ಮತ್ತೊಮ್ಮೆ ಬ್ಯಾಕ್ ಒತ್ತಿ' : 'Press back again to exit'}
           </div>
         </div>

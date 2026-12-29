@@ -38,7 +38,13 @@ export function ActionBottomSheet({
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
-  const dismiss = useBackDismiss(open && !busy, onClose);
+  const busyRef = useRef(busy);
+  useEffect(() => {
+    busyRef.current = busy;
+  }, [busy]);
+  const dismiss = useBackDismiss(open, () => {
+    if (!busyRef.current) onClose();
+  });
   const { maxHeightPx, viewportHeight, keyboardOpen } = useVisualViewportHeight(open, 12);
 
   useEffect(() => {

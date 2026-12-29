@@ -101,8 +101,31 @@ async function incrementCategoryMetric(
     .catch(() => undefined);
 }
 
+export type NotificationAudience = 'customer' | 'seller' | 'admin';
+
+export function inferNotificationAudience(input: {
+  audience?: string | null;
+  actionHref?: string | null;
+  category?: string | null;
+  preferenceCategory?: string | null;
+}): NotificationAudience {
+  const explicit = String(input.audience || '').trim().toLowerCase();
+  if (explicit === 'customer' || explicit === 'seller' || explicit === 'admin') {
+    return explicit;
+  }
+  const href = String(input.actionHref || '').toLowerCase();
+  if (href.includes('/admin')) return 'admin';
+  if (href.includes('/vendor') || href.includes('/seller')) return 'seller';
+  const cat = String(input.preferenceCategory || input.category || '').toLowerCase();
+  if (cat === 'seller_onboarding' || cat === 'product_approvals' || cat === 'store_approval' || cat === 'product_moderation' || cat === 'sku_sync') {
+    return 'seller';
+  }
+  return 'customer';
+}
+
 export interface DispatchNotificationInput {
   uid: string;
+  audience?: NotificationAudience;
   category: NotificationCategoryId;
   title: string;
   message: string;
@@ -134,15 +157,28 @@ export async function dispatchPersonalizedNotification(
   const nowDate = input.simulatedTime || new Date();
   const nowIso = nowDate.toISOString();
 
-  // 1. Optional deduplication guard
+  const resolvedAudience = inferNotificationAudience({
+    audience: input.audience,
+    actionHref: input.actionHref,
+    category: input.category,
+  });
+
+  // 1. Optional deduplication guard (scoped by uid + audience + dedupeKey)
   if (input.dedupeKey) {
-    const dedupeHash = createHash('sha256').update(`${input.uid}:${input.dedupeKey}`).digest('hex');
+    const dedupeHash = createHash('sha256')
+      .update(`${input.uid}:${resolvedAudience}:${input.dedupeKey}`)
+      .digest('hex');
     const dedupeRef = adminDb.collection('notification_dedupe').doc(dedupeHash);
     const existing = await dedupeRef.get();
     if (existing.exists) {
       return { ok: true, status: 'deduplicated', pushTokensTargeted: 0, pushTokensSucceeded: 0, prunedTokens: 0 };
     }
-    await dedupeRef.set({ uid: input.uid, dedupeKey: input.dedupeKey, createdAt: nowIso });
+    await dedupeRef.set({
+      uid: input.uid,
+      audience: resolvedAudience,
+      dedupeKey: input.dedupeKey,
+      createdAt: nowIso,
+    });
   }
 
   // 2. Load recipient profile & preferences for personalization and consent checks
@@ -205,12 +241,13 @@ export async function dispatchPersonalizedNotification(
     : adminDb.collection('user_notifications').doc();
   const notifPayload = {
     uid: input.uid,
+    audience: resolvedAudience,
     title: finalTitle,
     message: finalMessage,
     category: legacyCategory,
     preferenceCategory: input.category,
     referenceId: input.referenceId || '',
-    actionHref: input.actionHref || '/en/account/notifications',
+    actionHref: input.actionHref || (resolvedAudience === 'seller' ? '/en/vendor/dashboard' : resolvedAudience === 'admin' ? '/en/admin' : '/en/account/notifications'),
     priority: isCritical ? 'high' : 'normal',
     read: false,
     createdAt: nowIso,
@@ -376,37 +413,49 @@ export interface NotifyOrderParticipantsInput {
 export async function notifyOrderParticipants(
   input: NotifyOrderParticipantsInput
 ): Promise<void> {
-  const recipients = [
-    input.customerUid
-      ? {
-          uid: input.customerUid,
-          message: input.customerMessage,
-          actionHref: input.actionHref || '/en/orders',
-        }
-      : null,
-    input.storeOwnerUid
-      ? {
-          uid: input.storeOwnerUid,
-          message: input.sellerMessage || input.customerMessage,
-          actionHref: '/en/vendor/dashboard',
-        }
-      : null,
-  ].filter((recipient): recipient is NonNullable<typeof recipient> => recipient !== null);
+  const recipients: Array<{
+    uid: string;
+    audience: NotificationAudience;
+    message: string;
+    actionHref: string;
+  }> = [];
+  if (input.customerUid) {
+    recipients.push({
+      uid: input.customerUid,
+      audience: 'customer',
+      message: input.customerMessage,
+      actionHref: input.actionHref || '/en/orders',
+    });
+  }
+  if (input.storeOwnerUid) {
+    recipients.push({
+      uid: input.storeOwnerUid,
+      audience: 'seller',
+      message: input.sellerMessage || input.customerMessage,
+      actionHref: '/en/vendor/dashboard',
+    });
+  }
   const results = await Promise.allSettled(
-    recipients.map((recipient) =>
-      dispatchPersonalizedNotification({
+    recipients.map((recipient) => {
+      const eventKey = input.dedupeKey || `${input.orderId}_${input.title}`;
+      const scopedDedupeKey = `${recipient.audience}_${eventKey}`;
+      const docHash = createHash('sha256')
+        .update(`${recipient.uid}:${recipient.audience}:${input.orderId}:${eventKey}`)
+        .digest('hex')
+        .slice(0, 32);
+      return dispatchPersonalizedNotification({
         uid: recipient.uid,
+        audience: recipient.audience,
         category: input.category || 'orders',
         title: input.title,
         message: recipient.message,
+        notificationDocId: `ord_${recipient.audience}_${docHash}`,
         referenceId: input.orderId,
         actionHref: recipient.actionHref,
         critical: input.critical ?? true,
-        dedupeKey: input.dedupeKey
-          ? `${input.dedupeKey}_${recipient.uid}`
-          : undefined,
-      })
-    )
+        dedupeKey: scopedDedupeKey,
+      });
+    })
   );
   results.forEach((result, index) => {
     if (result.status === 'rejected') {

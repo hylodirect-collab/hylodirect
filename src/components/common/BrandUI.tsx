@@ -157,21 +157,21 @@ export function StatTile({
 
   const body = (
     <>
-      <div className="flex w-full items-center justify-between gap-1.5">
-        <span className="truncate text-xs font-extrabold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+      <div className="flex w-full items-start justify-between gap-1.5">
+        <span className="min-w-0 line-clamp-2 text-xs font-bold uppercase leading-[1.35] tracking-wide text-ink-secondary [&:lang(kn)]:leading-[1.5]">
           {label}
         </span>
-        <span className="flex shrink-0 items-center gap-1">
+        <span className="flex shrink-0 items-center gap-1 pt-0.5">
           {icon}
-          {onClick && <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />}
+          {onClick && <ChevronRight className="h-3.5 w-3.5 text-muted" aria-hidden="true" />}
         </span>
       </div>
       <div className="mt-1.5">
-        <p className="text-xl font-extrabold leading-none text-slate-950 dark:text-slate-50 tabular-nums">
+        <p className="text-xl font-bold leading-normal text-ink tabular-nums">
           {value}
         </p>
         {subtext && (
-          <p className="mt-1 truncate text-xs font-medium text-slate-600 dark:text-slate-300">{subtext}</p>
+          <p className="mt-1 truncate text-xs font-medium text-ink-secondary">{subtext}</p>
         )}
       </div>
     </>
@@ -182,7 +182,7 @@ export function StatTile({
       <button
         type="button"
         onClick={onClick}
-        className={`flex min-h-[92px] w-full min-w-0 flex-col justify-between rounded-2xl border p-3 text-left shadow-2xs transition hover:border-[#1E3A8A]/45 active:scale-[0.98] ${toneBorder} ${className}`}
+        className={`flex min-h-[92px] w-full min-w-0 flex-col justify-between rounded-2xl border p-3 text-left transition hover:border-brand/45 active:scale-[0.98] ${toneBorder} ${className}`}
       >
         {body}
       </button>

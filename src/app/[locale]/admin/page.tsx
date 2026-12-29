@@ -472,7 +472,7 @@ export default function AdminDashboardPage() {
 
           <div className="relative flex shrink-0 items-center gap-1.5">
             <LanguageSwitcher compact />
-            <NotificationsBellDrawer refreshSignal={refreshSignal} />
+            <NotificationsBellDrawer audience="admin" refreshSignal={refreshSignal} />
             <button
               type="button"
               onClick={() => setAccountSheetOpen((v) => !v)}

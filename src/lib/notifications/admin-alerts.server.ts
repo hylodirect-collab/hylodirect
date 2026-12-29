@@ -40,6 +40,7 @@ export async function notifyAdminsStoreEvent(input: {
       adminIds.map((uid) =>
         dispatchPersonalizedNotification({
           uid,
+          audience: 'admin',
           category: 'seller_onboarding',
           notificationDocId: `store_alert_${input.kind}_${input.storeId}_${uid}`,
           title: input.title,

@@ -322,7 +322,8 @@ export function VendorOperationalOverview({
   const todayHoursLabel = getTodayScheduleLabel(
     store,
     isKn ? 'kn' : 'en',
-    new Date(clockNow)
+    new Date(clockNow),
+    { compact: true }
   );
 
   return (
@@ -768,32 +769,32 @@ export function VendorOperationalOverview({
         <button
           type="button"
           onClick={() => onNavigateTab('inventory', 'master')}
-          className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 text-left transition hover:border-[#1E3A8A]/40 sm:p-3"
+          className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-line bg-surface p-2.5 text-left transition hover:border-brand/40 sm:p-3"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/10 dark:bg-blue-500/15 text-[#1E3A8A] dark:text-blue-300">
-            <PackagePlus className="h-4 w-4" aria-hidden="true" />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-info-surface text-brand dark:text-info">
+            <PackagePlus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-extrabold text-slate-900 dark:text-slate-100">
+            <p className="truncate text-xs font-bold leading-snug text-ink [&:lang(kn)]:leading-[1.5]">
               {isKn ? 'ಮಾಸ್ಟರ್‌ನಿಂದ ಸೇರಿಸಿ' : 'Add from Master'}
             </p>
-            <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">1-click add</p>
+            <p className="truncate text-xs text-muted">1-click add</p>
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigateTab('inventory', 'create_sku')}
-          className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 text-left transition hover:border-[#10B981]/50 sm:p-3"
+          className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-line bg-surface p-2.5 text-left transition hover:border-success/40 sm:p-3"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#10B981]/10 text-[#059669]">
-            <PlusCircle className="h-4 w-4" aria-hidden="true" />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-success-surface text-success">
+            <PlusCircle className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-extrabold text-slate-900 dark:text-slate-100">
+            <p className="truncate text-xs font-bold leading-snug text-ink [&:lang(kn)]:leading-[1.5]">
               {isKn ? 'ಹೊಸ SKU ರಚಿಸಿ' : 'Create New SKU'}
             </p>
-            <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">Custom product</p>
+            <p className="truncate text-xs text-muted">Custom product</p>
           </div>
         </button>
 
@@ -806,16 +807,16 @@ export function VendorOperationalOverview({
                 ? onOpenStoreSubView('availability')
                 : onNavigateTab('settings')
           }
-          className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 text-left transition hover:border-[#F59E0B] sm:p-3"
+          className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-line bg-surface p-2.5 text-left transition hover:border-accent sm:p-3"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F59E0B]/15 text-amber-700 dark:text-amber-300">
-            <CalendarClock className="h-4 w-4" aria-hidden="true" />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-surface text-accent-ink">
+            <CalendarClock className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-extrabold text-slate-900 dark:text-slate-100">
+            <p className="truncate text-xs font-bold leading-snug text-ink [&:lang(kn)]:leading-[1.5]">
               {isKn ? 'ಅಂಗಡಿ ಸಮಯ' : 'Store Timings'}
             </p>
-            <p className="truncate text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+            <p className="truncate text-xs tabular-nums text-muted">
               {todayHoursLabel}
             </p>
           </div>
@@ -828,16 +829,18 @@ export function VendorOperationalOverview({
               ? onOpenStoreSubView('profile')
               : onNavigateTab('settings')
           }
-          className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 text-left transition hover:border-slate-300 sm:p-3"
+          className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-line bg-surface p-2.5 text-left transition hover:border-line-strong sm:p-3"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-            <Settings2 className="h-4 w-4" aria-hidden="true" />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-subtle text-ink-secondary">
+            <Settings2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-extrabold text-slate-900 dark:text-slate-100">
-              {isKn ? 'ಪ್ರೊಫೈಲ್ & ಥೀಮ್' : 'Profile & Theme'}
+            <p className="truncate text-xs font-bold leading-snug text-ink [&:lang(kn)]:leading-[1.5]">
+              {isKn ? 'ಅಂಗಡಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು' : 'Store Settings'}
             </p>
-            <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">Theme, hours &amp; UPI</p>
+            <p className="truncate text-xs text-muted">
+              {isKn ? 'ಸಮಯ, ಪ್ರೊಫೈಲ್ & UPI' : 'Hours, profile & UPI'}
+            </p>
           </div>
         </button>
       </div>
@@ -905,11 +908,15 @@ export function VendorOperationalOverview({
           />
 
           <StatTile
-            label={isKn ? 'ಪೂರ್ಣ ಮಾರಾಟ' : 'Delivered Sales'}
+            label={isKn ? 'ಮಾರಾಟ' : 'Sales'}
             value={`₹${totalSalesInr.toLocaleString('en-IN')}`}
             tone="emerald"
-            subtext={`${deliveredOrders.length} completed orders`}
-            icon={<TrendingUp className="h-4 w-4 text-[#10B981]" />}
+            subtext={
+              isKn
+                ? `${deliveredOrders.length} ಪೂರ್ಣಗೊಂಡ ಆರ್ಡರ್‌ಗಳು`
+                : `${deliveredOrders.length} completed ${deliveredOrders.length === 1 ? 'order' : 'orders'}`
+            }
+            icon={<TrendingUp className="h-4 w-4 text-success" strokeWidth={1.75} aria-hidden="true" />}
             onClick={() => setActiveKpiModal('delivered_sales')}
           />
         </div>

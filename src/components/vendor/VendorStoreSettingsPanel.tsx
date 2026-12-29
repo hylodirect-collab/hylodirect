@@ -991,8 +991,8 @@ export function VendorStoreSettingsPanel({
               ? 'ನಿಮ್ಮ ಬದಲಾವಣೆಗಳನ್ನು Admin ಅನುಮೋದನೆಗಾಗಿ ಸಲ್ಲಿಸಲಾಗಿದೆ.'
               : 'Changes submitted for Admin approval and synced.'
             : isKn
-              ? 'ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ & ಥೀಮ್ ಸಿಂಕ್ ಆಗಿದೆ.'
-              : 'Store profile & theme synced.'
+              ? 'ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ & ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಸಿಂಕ್ ಆಗಿದೆ.'
+              : 'Store profile & settings synced.'
           : isKn
             ? 'ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ ಸಿದ್ಧವಾಗಿದೆ! ಈಗ ಉತ್ಪನ್ನಗಳನ್ನು ಸೇರಿಸಿ.'
             : 'Store profile created! Next, add products to complete your submission.'

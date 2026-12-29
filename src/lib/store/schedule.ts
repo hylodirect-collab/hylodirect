@@ -146,7 +146,11 @@ export function validateWeeklySchedule(raw: unknown): {
   };
 }
 
-export function formatScheduleTime(hhmm: string, locale: 'en' | 'kn' = 'en'): string {
+export function formatScheduleTime(
+  hhmm: string,
+  locale: 'en' | 'kn' = 'en',
+  options?: { compact?: boolean }
+): string {
   const mins = parseHhMmMinutes(hhmm);
   if (mins < 0) return hhmm;
   const h24 = Math.floor(mins / 60);
@@ -154,10 +158,11 @@ export function formatScheduleTime(hhmm: string, locale: 'en' | 'kn' = 'en'): st
   const periodEn = h24 >= 12 ? 'PM' : 'AM';
   const periodKn = h24 >= 12 ? 'ರಾತ್ರಿ/ಸಂಜೆ' : 'ಬೆಳಗ್ಗೆ';
   const h12 = h24 % 12 || 12;
+  const timeCore = options?.compact && mm === '00' ? `${h12}` : `${h12}:${mm}`;
   if (locale === 'kn') {
-    return `${h12}:${mm} ${h24 >= 12 ? (h24 < 17 ? 'ಮಧ್ಯಾಹ್ನ' : 'ರಾತ್ರಿ') : periodKn}`;
+    return `${timeCore} ${h24 >= 12 ? (h24 < 17 ? 'ಮಧ್ಯಾಹ್ನ' : 'ರಾತ್ರಿ') : periodKn}`;
   }
-  return `${h12}:${mm} ${periodEn}`;
+  return `${timeCore} ${periodEn}`;
 }
 
 export function formatScheduleSummary(
@@ -191,9 +196,11 @@ export function getTodayScheduleLabel(
     place?: { openingHours?: string } | null;
   } | null | undefined,
   locale: 'en' | 'kn' = 'en',
-  now = new Date()
+  now = new Date(),
+  options?: { compact?: boolean }
 ): string {
   const isKn = locale === 'kn';
+  const compact = Boolean(options?.compact);
   if (!store) return isKn ? 'ಸಮಯ ಹೊಂದಿಸಿ' : 'Set hours';
   if (store.isPausedForDues) return isKn ? 'ಇಂದು ವಿರಾಮದಲ್ಲಿದೆ' : 'Paused today';
 
@@ -212,8 +219,9 @@ export function getTodayScheduleLabel(
     if (!todayCfg?.enabled) {
       return isKn ? 'ಇಂದು ಮುಚ್ಚಿದೆ' : 'Closed today';
     }
-    const openStr = formatScheduleTime(todayCfg.open, locale);
-    const closeStr = formatScheduleTime(todayCfg.close, locale);
+    const openStr = formatScheduleTime(todayCfg.open, locale, { compact });
+    const closeStr = formatScheduleTime(todayCfg.close, locale, { compact });
+    if (compact) return `${openStr} – ${closeStr}`;
     return isKn ? `ಇಂದು: ${openStr} – ${closeStr}` : `Today: ${openStr} – ${closeStr}`;
   }
 
@@ -223,6 +231,7 @@ export function getTodayScheduleLabel(
 
   const fallbackHours = store.place?.openingHours?.trim();
   if (fallbackHours) {
+    if (compact) return fallbackHours;
     return isKn ? `ಇಂದು: ${fallbackHours}` : `Today: ${fallbackHours}`;
   }
 

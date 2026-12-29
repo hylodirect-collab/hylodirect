@@ -86,7 +86,13 @@ export function ConfirmModal({
   const [confirming, setConfirming] = useState(false);
 
   const combinedBusy = busy || confirming;
-  const dismiss = useBackDismiss(open && !combinedBusy, onClose);
+  const combinedBusyRef = useRef(combinedBusy);
+  useEffect(() => {
+    combinedBusyRef.current = combinedBusy;
+  }, [combinedBusy]);
+  const dismiss = useBackDismiss(open, () => {
+    if (!combinedBusyRef.current) onClose();
+  });
   const { maxHeightPx } = useVisualViewportHeight(open, 20);
 
   // Reset internal modal state whenever opened
@@ -161,14 +167,14 @@ export function ConfirmModal({
   };
 
   const badgeStyles: Record<ConfirmSeverity, string> = {
-    info: 'bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300',
-    warning: 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300',
-    danger: 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300',
-    irreversible: 'bg-red-100 dark:bg-rose-900/45 text-red-700 dark:text-rose-300',
+    info: 'bg-info-surface text-brand dark:text-info',
+    warning: 'bg-accent-surface text-accent-ink',
+    danger: 'bg-danger-surface text-danger',
+    irreversible: 'bg-danger-surface text-danger',
   };
 
   const confirmBtnStyles: Record<ConfirmSeverity, string> = {
-    info: 'bg-[#1E3A8A] text-[#F59E0B] hover:bg-[#1E3A8A]/95',
+    info: 'bg-brand text-white hover:bg-brand-hover',
     warning: 'bg-amber-600 text-white hover:bg-amber-700',
     danger: 'bg-rose-600 text-white hover:bg-rose-700',
     irreversible: 'bg-red-700 text-white hover:bg-red-800',
@@ -197,7 +203,7 @@ export function ConfirmModal({
       <div
         ref={dialogRef}
         style={maxHeightPx ? { maxHeight: `${maxHeightPx}px` } : undefined}
-        className="hd-sticky-enter-bottom fixed inset-x-0 bottom-0 flex max-h-[88svh] w-full flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl motion-reduce:animate-none motion-reduce:transition-none dark:border-slate-700 dark:bg-slate-900 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-full sm:max-w-sm sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:pb-0"
+        className="hd-sticky-enter-bottom fixed inset-x-0 bottom-0 flex max-h-[88svh] w-full flex-col overflow-hidden rounded-t-3xl border border-line bg-surface pb-[max(1rem,env(safe-area-inset-bottom))] shadow-lg motion-reduce:animate-none motion-reduce:transition-none sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-full sm:max-w-sm sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:pb-0"
       >
         {/* Subtle centered mobile drag-handle bar */}
         <div
@@ -210,7 +216,7 @@ export function ConfirmModal({
               {icon || <Icon className="h-5 w-5" />}
             </div>
             <div className="min-w-0">
-              <h2 id={titleId} className="text-base font-extrabold leading-snug text-slate-950 dark:text-slate-50">
+              <h2 id={titleId} className="text-base font-bold leading-snug text-ink [&:lang(kn)]:leading-[1.5]">
                 {title}
               </h2>
               {entityName && (
@@ -249,7 +255,7 @@ export function ConfirmModal({
 
           {recoveryHint && (
             <div className="flex items-start gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
-              <RotateCcw className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B981]" />
+              <RotateCcw className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" strokeWidth={1.75} aria-hidden="true" />
               <span>{recoveryHint}</span>
             </div>
           )}
@@ -259,7 +265,7 @@ export function ConfirmModal({
               <button
                 type="button"
                 onClick={() => setShowAffected((v) => !v)}
-                className="flex w-full items-center justify-between px-3 py-2 text-xs font-bold text-[#1E3A8A] dark:text-blue-300"
+                className="flex w-full items-center justify-between px-3 py-2 text-xs font-bold text-brand dark:text-info"
               >
                 <span>View affected items ({affectedItems.length})</span>
                 {showAffected ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -293,7 +299,7 @@ export function ConfirmModal({
                   }, 80);
                 }}
                 placeholder={reasonPlaceholder}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-base text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:bg-white dark:focus:bg-slate-900 sm:text-xs"
+                className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-base text-ink focus:border-brand focus:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:focus:border-accent dark:focus-visible:ring-accent sm:text-xs"
               />
             </div>
           )}
@@ -320,18 +326,18 @@ export function ConfirmModal({
                 }}
                 placeholder={requiredTypedText}
                 autoComplete="off"
-                className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-base font-semibold text-slate-950 dark:text-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:border-red-600 sm:text-xs"
+                className="min-h-[44px] w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-base font-semibold text-ink focus:border-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:focus-visible:ring-accent sm:text-xs"
               />
             </div>
           )}
         </div>
 
-        <div className="grid shrink-0 grid-cols-2 gap-2.5 border-t border-slate-100 bg-slate-50 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-800/80 sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-line bg-surface-subtle px-5 py-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
           <button
             type="button"
             disabled={combinedBusy}
             onClick={dismiss}
-            className="inline-flex min-h-[48px] w-full items-center justify-center whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B] sm:min-h-11 sm:w-auto sm:text-xs"
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-line-strong bg-surface px-3.5 py-2 text-center text-sm font-medium leading-normal text-ink-secondary transition hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50 dark:focus-visible:ring-accent [&:lang(kn)]:leading-[1.5] sm:w-auto sm:text-xs"
           >
             {cancelLabel}
           </button>
@@ -341,7 +347,7 @@ export function ConfirmModal({
               type="button"
               disabled={combinedBusy || !reasonValid}
               onClick={() => setStep(2)}
-              className={`inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-sm font-medium shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] disabled:opacity-50 sm:min-h-11 sm:w-auto sm:text-xs ${confirmBtnStyles[severity]}`}
+              className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-center text-sm font-medium leading-normal whitespace-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 [&:lang(kn)]:leading-[1.5] sm:w-auto sm:text-xs ${confirmBtnStyles[severity]}`}
             >
               {stepTwoLabel || 'Continue to Final Confirmation'}
             </button>
@@ -356,10 +362,10 @@ export function ConfirmModal({
               type="button"
               disabled={!canExecuteFinal}
               onClick={() => void executeConfirm()}
-              className={`inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-sm font-medium shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] disabled:opacity-40 sm:min-h-11 sm:w-auto sm:text-xs ${confirmBtnStyles[severity]}`}
+              className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-center text-sm font-medium leading-normal whitespace-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40 [&:lang(kn)]:leading-[1.5] sm:w-auto sm:text-xs ${confirmBtnStyles[severity]}`}
             >
-              {combinedBusy && <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />}
-              <span>{confirmLabel}</span>
+              {combinedBusy && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin motion-reduce:animate-none" />}
+              <span className="min-w-0 break-words">{confirmLabel}</span>
             </button>
           )}
         </div>

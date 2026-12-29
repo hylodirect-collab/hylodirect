@@ -344,7 +344,7 @@ export default function VendorDashboardPage() {
                 <span>{availability.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open') : (isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed')}</span>
               </button>
             )}
-            <NotificationsBellDrawer refreshSignal={refreshSignal} denseMobile />
+            <NotificationsBellDrawer audience="seller" refreshSignal={refreshSignal} denseMobile />
             <RoleExperienceSwitcher
               currentExperience="storeOwner"
               locale={locale}
@@ -497,8 +497,8 @@ export default function VendorDashboardPage() {
                       : 'Weekly Hours'
                     : storeSubView === 'profile'
                       ? isKn
-                        ? 'ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ & ಥೀಮ್'
-                        : 'Store Profile & Theme'
+                        ? 'ಅಂಗಡಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು'
+                        : 'Store Settings'
                       : storeSubView === 'banners'
                         ? isKn
                           ? 'ಆಫರ್ ಬ್ಯಾನರ್‌ಗಳು'
@@ -594,10 +594,10 @@ export default function VendorDashboardPage() {
                     },
                     {
                       id: 'profile',
-                      title: isKn ? 'ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ & ಥೀಮ್' : 'Store Profile & Theme',
+                      title: isKn ? 'ಅಂಗಡಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು' : 'Store Settings',
                       subtitle: isKn
-                        ? 'ಲೋಗೋ, ಥೀಮ್, ವಿಳಾಸ & UPI'
-                        : 'Branding, theme, address & UPI',
+                        ? 'ಲೋಗೋ, ಸಮಯ, ವಿಳಾಸ & UPI'
+                        : 'Logo, hours, address & UPI',
                       icon: Store,
                       iconCls: 'bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300',
                       onClick: () => {
@@ -766,8 +766,8 @@ export default function VendorDashboardPage() {
 
             {store && storeSubView === 'profile' && (
               <AdminSectionErrorBoundary
-                sectionName="Store Profile & Theme"
-                resetDefaultsLabel={isKn ? 'ಡೀಫಾಲ್ಟ್ ಥೀಮ್ ಮರುಹೊಂದಿಸಿ' : 'Reset to Default Theme'}
+                sectionName="Store Settings"
+                resetDefaultsLabel={isKn ? 'ಡೀಫಾಲ್ಟ್ ಸೆಟ್ಟಿಂಗ್ ಮರುಹೊಂದಿಸಿ' : 'Reset to Default Settings'}
                 onOpenFallbackTab={() => setStoreSubView('hub')}
                 fallbackTabLabel={isKn ? 'ಖಾತೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Store & Account'}
                 onResetDefaults={async () => {

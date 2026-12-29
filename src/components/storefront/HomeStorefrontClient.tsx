@@ -931,7 +931,7 @@ export function HomeStorefrontClient({
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.75} />
             </button>
             {authReady && user && (
-              <NotificationsBellDrawer />
+              <NotificationsBellDrawer audience="customer" />
             )}
 
             <div className="hidden items-center gap-1.5 sm:flex">
