@@ -235,7 +235,7 @@ Execute cleanly in this sequence—no legacy shims:
 1. **Batch 0 — Token Foundation (`CR-18` — Completed 2026-12-29):**
    - [x] Updated `src/app/globals.css` with semantic `@theme inline` tokens (all 19 Light/Dark tokens), raised dark `--hd-muted` to `#94A3B8`, deleted glow/legacy alias rules and town-named `data-bg-theme` (renamed to `ivory_default`), and standardized active press scale to `0.98`.
    - [x] Fixed `src/app/[locale]/layout.tsx` (removed `maximumScale: 1, userScalable: false`, replaced raw hex `<body>` classes with `bg-canvas text-ink`, dropped `hylodirect_theme` fallback across layout & `ThemeModeSwitch.tsx`).
-   - [x] Removed `src/components/common/GlowSystem.tsx` and replaced all `Glow*` / `hd-glow-*` / `hd-plan-glow-*` usages across 17 files; normalized `StatusPill` (`brand` | `accent` | `success` | `danger` | `info` | `neutral`) and added shared `ActionBottomSheet` + `EmptyState` primitives.
+   - [x] Removed `src/components/common/GlowSystem.tsx` and replaced all `Glow*` / `hd-glow-*` / `hd-plan-glow-*` usages across 17 files; added zero-runtime `src/lib/design-config.ts` (`STATUS_PILL_TONES`, `NOTICE_CATEGORY_STYLES`, `PLAN_BADGE_STYLES`), wired `StatusPill` to consume `STATUS_PILL_TONES` directly (removed obsolete `.hd-status-pill*` CSS), and added shared `ActionBottomSheet` + `EmptyState` primitives.
    - [ ] *Follow-up in Batch 2/3:* Rename `StorefrontClient.tsx` local seller-color `--hd-accent` override to `--hd-store-accent`, and replace remaining `--hd-navy`/`--hd-saffron` refs in `PersonalizedShelvesSection.tsx`.
 2. **Batch 1 — Town Hub Phase 1 Primitives (`US-34`–`US-37`):**
    - Build `TodayInTownStrip`, `VerifiedNoticeCard`, `ListingCard`, `ListingSkeleton`, `ExpiryBadge`, `ContactActionBar`, and `MediaCarousel` strictly on locked tokens with all 5 states verified in `en` and `kn` at `360px`.
@@ -261,3 +261,18 @@ Every future UI pull request (Town Hub or existing screens) must pass **all 7 ga
 - [ ] **5. Mobile-First `360px` Ergonomics:** Zero horizontal overflow at `360px` in `en` and `kn`, `44px–48px` tap targets, thumb-friendly `ActionBottomSheet` on mobile (never centered-only modal), safe-area padding respected.
 - [ ] **6. Multi-Town & Plan Hygiene:** Zero hardcoded town names or PIN codes; plan tiers use `starter` / `growth` / `power` (`Starter` / `Growth` / `Power`, KN: `ಸ್ಟಾರ್ಟರ್` / `ಗ್ರೋತ್` / `ಪವರ್`).
 - [ ] **7. Light + Dark Verification:** Verified legible contrast (`≥ 4.5:1` body, `≥ 3:1` UI) in both Light (default) and Dark modes with `prefers-reduced-motion` honored.
+
+---
+
+## 7. Finalized UX Patterns (`CR-18`, `US-34`–`US-37`, `US-39`)
+
+These calm, high-craft rules preserve the HyloDirect Navy (`#1E3A8A`) + Amber (`#F59E0B`) Light-default / Dark-toggle palette. Do **not** introduce 3D tile renders, tilted in-app cards, glowing orbs, confetti, or JS animation libraries.
+
+1. **Core Craft Pillars:** Maintain strict `4px` grid spacing, calm layout rhythm, clear visual hierarchy, `Inter` + `Noto Sans Kannada` typography (`tabular-nums`, `12px` floor), and consistency across every screen.
+2. **Home & Town Hub Shell:** Compact `4×2` soft-tinted tile grid (`1` short label per tile, flat borderless tint) + 3-item featured strip (`Town Hub`, `Flash Deals`, `Offers`). Section headers use left-aligned title/subtitle + right circular chevron (`>`). Keep a **floating pill bottom dock with `Cart` pinned** as the high-contrast right-side action pill (no duplicate floating circular cart button).
+3. **Search & Category Rhythm:** Rotating contextual search placeholders + horizontal category icon tab strip with an active underline indicator. Render instant exact-geometry skeletons on tab/category switch (zero blank dark loaders).
+4. **Storefront, Quick-Add & Variant Sheets:** Storefront hero with overlapping rounded info card and translucent circular `Back` / `Save` overlay buttons; horizontal voucher strip with `Claim` pill; 2-column product cards with bottom-right `+` quick-add updating the pinned Cart badge; grouped option rows using `Pick 1` / `Optional` neutral pills and `1px` dividers.
+5. **Swipeable Listing Cards & Share Posters:** `aspect-[4/3]` photo carousel with `1/N` pill counter, top-right Save pill, bold `tabular-nums` price + crossed-out MRP + inline discount badge, and max `2` short trust checks (`Verified Notice`, `Store Delivery`, `Counter Pickup`). Reserve bold editorial/poster typography strictly for WhatsApp Share Cards (`US-39`).
+6. **Minimalist Step Wizards (Onboarding & Posting):** Top bar with `<` back chevron, thin progress bar, and `1/5` `tabular-nums` counter; left-aligned question + 1-line helper; flat `1px` selectable option cards (Navy active border + filled checkmark, dimmed when max selection cap is hit); pinned full-width `Continue` pill.
+7. **2-Tab Orders & Soft Empty States:** `Active | Past` underline tabs + centered `EmptyState` with `1` calm primary CTA (`min-h-[44px]`).
+8. **Zero-Runtime Build-Time Config:** Split styling cleanly between `src/app/globals.css` (`@theme inline` static CSS variables + semantic `--color-*` utilities compiled at build time) and `src/lib/design-config.ts` (typed pure-static full Tailwind class maps: `STATUS_PILL_TONES`, `NOTICE_CATEGORY_STYLES`, `PLAN_BADGE_STYLES` — zero Firestore/API calls, zero React hooks/context/providers, zero dynamic template class strings). Canonical plan badge keys are strictly `'starter' | 'growth' | 'power'`; unknown keys fall back via `PLAN_BADGE_STYLES[key] ?? PLAN_BADGE_STYLES.starter`.

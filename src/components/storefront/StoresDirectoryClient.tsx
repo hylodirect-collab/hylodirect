@@ -65,8 +65,11 @@ export function StoresDirectoryClient({
   const [debouncedSearch, setDebouncedSearch] = useState('');
 
   const [stores, setStores] = useState<PublicStoreSummary[]>(() => initialData?.stores || []);
-  const [pastOrderedStoreIds, setPastOrderedStoreIds] = useState<string[]>([]);
-  const [userRankingProfile, setUserRankingProfile] = useState<StoreRankingUserProfile>(null);
+  const [rankingState, setRankingState] = useState<{
+    key: string;
+    pastOrderedStoreIds: string[];
+    userRankingProfile: StoreRankingUserProfile;
+  } | null>(null);
   const [categories, setCategories] = useState<Array<CategoryConfig & { itemCount?: number }>>(
     () => initialData?.categories || []
   );
@@ -214,12 +217,18 @@ export function StoresDirectoryClient({
     return () => window.clearTimeout(id);
   }, [loadStoresPage, initialData, cityId, categoryId, openOnly, debouncedSearch]);
 
+  const rankingKey = user?.uid ? `${cityId}:${user.uid}` : '';
+
+  const pastOrderedStoreIds = useMemo(
+    () => (rankingKey && rankingState?.key === rankingKey ? rankingState.pastOrderedStoreIds : []),
+    [rankingKey, rankingState]
+  );
+
+  const userRankingProfile =
+    rankingKey && rankingState?.key === rankingKey ? rankingState.userRankingProfile : null;
+
   useEffect(() => {
-    if (!user?.uid) {
-      setPastOrderedStoreIds([]);
-      setUserRankingProfile(null);
-      return;
-    }
+    if (!rankingKey) return;
     let active = true;
     void apiFetch(`/api/v1/customer/recommendations?cityId=${encodeURIComponent(cityId)}`)
       .then((res) => (res.ok ? res.json() : null))
@@ -228,21 +237,27 @@ export function StoresDirectoryClient({
         userRankingProfile?: StoreRankingUserProfile;
       } | null) => {
         if (!active) return;
-        setPastOrderedStoreIds(
-          Array.isArray(data?.pastOrderedStoreIds) ? data.pastOrderedStoreIds : []
-        );
-        setUserRankingProfile(data?.userRankingProfile ?? null);
+        setRankingState({
+          key: rankingKey,
+          pastOrderedStoreIds: Array.isArray(data?.pastOrderedStoreIds)
+            ? data.pastOrderedStoreIds
+            : [],
+          userRankingProfile: data?.userRankingProfile ?? null,
+        });
       })
       .catch(() => {
         if (active) {
-          setPastOrderedStoreIds([]);
-          setUserRankingProfile(null);
+          setRankingState({
+            key: rankingKey,
+            pastOrderedStoreIds: [],
+            userRankingProfile: null,
+          });
         }
       });
     return () => {
       active = false;
     };
-  }, [cityId, user?.uid]);
+  }, [cityId, rankingKey]);
 
   const rankedStores = useMemo(
     () =>

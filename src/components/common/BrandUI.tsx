@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { SmartBackButton } from '@/components/navigation/SmartBackButton';
+import { STATUS_PILL_TONES, type StatusPillTone } from '@/lib/design-config';
 
 type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger';
 type ButtonSize = 'sm' | 'md' | 'lg';
@@ -240,16 +241,7 @@ export function SectionHeading({
   );
 }
 
-export type StatusTone = 'brand' | 'accent' | 'success' | 'danger' | 'info' | 'neutral';
-
-const statusStyles: Record<StatusTone, string> = {
-  brand: 'hd-status-pill--brand',
-  accent: 'hd-status-pill--accent',
-  success: 'hd-status-pill--success',
-  danger: 'hd-status-pill--danger',
-  info: 'hd-status-pill--info',
-  neutral: 'hd-status-pill--neutral',
-};
+export type StatusTone = StatusPillTone;
 
 export function StatusPill({
   tone = 'neutral',
@@ -262,7 +254,7 @@ export function StatusPill({
 }) {
   return (
     <span
-      className={`hd-status-pill inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusStyles[tone]} ${className}`}
+      className={`inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATUS_PILL_TONES[tone]} ${className}`}
     >
       {children}
     </span>

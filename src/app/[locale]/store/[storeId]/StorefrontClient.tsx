@@ -103,7 +103,10 @@ export default function StorefrontPage({
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [viewModeOverride, setViewModeOverride] = useState<'list' | 'grid'>('grid');
   const [headerCollapsed, setHeaderCollapsed] = useState(false);
-  const [storeShelves, setStoreShelves] = useState<RecommendationsShelvesPayload | null>(null);
+  const [storeShelvesState, setStoreShelvesState] = useState<{
+    key: string;
+    shelves: RecommendationsShelvesPayload | null;
+  } | null>(null);
   const headerSentinelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -246,26 +249,33 @@ export default function StorefrontPage({
     return merged;
   }, [store, isAuthorizedPreview, previewDraft]);
 
+  const storeShelvesKey =
+    displayStore?.id && displayStore?.cityId && !isAuthorizedPreview
+      ? `${displayStore.cityId}:${displayStore.id}:${user?.uid || ''}`
+      : '';
+
+  const storeShelves =
+    storeShelvesKey && storeShelvesState?.key === storeShelvesKey
+      ? storeShelvesState.shelves
+      : null;
+
   useEffect(() => {
-    if (!displayStore?.id || !displayStore?.cityId || isAuthorizedPreview) {
-      setStoreShelves(null);
-      return;
-    }
+    if (!storeShelvesKey || !displayStore?.id || !displayStore?.cityId) return;
     let active = true;
     void apiFetch(
       `/api/v1/customer/recommendations?cityId=${encodeURIComponent(displayStore.cityId)}&storeId=${encodeURIComponent(displayStore.id)}`
     )
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { shelves?: RecommendationsShelvesPayload } | null) => {
-        if (active) setStoreShelves(data?.shelves ?? null);
+        if (active) setStoreShelvesState({ key: storeShelvesKey, shelves: data?.shelves ?? null });
       })
       .catch(() => {
-        if (active) setStoreShelves(null);
+        if (active) setStoreShelvesState({ key: storeShelvesKey, shelves: null });
       });
     return () => {
       active = false;
     };
-  }, [displayStore?.id, displayStore?.cityId, isAuthorizedPreview, user?.uid]);
+  }, [storeShelvesKey, displayStore?.id, displayStore?.cityId]);
 
   const storeCityName = useMemo(() => {
     const cid = displayStore?.cityId || '';
