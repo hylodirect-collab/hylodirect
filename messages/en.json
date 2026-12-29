@@ -860,5 +860,22 @@
       "pulseAllClear": "All clear in {town} today",
       "pulseAria": "Today in {town} updates",
       "pulseLive": "Today"
+    },
+    "townHubSeed": {
+      "title": "QA Test Data",
+      "targetTown": "Target town: {town}",
+      "seedBtn": "Seed Test Data",
+      "seeding": "Seeding...",
+      "clearBtn": "Clear Test Data",
+      "clearing": "Clearing...",
+      "seededResult": "Seeded {total} items ({updates} updates · {rentals} rentals · {deals} flash deals).",
+      "clearedResult": "Removed {count} seeded test items.",
+      "errorSeed": "Could not seed Town Hub test data.",
+      "errorClear": "Could not clear Town Hub test data.",
+      "confirmClearTitle": "Clear test data for {town}?",
+      "confirmClearDesc": "Only seeded QA documents (isSeedData = true) are removed.",
+      "confirmClearBody": "Real user-posted rentals, live store flash deals, and manually published notices for {town} will not be touched.",
+      "confirmClearBtn": "Clear Test Data",
+      "cancelBtn": "Cancel"
     }
   }

@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Archive, ImagePlus, Loader2, Megaphone, Pencil, Plus } from 'lucide-react';
+import { Archive, Database, ImagePlus, Loader2, Megaphone, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { StatusPill } from '@/components/common/BrandUI';
 import { apiFetch } from '@/lib/api/client';
@@ -11,6 +13,7 @@ import type { PublicTownListing, TownListingImage } from '@/lib/town-hub/types';
 import { VALID_NOTICE_CATEGORIES } from '@/lib/town-hub/validation';
 
 export function AdminTownUpdatesManager() {
+  const tSeed = useTranslations('townHubSeed');
   const { config } = usePublicConfig();
   const fileRef = useRef<HTMLInputElement | null>(null);
   const cities = Object.values(config.cities || {});
@@ -30,6 +33,10 @@ export function AdminTownUpdatesManager() {
   const [image, setImage] = useState<TownListingImage | null>(null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [seeding, setSeeding] = useState(false);
+  const [clearingSeed, setClearingSeed] = useState(false);
+  const [clearSheetOpen, setClearSheetOpen] = useState(false);
+  const [seedFeedback, setSeedFeedback] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -153,6 +160,70 @@ export function AdminTownUpdatesManager() {
     if (res.ok) await loadUpdates(selectedTownId);
   };
 
+  const selectedTownName =
+    config.cities?.[selectedTownId]?.name?.en || selectedTownId;
+
+  const handleSeedTestData = async () => {
+    if (!selectedTownId || seeding || clearingSeed) return;
+    setSeeding(true);
+    setSeedFeedback(null);
+    try {
+      const res = await apiFetch('/api/v1/admin/town-hub/seed', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          townId: selectedTownId,
+          townName: selectedTownName,
+        }),
+      });
+      const json = (await res.json()) as {
+        error?: string;
+        seeded?: { updates: number; rentals: number; flashDeals: number; total: number };
+      };
+      if (!res.ok || !json.seeded) {
+        setSeedFeedback(json.error || tSeed('errorSeed'));
+        return;
+      }
+      setSeedFeedback(
+        tSeed('seededResult', {
+          total: json.seeded.total,
+          updates: json.seeded.updates,
+          rentals: json.seeded.rentals,
+          deals: json.seeded.flashDeals,
+        })
+      );
+      await loadUpdates(selectedTownId);
+    } catch {
+      setSeedFeedback(tSeed('errorSeed'));
+    } finally {
+      setSeeding(false);
+    }
+  };
+
+  const handleClearTestData = async () => {
+    if (!selectedTownId || clearingSeed || seeding) return;
+    setClearingSeed(true);
+    setSeedFeedback(null);
+    try {
+      const res = await apiFetch(
+        `/api/v1/admin/town-hub/seed?townId=${encodeURIComponent(selectedTownId)}`,
+        { method: 'DELETE' }
+      );
+      const json = (await res.json()) as { error?: string; deleted?: number };
+      if (!res.ok) {
+        setSeedFeedback(json.error || tSeed('errorClear'));
+        return;
+      }
+      setClearSheetOpen(false);
+      setSeedFeedback(tSeed('clearedResult', { count: Number(json.deleted || 0) }));
+      await loadUpdates(selectedTownId);
+    } catch {
+      setSeedFeedback(tSeed('errorClear'));
+    } finally {
+      setClearingSeed(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-surface p-4">
@@ -174,6 +245,54 @@ export function AdminTownUpdatesManager() {
             </option>
           ))}
         </select>
+      </div>
+
+      <div className="rounded-2xl border border-dashed border-line-strong bg-surface-subtle p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <Database className="h-4 w-4 shrink-0 text-brand dark:text-info" strokeWidth={1.75} aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="text-xs font-bold leading-[1.5] text-ink">
+                {tSeed('title')}
+              </p>
+              <p className="truncate text-xs leading-[1.5] text-muted tabular-nums">
+                {tSeed('targetTown', { town: selectedTownName || '-' })}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={!selectedTownId || seeding || clearingSeed}
+              onClick={() => void handleSeedTestData()}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-surface px-3.5 text-xs font-semibold leading-[1.5] text-ink transition duration-150 ease-out hover:bg-canvas active:scale-[0.98] disabled:opacity-50"
+            >
+              {seeding ? (
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              )}
+              <span>{seeding ? tSeed('seeding') : tSeed('seedBtn')}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={!selectedTownId || clearingSeed || seeding}
+              onClick={() => setClearSheetOpen(true)}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-danger/30 bg-surface px-3.5 text-xs font-semibold leading-[1.5] text-danger transition duration-150 ease-out hover:bg-danger-surface active:scale-[0.98] disabled:opacity-50"
+            >
+              <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>{tSeed('clearBtn')}</span>
+            </button>
+          </div>
+        </div>
+
+        {seedFeedback && (
+          <p className="mt-2 text-xs font-medium leading-[1.5] text-ink-secondary tabular-nums">
+            {seedFeedback}
+          </p>
+        )}
       </div>
 
       <form
@@ -380,6 +499,43 @@ export function AdminTownUpdatesManager() {
           })
         )}
       </div>
+
+      <ActionBottomSheet
+        open={clearSheetOpen}
+        onClose={() => {
+          if (!clearingSeed) setClearSheetOpen(false);
+        }}
+        busy={clearingSeed}
+        title={tSeed('confirmClearTitle', { town: selectedTownName })}
+        subtitle={tSeed('confirmClearDesc')}
+        footer={
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              disabled={clearingSeed}
+              onClick={() => setClearSheetOpen(false)}
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-[1.5] text-ink hover:bg-surface-subtle sm:w-auto"
+            >
+              {tSeed('cancelBtn')}
+            </button>
+            <button
+              type="button"
+              disabled={clearingSeed}
+              onClick={() => void handleClearTestData()}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 text-xs font-semibold leading-[1.5] text-white hover:bg-rose-700 disabled:opacity-50 sm:w-auto"
+            >
+              {clearingSeed && (
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+              )}
+              <span>{clearingSeed ? tSeed('clearing') : tSeed('confirmClearBtn')}</span>
+            </button>
+          </div>
+        }
+      >
+        <p className="text-xs leading-[1.55] text-ink-secondary">
+          {tSeed('confirmClearBody', { town: selectedTownName })}
+        </p>
+      </ActionBottomSheet>
     </div>
   );
 }
