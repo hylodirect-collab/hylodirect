@@ -23,6 +23,12 @@ const SEVERITY_DOT_CLASSES: Record<TownStripSeverity, string> = {
   urgent: 'bg-danger',
 };
 
+const SEVERITY_BAR_CLASSES: Record<TownStripSeverity, string> = {
+  calm: 'border-l-success',
+  advisory: 'border-l-accent',
+  urgent: 'border-l-danger',
+};
+
 /**
  * Compact pinned civic pulse strip scannable in 3 seconds.
  * All town labels and copy derive strictly from caller props.
@@ -44,7 +50,7 @@ export function TodayInTownStrip({
       onClick={onClick}
       data-town-id={townId}
       aria-label={ariaLabel}
-      className={`group flex min-h-[44px] w-full min-w-0 items-center gap-3 rounded-2xl border border-line bg-surface p-3 text-left transition duration-150 ease-out hover:border-line-strong active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${className}`}
+      className={`group flex min-h-[44px] w-full min-w-0 items-center gap-3 rounded-2xl border border-line border-l-[3px] bg-surface p-3 text-left shadow-xs transition duration-150 ease-out hover:border-line-strong active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${SEVERITY_BAR_CLASSES[severity]} ${className}`}
     >
       <span
         aria-hidden="true"

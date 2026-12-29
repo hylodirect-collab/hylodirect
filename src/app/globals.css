@@ -1036,6 +1036,27 @@ body {
   animation: hdPlanShimmerSweep 3.8s ease-in-out infinite;
 }
 
+/* Town Hub smooth tab entrance + subtle tonal dot texture */
+@keyframes hdFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: hdFadeUp 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hd-tonal-dots {
+  background-image: radial-gradient(color-mix(in srgb, var(--color-line-strong) 45%, transparent) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hd-plan-shimmer::after {
     display: none !important;

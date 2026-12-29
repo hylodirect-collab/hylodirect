@@ -12,11 +12,14 @@ import {
   Clock,
   Copy,
   Flag,
+  Home,
   Loader2,
   MapPin,
   Pin,
   Share2,
+  ShoppingBag,
   Store,
+  Tag,
   Ticket,
   Users,
 } from 'lucide-react';
@@ -394,6 +397,27 @@ export function TownHubDetailClient({
             <MediaCarousel
               images={item.images}
               fallbackLabel={t('noPhoto')}
+              emptyIcon={
+                item.type === 'rent'
+                  ? Home
+                  : item.type === 'buy_sell'
+                    ? ShoppingBag
+                    : item.type === 'flash_deal'
+                      ? Tag
+                      : item.type === 'event'
+                        ? Calendar
+                        : BadgeCheck
+              }
+              emptyTone={
+                item.type === 'flash_deal'
+                  ? 'accent'
+                  : item.type === 'event'
+                    ? 'success'
+                    : item.type === 'rent' || item.type === 'buy_sell'
+                      ? 'info'
+                      : 'neutral'
+              }
+              emptyHeightClass="h-28"
               priority
               imageClassName={isInactive ? 'grayscale-[0.6]' : ''}
             />

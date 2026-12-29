@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
-import { ImageOff } from 'lucide-react';
+import { ImageOff, type LucideIcon } from 'lucide-react';
+
+export type MediaEmptyTone = 'brand' | 'accent' | 'success' | 'danger' | 'info' | 'neutral';
 
 export interface MediaCarouselItem {
   src: string;
@@ -11,18 +13,36 @@ export interface MediaCarouselItem {
 export interface MediaCarouselProps {
   images: MediaCarouselItem[];
   fallbackLabel: string;
+  emptyIcon?: LucideIcon;
+  emptyTone?: MediaEmptyTone;
+  compactEmpty?: boolean;
+  emptyHeightClass?: string;
   priority?: boolean;
   className?: string;
   imageClassName?: string;
 }
 
+const EMPTY_SURFACE_CLASSES: Record<MediaEmptyTone, string> = {
+  brand: 'bg-info-surface/65 text-brand dark:text-info',
+  info: 'bg-info-surface/65 text-brand dark:text-info',
+  accent: 'bg-accent-surface/75 text-accent-ink',
+  success: 'bg-success-surface/75 text-success',
+  danger: 'bg-danger-surface/75 text-danger',
+  neutral: 'bg-surface-subtle text-muted',
+};
+
 /**
  * Locked aspect-[4/3] photo carousel using native CSS scroll-snap.
- * Shows compact 1/N pill counter and hides dots when there is at most one image.
+ * Renders a tasteful compact tonal header strip (instead of a blank gray rectangle)
+ * whenever a listing has no real photos.
  */
 export function MediaCarousel({
   images,
   fallbackLabel,
+  emptyIcon: EmptyIcon,
+  emptyTone = 'neutral',
+  compactEmpty = false,
+  emptyHeightClass,
   priority = false,
   className = '',
   imageClassName = '',
@@ -46,13 +66,16 @@ export function MediaCarousel({
   }, []);
 
   if (validCount === 0) {
+    const Icon = EmptyIcon || ImageOff;
+    const heightClass = emptyHeightClass || (compactEmpty ? 'h-24' : 'aspect-[4/3]');
     return (
       <div
-        className={`relative flex aspect-[4/3] w-full flex-col items-center justify-center gap-1.5 overflow-hidden bg-surface-subtle p-4 text-center text-muted ${className}`}
+        role="img"
+        aria-label={fallbackLabel}
+        className={`relative flex w-full items-center justify-center overflow-hidden hd-tonal-dots ${EMPTY_SURFACE_CLASSES[emptyTone]} ${heightClass} ${className}`}
       >
-        <ImageOff className="h-6 w-6 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-        <span className="max-w-full truncate text-xs font-medium leading-[1.5]">
-          {fallbackLabel}
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-line/70 bg-surface/90 shadow-xs backdrop-blur-xs">
+          <Icon className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         </span>
       </div>
     );
@@ -73,10 +96,9 @@ export function MediaCarousel({
               className="relative h-full w-full shrink-0 snap-center snap-always"
             >
               {isFailed ? (
-                <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-surface-subtle p-4 text-center text-muted">
-                  <ImageOff className="h-6 w-6 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                  <span className="max-w-full truncate text-xs font-medium leading-[1.5]">
-                    {fallbackLabel}
+                <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 hd-tonal-dots bg-surface-subtle p-4 text-center text-muted">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-line bg-surface/90">
+                    <ImageOff className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                   </span>
                 </div>
               ) : (

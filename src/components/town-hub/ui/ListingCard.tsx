@@ -1,13 +1,19 @@
 'use client';
 
-import { Bookmark, CheckCircle2, MapPin } from 'lucide-react';
+import { Bookmark, CheckCircle2, MapPin, type LucideIcon } from 'lucide-react';
 import { StatusPill, type StatusTone } from '@/components/common/BrandUI';
 import { ExpiryBadge, type ExpiryBadgeLabels } from '@/components/town-hub/ui/ExpiryBadge';
-import { MediaCarousel, type MediaCarouselItem } from '@/components/town-hub/ui/MediaCarousel';
+import {
+  MediaCarousel,
+  type MediaCarouselItem,
+  type MediaEmptyTone,
+} from '@/components/town-hub/ui/MediaCarousel';
 
 export interface ListingCardProps {
   media: MediaCarouselItem[];
   mediaFallbackLabel: string;
+  emptyIcon?: LucideIcon;
+  emptyTone?: MediaEmptyTone;
   title: string;
   priceLabel: string;
   secondaryPriceLabel?: string;
@@ -38,6 +44,8 @@ export interface ListingCardProps {
 export function ListingCard({
   media,
   mediaFallbackLabel,
+  emptyIcon,
+  emptyTone = 'neutral',
   title,
   priceLabel,
   secondaryPriceLabel,
@@ -65,7 +73,7 @@ export function ListingCard({
 
   return (
     <article
-      className={`group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface transition duration-150 ease-out hover:border-line-strong ${
+      className={`group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-xs transition-all duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-line-strong hover:shadow-sm ${
         isInactive ? 'opacity-75' : ''
       } ${className}`}
     >
@@ -73,6 +81,9 @@ export function ListingCard({
         <MediaCarousel
           images={media}
           fallbackLabel={mediaFallbackLabel}
+          emptyIcon={emptyIcon}
+          emptyTone={emptyTone}
+          compactEmpty
           priority={priorityMedia}
           imageClassName={isInactive ? 'grayscale-[0.6]' : ''}
         />

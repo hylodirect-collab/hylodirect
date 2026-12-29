@@ -73,6 +73,16 @@ function formatUpdatedClock(iso: string | null | undefined, locale: 'en' | 'kn')
   });
 }
 
+function formatEventDateParts(iso: string, locale: 'en' | 'kn'): { day: string; month: string; time: string } {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return { day: '--', month: '', time: iso };
+  const loc = locale === 'kn' ? 'kn-IN' : 'en-IN';
+  const day = d.toLocaleDateString(loc, { day: '2-digit', timeZone: 'Asia/Kolkata' });
+  const month = d.toLocaleDateString(loc, { month: 'short', timeZone: 'Asia/Kolkata' }).toUpperCase();
+  const time = d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+  return { day, month, time };
+}
+
 function formatEventDateTime(iso: string, locale: 'en' | 'kn'): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
@@ -111,10 +121,21 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   const [toast, setToast] = useState<string | null>(null);
   const [savedIds, setSavedIds] = useState<Record<string, true>>({});
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 60_000);
     return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const next = window.scrollY > 72;
+      setIsScrolled((prev) => (prev === next ? prev : next));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   // Hydrate initial active tab from URL ?tab=<type> on mount and browser back/forward
@@ -131,12 +152,15 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   }, []);
 
   const selectTab = useCallback(
-    (nextTab: TownListingType) => {
+    (nextTab: TownListingType, options?: { scrollTop?: boolean }) => {
       setActiveTab(nextTab);
       if (typeof window !== 'undefined') {
         const url = new URL(window.location.href);
         url.searchParams.set('tab', nextTab);
         window.history.replaceState(null, '', `${url.pathname}${url.search}`);
+        if (options?.scrollTop) {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       }
     },
     []
@@ -457,15 +481,18 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   const defaultPostMode: PostMode =
     activeTab === 'update' ? 'rent' : activeTab;
 
+  const primaryTabs = tabs.slice(0, 4);
+  const secondaryTabs = tabs.slice(4);
+
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-clip bg-canvas pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-ink">
-      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <Link
               href={`/${locale}`}
               aria-label={t('backToHome')}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition duration-150 ease-out hover:bg-surface-subtle active:scale-[0.98]"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition duration-150 ease-out hover:bg-surface-subtle active:scale-[0.95]"
             >
               <ChevronLeft className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
             </Link>
@@ -482,45 +509,128 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
           <button
             type="button"
             onClick={() => handleOpenPost(defaultPostMode)}
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-brand px-4 text-xs font-semibold leading-[1.5] text-white transition duration-150 ease-out hover:bg-brand-hover active:scale-[0.98]"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-brand px-4 text-xs font-semibold leading-[1.5] text-white shadow-xs transition duration-150 ease-out hover:bg-brand-hover active:scale-[0.95]"
           >
             <Plus className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
             <span>{t('postBtn')}</span>
           </button>
         </div>
+
+        {/* Scroll-collapsing sticky single compact mini-row */}
+        <div
+          aria-hidden={!isScrolled}
+          className={`overflow-hidden transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isScrolled
+              ? 'max-h-16 border-t border-line opacity-100'
+              : 'pointer-events-none max-h-0 border-t-0 opacity-0'
+          }`}
+        >
+          <nav
+            aria-label={t('pageTitle')}
+            className="mx-auto flex max-w-4xl items-center justify-between gap-1 px-2 py-1.5 sm:px-6"
+          >
+            {tabs.map((tab) => {
+              const active = activeTab === tab.id;
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  tabIndex={isScrolled ? 0 : -1}
+                  aria-label={tab.label}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => selectTab(tab.id, { scrollTop: true })}
+                  className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                    active
+                      ? 'shrink-0 bg-brand px-3.5 text-white shadow-xs'
+                      : 'min-w-[38px] flex-1 text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+                  }`}
+                >
+                  <Icon
+                    className="h-4 w-4 shrink-0"
+                    strokeWidth={active ? 2 : 1.75}
+                    aria-hidden="true"
+                  />
+                  {active && (
+                    <span className="whitespace-nowrap text-xs font-semibold leading-[1.4]">
+                      {tab.label}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
       </header>
 
       <main className="mx-auto max-w-4xl space-y-4 px-3.5 pt-3.5 sm:px-6 sm:pt-5">
+        {/* Merged, elevated 2-row Category Dock (Row 1: 4 items, Row 2: 3 centered items) */}
         <nav
           aria-label={t('pageTitle')}
-          className="grid grid-cols-4 gap-2"
+          className={`rounded-3xl border border-line bg-surface p-1.5 shadow-sm transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isScrolled ? 'opacity-70' : 'opacity-100'
+          }`}
         >
-          {tabs.map((tab) => {
-            const active = activeTab === tab.id;
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                aria-current={active ? 'page' : undefined}
-                onClick={() => selectTab(tab.id)}
-                className={`flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                  active
-                    ? 'border-brand bg-brand text-white dark:border-brand'
-                    : 'border-line bg-surface-subtle text-ink-secondary hover:border-line-strong hover:text-ink'
-                }`}
-              >
-                <Icon
-                  className="h-4 w-4 shrink-0"
-                  strokeWidth={active ? 2 : 1.75}
-                  aria-hidden="true"
-                />
-                <span className="line-clamp-2 w-full text-xs font-semibold leading-[1.35]">
-                  {tab.label}
-                </span>
-              </button>
-            );
-          })}
+          <div className="grid grid-cols-4 gap-1">
+            {primaryTabs.map((tab) => {
+              const active = activeTab === tab.id;
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => selectTab(tab.id)}
+                  className={`flex min-h-[58px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1.5 py-2 text-center transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                    active
+                      ? 'bg-brand text-white shadow-xs'
+                      : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+                  }`}
+                >
+                  <Icon
+                    className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                      active ? '-translate-y-0.5' : ''
+                    }`}
+                    strokeWidth={active ? 2 : 1.75}
+                    aria-hidden="true"
+                  />
+                  <span className="line-clamp-2 w-full text-xs font-semibold leading-[1.35]">
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-1 flex items-stretch justify-center gap-1 px-2 sm:px-8">
+            {secondaryTabs.map((tab) => {
+              const active = activeTab === tab.id;
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => selectTab(tab.id)}
+                  className={`flex min-h-[58px] max-w-[33.333%] flex-1 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1.5 py-2 text-center transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                    active
+                      ? 'bg-brand text-white shadow-xs'
+                      : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+                  }`}
+                >
+                  <Icon
+                    className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                      active ? '-translate-y-0.5' : ''
+                    }`}
+                    strokeWidth={active ? 2 : 1.75}
+                    aria-hidden="true"
+                  />
+                  <span className="line-clamp-2 w-full text-xs font-semibold leading-[1.35]">
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </nav>
 
         {!townId ? (
@@ -630,7 +740,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             />
           )
         ) : activeTab === 'update' ? (
-          <div className="space-y-3">
+          <div key={`update-${townId}`} className="animate-fade-up space-y-3">
             {items.map((item) => {
               if (item.type !== 'update') return null;
               return (
@@ -672,7 +782,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             })}
           </div>
         ) : activeTab === 'job' ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div key={`job-${townId}`} className="animate-fade-up grid grid-cols-1 gap-3 sm:grid-cols-2">
             {items.map((item) => {
               if (item.type !== 'job') return null;
               const isInactive = Boolean(item.isInactive || item.status !== 'active');
@@ -762,14 +872,15 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             })}
           </div>
         ) : activeTab === 'event' ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div key={`event-${townId}`} className="animate-fade-up grid grid-cols-1 gap-3 sm:grid-cols-2">
             {items.map((item) => {
               if (item.type !== 'event') return null;
               const isBusy = rsvpBusyId === item.id;
+              const dateParts = formatEventDateParts(item.eventDateTime, locale);
               return (
                 <article
                   key={item.id}
-                  className="flex flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-line bg-surface"
+                  className="flex flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-line bg-surface shadow-xs transition-all duration-150 hover:border-line-strong hover:shadow-sm"
                 >
                   <Link href={`/${locale}/town-hub/event/${item.id}?fromTab=event`} className="block min-w-0">
                     {item.images.length > 0 && (
@@ -783,22 +894,31 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                         />
                       </div>
                     )}
-                    <div className="space-y-2 p-4 pb-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <StatusPill tone="success" className="leading-[1.5]">
-                          <Calendar className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                          <span className="tabular-nums">{formatEventDateTime(item.eventDateTime, locale)}</span>
-                        </StatusPill>
+                    <div className="flex items-start gap-3 p-4 pb-2">
+                      {/* Editorial stacked calendar chip */}
+                      <div
+                        aria-hidden="true"
+                        className="flex w-13 shrink-0 flex-col items-center justify-center rounded-2xl border border-success/30 bg-success-surface px-1.5 py-2 text-center"
+                      >
+                        <span className="text-lg font-bold leading-[1.2] text-success tabular-nums">
+                          {dateParts.day}
+                        </span>
+                        <span className="mt-0.5 text-xs font-bold leading-[1.2] tracking-wide text-success/90">
+                          {dateParts.month}
+                        </span>
                       </div>
-                      <h2 className="line-clamp-2 text-base font-bold leading-[1.5] text-ink">
-                        {item.title}
-                      </h2>
-                      <p className="line-clamp-2 text-xs leading-[1.55] text-ink-secondary">
-                        {item.venue} · {item.area}
-                      </p>
-                      <div className="flex items-center gap-1.5 text-xs font-semibold leading-[1.5] text-ink-secondary tabular-nums">
-                        <Users className="h-4 w-4 text-muted" strokeWidth={1.75} aria-hidden="true" />
-                        <span>{t('goingCount', { count: item.rsvpCount })}</span>
+
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <h2 className="line-clamp-2 text-base font-bold leading-[1.45] text-ink">
+                          {item.title}
+                        </h2>
+                        <p className="truncate text-xs font-medium leading-[1.45] text-ink-secondary tabular-nums">
+                          {dateParts.time} · {item.venue}
+                        </p>
+                        <div className="flex items-center gap-1.5 text-xs font-semibold leading-[1.45] text-muted tabular-nums">
+                          <Users className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                          <span>{t('goingCount', { count: item.rsvpCount })}</span>
+                        </div>
                       </div>
                     </div>
                   </Link>
@@ -834,7 +954,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             })}
           </div>
         ) : activeTab === 'alert' ? (
-          <div className="space-y-3">
+          <div key={`alert-${townId}`} className="animate-fade-up space-y-3">
             {items.map((item) => {
               if (item.type !== 'alert') return null;
               const tone =
@@ -889,7 +1009,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             })}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div key={`${activeTab}-${townId}`} className="animate-fade-up grid grid-cols-1 gap-3 sm:grid-cols-2">
             {items.map((item) => {
               if (item.type === 'rent') {
                 return (
@@ -903,6 +1023,8 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                     <ListingCard
                       media={item.images}
                       mediaFallbackLabel={t('noPhoto')}
+                      emptyIcon={Home}
+                      emptyTone="info"
                       title={item.title}
                       priceLabel={t('rentPerMonth', {
                         amount: formatInrAmount(item.rentAmount),
@@ -946,6 +1068,8 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                     <ListingCard
                       media={item.images}
                       mediaFallbackLabel={t('noPhoto')}
+                      emptyIcon={ShoppingBag}
+                      emptyTone="brand"
                       title={item.title}
                       priceLabel={formatInrAmount(item.priceAmount)}
                       metaPills={[
@@ -983,6 +1107,8 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                     key={item.id}
                     media={item.images}
                     mediaFallbackLabel={t('noPhoto')}
+                    emptyIcon={Tag}
+                    emptyTone="accent"
                     title={item.title}
                     priceLabel={formatInrAmount(item.priceAmount)}
                     mrpLabel={item.mrpAmount ? formatInrAmount(item.mrpAmount) : undefined}

@@ -62,9 +62,12 @@ export function ListingSkeleton({
               <div className="h-3 w-24 rounded-full bg-surface-subtle animate-pulse motion-reduce:animate-none" />
               <div className="h-3 w-36 rounded-full bg-surface-subtle animate-pulse motion-reduce:animate-none" />
             </div>
-            <div className="grid grid-cols-2 gap-2 border-t border-line pt-2">
-              <div className="h-11 rounded-xl bg-surface-subtle animate-pulse motion-reduce:animate-none" />
-              <div className="h-11 rounded-xl bg-surface-subtle animate-pulse motion-reduce:animate-none" />
+            <div className="flex items-center justify-between gap-2 border-t border-line pt-2.5">
+              <div className="h-10 w-32 rounded-full bg-surface-subtle animate-pulse motion-reduce:animate-none" />
+              <div className="flex items-center gap-1.5">
+                <div className="h-10 w-20 rounded-full bg-surface-subtle animate-pulse motion-reduce:animate-none" />
+                <div className="h-10 w-10 rounded-full bg-surface-subtle animate-pulse motion-reduce:animate-none" />
+              </div>
             </div>
           </div>
         ))}

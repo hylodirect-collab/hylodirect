@@ -153,66 +153,77 @@ export function VerifiedNoticeCard({
         )}
       </div>
 
-      <div className="space-y-2 border-t border-line pt-2">
-        {onVote && helpfulLabel && notHelpfulLabel && (
-          <div className="grid grid-cols-2 gap-2">
+      <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line pt-2.5">
+        {onVote && helpfulLabel && notHelpfulLabel ? (
+          <div
+            role="group"
+            aria-label={helpfulLabel}
+            className="inline-flex shrink-0 items-center rounded-full border border-line bg-surface-subtle p-0.5"
+          >
             <button
               type="button"
               disabled={voteBusy}
               aria-pressed={myVote === 'helpful'}
+              aria-label={`${helpfulLabel} (${helpfulCount})`}
               onClick={() => onVote('helpful')}
-              className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold leading-[1.5] transition duration-150 ease-out active:scale-[0.98] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold leading-[1.45] transition-all duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.95] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 myVote === 'helpful'
-                  ? 'border-brand/40 bg-info-surface text-brand dark:border-info/50 dark:text-info'
-                  : 'border-line bg-surface-subtle text-ink-secondary hover:border-line-strong hover:text-ink'
+                  ? 'bg-brand text-white shadow-xs dark:bg-info dark:text-canvas'
+                  : 'text-ink-secondary hover:text-ink'
               }`}
             >
               <ThumbsUp
-                className="h-4 w-4 shrink-0"
+                className="h-3.5 w-3.5 shrink-0"
                 strokeWidth={myVote === 'helpful' ? 2 : 1.75}
                 aria-hidden="true"
               />
-              <span className="truncate">{helpfulLabel}</span>
-              <span className="shrink-0 tabular-nums">{helpfulCount}</span>
+              <span className="tabular-nums">{helpfulCount}</span>
             </button>
+
+            <span aria-hidden="true" className="h-4 w-px bg-line-strong/60" />
+
             <button
               type="button"
               disabled={voteBusy}
               aria-pressed={myVote === 'not_helpful'}
+              aria-label={`${notHelpfulLabel} (${notHelpfulCount})`}
               onClick={() => onVote('not_helpful')}
-              className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold leading-[1.5] transition duration-150 ease-out active:scale-[0.98] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold leading-[1.45] transition-all duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.95] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 myVote === 'not_helpful'
-                  ? 'border-danger/40 bg-danger-surface text-danger'
-                  : 'border-line bg-surface-subtle text-ink-secondary hover:border-line-strong hover:text-ink'
+                  ? 'bg-danger text-white shadow-xs'
+                  : 'text-ink-secondary hover:text-ink'
               }`}
             >
               <ThumbsDown
-                className="h-4 w-4 shrink-0"
+                className="h-3.5 w-3.5 shrink-0"
                 strokeWidth={myVote === 'not_helpful' ? 2 : 1.75}
                 aria-hidden="true"
               />
-              <span className="truncate">{notHelpfulLabel}</span>
-              <span className="shrink-0 tabular-nums">{notHelpfulCount}</span>
+              <span className="tabular-nums">{notHelpfulCount}</span>
             </button>
           </div>
+        ) : (
+          <span />
         )}
 
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-1">
           <button
             type="button"
             onClick={onShare}
-            className="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-semibold leading-[1.5] text-ink transition duration-150 ease-out hover:border-line-strong hover:bg-surface-subtle active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            aria-label={shareLabel}
+            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold leading-[1.45] text-ink-secondary transition duration-150 ease-out hover:bg-surface-subtle hover:text-ink active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            <Share2 className="h-4 w-4 shrink-0 text-ink-secondary" strokeWidth={1.75} aria-hidden="true" />
-            <span className="truncate">{shareLabel}</span>
+            <Share2 className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <span>{shareLabel}</span>
           </button>
           <button
             type="button"
             onClick={onReport}
-            className="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-semibold leading-[1.5] text-ink-secondary transition duration-150 ease-out hover:border-danger/35 hover:bg-danger-surface hover:text-danger active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            aria-label={reportLabel}
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-full px-2.5 text-xs font-semibold leading-[1.45] text-muted transition duration-150 ease-out hover:bg-danger-surface hover:text-danger active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <Flag className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span className="truncate">{reportLabel}</span>
+            <span className="hidden sm:inline">{reportLabel}</span>
           </button>
         </div>
       </div>
