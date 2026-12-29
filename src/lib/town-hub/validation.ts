@@ -1,12 +1,15 @@
 import type { NoticeCategory } from '@/lib/design-config';
 import {
   TOWN_HUB_MAX_FLASH_DEAL_IMAGES,
+  TOWN_HUB_MAX_JOB_IMAGES,
   TOWN_HUB_MAX_RENT_IMAGES,
   TOWN_HUB_MAX_UPDATE_IMAGES,
   type RentCategory,
+  type SalaryPeriod,
   type TownListingImage,
   type TownListingPatchAction,
   type TownListingType,
+  type TownReportReason,
   type TownUpdatePartnerCredit,
 } from '@/lib/town-hub/types';
 
@@ -14,6 +17,7 @@ export const VALID_LISTING_TYPES: readonly TownListingType[] = [
   'update',
   'rent',
   'flash_deal',
+  'job',
 ] as const;
 
 export const VALID_NOTICE_CATEGORIES: readonly NoticeCategory[] = [
@@ -30,10 +34,26 @@ export const VALID_RENT_CATEGORIES: readonly RentCategory[] = [
   'Room',
 ] as const;
 
+export const VALID_SALARY_PERIODS: readonly SalaryPeriod[] = [
+  'monthly',
+  'daily',
+] as const;
+
+export const VALID_REPORT_REASONS: readonly TownReportReason[] = [
+  'already_sold_or_rented',
+  'already_filled',
+  'spam_or_fake',
+  'wrong_info',
+  'inappropriate',
+] as const;
+
 export const VALID_PATCH_ACTIONS: readonly TownListingPatchAction[] = [
   'mark_rented',
   'end_deal',
   'renew_30d',
+  'mark_filled',
+  'renew_15d',
+  'restore_active',
   'archive',
 ] as const;
 
@@ -52,6 +72,20 @@ export function isValidRentCategory(value: unknown): value is RentCategory {
   return (
     typeof value === 'string' &&
     (VALID_RENT_CATEGORIES as readonly string[]).includes(value)
+  );
+}
+
+export function isValidSalaryPeriod(value: unknown): value is SalaryPeriod {
+  return (
+    typeof value === 'string' &&
+    (VALID_SALARY_PERIODS as readonly string[]).includes(value)
+  );
+}
+
+export function isValidReportReason(value: unknown): value is TownReportReason {
+  return (
+    typeof value === 'string' &&
+    (VALID_REPORT_REASONS as readonly string[]).includes(value)
   );
 }
 
@@ -125,8 +159,24 @@ export function formatInrAmount(amount: number): string {
   return `\u20B9${safe.toLocaleString('en-IN')}`;
 }
 
+export function formatSalaryRange(
+  salaryMin?: number,
+  salaryMax?: number,
+  period: SalaryPeriod = 'monthly',
+  labels?: { perMonth: string; perDay: string; negotiable: string }
+): string {
+  const suffix = period === 'daily' ? (labels?.perDay ?? '/day') : (labels?.perMonth ?? '/mo');
+  const hasMin = typeof salaryMin === 'number' && Number.isFinite(salaryMin) && salaryMin > 0;
+  const hasMax = typeof salaryMax === 'number' && Number.isFinite(salaryMax) && salaryMax > 0;
+  if (hasMin && hasMax && salaryMax !== salaryMin) {
+    return `${formatInrAmount(salaryMin)} – ${formatInrAmount(salaryMax)}${suffix}`;
+  }
+  if (hasMin) return `${formatInrAmount(salaryMin)}${suffix}`;
+  if (hasMax) return `${formatInrAmount(salaryMax)}${suffix}`;
+  return labels?.negotiable ?? 'Negotiable';
+}
+
 export function getEndOfIstDayIso(now = new Date()): string {
-  // Compute end of current day in Asia/Kolkata (+05:30)
   const istOffsetMs = 5.5 * 60 * 60 * 1000;
   const istNow = new Date(now.getTime() + istOffsetMs);
   const year = istNow.getUTCFullYear();
@@ -174,6 +224,23 @@ export type ValidatedCreatePayload =
       mrpAmount?: number;
       quantityCap: number;
       area: string;
+      images: TownListingImage[];
+    }
+  | {
+      type: 'job';
+      townId: string;
+      townName: string;
+      roleTitle: string;
+      businessName: string;
+      description?: string;
+      salaryMin?: number;
+      salaryMax?: number;
+      salaryPeriod: SalaryPeriod;
+      timings: string;
+      area: string;
+      contactPhone: string;
+      whatsappNumber?: string;
+      isUrgentHiring: boolean;
       images: TownListingImage[];
     };
 
@@ -290,6 +357,75 @@ export function validateCreateTownListing(
         area,
         contactPhone,
         ...(whatsappDigits ? { whatsappNumber: whatsappDigits } : {}),
+        images,
+      },
+    };
+  }
+
+  if (type === 'job') {
+    const roleTitle = cleanText(src.roleTitle, 100);
+    const businessName = cleanText(src.businessName, 100);
+    const description = cleanMultilineText(src.description, 800) || undefined;
+    const timings = cleanText(src.timings, 80);
+    const area = cleanText(src.area, 100);
+    const salaryPeriod: SalaryPeriod = isValidSalaryPeriod(src.salaryPeriod)
+      ? src.salaryPeriod
+      : 'monthly';
+    const minRaw = src.salaryMin;
+    const maxRaw = src.salaryMax;
+    const salaryMin =
+      minRaw !== undefined && minRaw !== null && minRaw !== ''
+        ? Math.round(Number(minRaw))
+        : undefined;
+    const salaryMax =
+      maxRaw !== undefined && maxRaw !== null && maxRaw !== ''
+        ? Math.round(Number(maxRaw))
+        : undefined;
+    const contactPhone = normalizeIndianPhoneDigits(src.contactPhone);
+    const whatsappDigits = normalizeIndianPhoneDigits(src.whatsappNumber);
+
+    if (roleTitle.length < 2) {
+      return { ok: false, error: 'Role title must be at least 2 characters.', code: 'INVALID_ROLE_TITLE' };
+    }
+    if (businessName.length < 2) {
+      return { ok: false, error: 'Business or shop name is required.', code: 'INVALID_BUSINESS_NAME' };
+    }
+    if (timings.length < 2) {
+      return { ok: false, error: 'Work timings are required.', code: 'INVALID_TIMINGS' };
+    }
+    if (area.length < 2) {
+      return { ok: false, error: 'Area or landmark is required.', code: 'INVALID_AREA' };
+    }
+    if (salaryMin !== undefined && (!Number.isFinite(salaryMin) || salaryMin < 0 || salaryMin > 5_000_000)) {
+      return { ok: false, error: 'Enter a valid minimum salary.', code: 'INVALID_SALARY' };
+    }
+    if (salaryMax !== undefined && (!Number.isFinite(salaryMax) || salaryMax < 0 || salaryMax > 5_000_000)) {
+      return { ok: false, error: 'Enter a valid maximum salary.', code: 'INVALID_SALARY' };
+    }
+    if (salaryMin !== undefined && salaryMax !== undefined && salaryMax < salaryMin) {
+      return { ok: false, error: 'Maximum salary must be at least minimum salary.', code: 'INVALID_SALARY_RANGE' };
+    }
+    if (!contactPhone) {
+      return { ok: false, error: 'Enter a valid 10-digit Indian mobile number.', code: 'INVALID_PHONE' };
+    }
+    const images = sanitizeTownImages(src.images, TOWN_HUB_MAX_JOB_IMAGES, roleTitle);
+    return {
+      ok: true,
+      data: {
+        type: 'job',
+        townId,
+        townName,
+        roleTitle,
+        businessName,
+        ...(description ? { description } : {}),
+        ...(salaryMin !== undefined ? { salaryMin } : {}),
+        ...(salaryMax !== undefined ? { salaryMax } : {}),
+        salaryPeriod,
+        timings,
+        area,
+        contactPhone,
+        ...(whatsappDigits ? { whatsappNumber: whatsappDigits } : {}),
+        isUrgentHiring: Boolean(src.isUrgentHiring),
         images,
       },
     };

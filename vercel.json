@@ -3,6 +3,10 @@
     {
       "path": "/api/v1/cron/subscriptions",
       "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/cron/town-hub-cleanup",
+      "schedule": "30 20 * * *"
     }
   ]
 }

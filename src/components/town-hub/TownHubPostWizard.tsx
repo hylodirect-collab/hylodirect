@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import {
+  Briefcase,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -21,14 +22,17 @@ import { PLAN_BADGE_STYLES } from '@/lib/design-config';
 import { uploadTownHubPhoto } from '@/lib/town-hub/compress-image';
 import {
   TOWN_HUB_MAX_FLASH_DEAL_IMAGES,
+  TOWN_HUB_MAX_JOB_IMAGES,
   TOWN_HUB_MAX_RENT_IMAGES,
   type CanonicalPlanKey,
   type RentCategory,
+  type SalaryPeriod,
   type TownListingImage,
 } from '@/lib/town-hub/types';
 import {
   normalizeIndianPhoneDigits,
   VALID_RENT_CATEGORIES,
+  VALID_SALARY_PERIODS,
 } from '@/lib/town-hub/validation';
 
 interface EligibilityState {
@@ -45,9 +49,9 @@ export interface TownHubPostWizardProps {
   locale: 'en' | 'kn';
   townId: string;
   townName: string;
-  initialMode?: 'rent' | 'flash_deal' | null;
+  initialMode?: 'rent' | 'flash_deal' | 'job' | null;
   onClose: () => void;
-  onCreated: (created: { id: string; type: 'rent' | 'flash_deal' }) => void;
+  onCreated: (created: { id: string; type: 'rent' | 'flash_deal' | 'job' }) => void;
 }
 
 const PLAN_LABELS: Record<'en' | 'kn', Record<CanonicalPlanKey, string>> = {
@@ -55,7 +59,17 @@ const PLAN_LABELS: Record<'en' | 'kn', Record<CanonicalPlanKey, string>> = {
   kn: { starter: 'ಸ್ಟಾರ್ಟರ್', growth: 'ಗ್ರೋತ್', power: 'ಪವರ್' },
 };
 
-export function TownHubPostWizard({
+export function TownHubPostWizard(props: TownHubPostWizardProps) {
+  if (!props.open) return null;
+  return (
+    <TownHubPostWizardInner
+      key={`${props.townId}-${props.initialMode ?? 'default'}`}
+      {...props}
+    />
+  );
+}
+
+function TownHubPostWizardInner({
   open,
   locale,
   townId,
@@ -68,12 +82,19 @@ export function TownHubPostWizard({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [step, setStep] = useState(1);
-  const [postType, setPostType] = useState<'rent' | 'flash_deal'>(
+  const [postType, setPostType] = useState<'rent' | 'flash_deal' | 'job'>(
     initialMode || 'rent'
   );
   const [rentCategory, setRentCategory] = useState<RentCategory>('Home');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [roleTitle, setRoleTitle] = useState('');
+  const [businessName, setBusinessName] = useState('');
+  const [salaryMin, setSalaryMin] = useState('');
+  const [salaryMax, setSalaryMax] = useState('');
+  const [salaryPeriod, setSalaryPeriod] = useState<SalaryPeriod>('monthly');
+  const [timings, setTimings] = useState('');
+  const [isUrgentHiring, setIsUrgentHiring] = useState(false);
   const [rentAmount, setRentAmount] = useState('');
   const [depositAmount, setDepositAmount] = useState('');
   const [priceAmount, setPriceAmount] = useState('');
@@ -88,7 +109,7 @@ export function TownHubPostWizard({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [createdInfo, setCreatedInfo] = useState<{
     id: string;
-    type: 'rent' | 'flash_deal';
+    type: 'rent' | 'flash_deal' | 'job';
   } | null>(null);
 
   const [eligibility, setEligibility] = useState<EligibilityState>({
@@ -141,7 +162,9 @@ export function TownHubPostWizard({
   const maxImages =
     postType === 'rent'
       ? TOWN_HUB_MAX_RENT_IMAGES
-      : TOWN_HUB_MAX_FLASH_DEAL_IMAGES;
+      : postType === 'job'
+        ? TOWN_HUB_MAX_JOB_IMAGES
+        : TOWN_HUB_MAX_FLASH_DEAL_IMAGES;
 
   const resetAndClose = () => {
     setStep(1);
@@ -172,11 +195,13 @@ export function TownHubPostWizard({
       const folder =
         postType === 'rent'
           ? 'hylodirect/town-hub/rent'
-          : 'hylodirect/town-hub/flash-deals';
+          : postType === 'job'
+            ? 'hylodirect/town-hub/jobs'
+            : 'hylodirect/town-hub/flash-deals';
       const batch = Array.from(files).slice(0, remaining);
       const uploaded: TownListingImage[] = [];
       for (const file of batch) {
-        const result = await uploadTownHubPhoto(file, folder, title || postType);
+        const result = await uploadTownHubPhoto(file, folder, (postType === 'job' ? roleTitle : title) || postType);
         uploaded.push(result);
       }
       setImages((prev) => [...prev, ...uploaded].slice(0, maxImages));
@@ -217,6 +242,31 @@ export function TownHubPostWizard({
         setStep(5);
         return;
       }
+    } else if (postType === 'job') {
+      if (step === 2) {
+        if (roleTitle.trim().length < 2 || businessName.trim().length < 2) {
+          setErrorMsg(t('wizardErrorGeneric'));
+          return;
+        }
+        setStep(3);
+        return;
+      }
+      if (step === 3) {
+        const minNum = salaryMin.trim() ? Number(salaryMin) : undefined;
+        const maxNum = salaryMax.trim() ? Number(salaryMax) : undefined;
+        if (
+          timings.trim().length < 2 ||
+          area.trim().length < 2 ||
+          (minNum !== undefined && (!Number.isFinite(minNum) || minNum < 0)) ||
+          (maxNum !== undefined && (!Number.isFinite(maxNum) || maxNum < 0)) ||
+          (minNum !== undefined && maxNum !== undefined && maxNum < minNum)
+        ) {
+          setErrorMsg(t('wizardErrorGeneric'));
+          return;
+        }
+        setStep(4);
+        return;
+      }
     } else {
       if (step === 2) {
         if (title.trim().length < 3) {
@@ -249,7 +299,7 @@ export function TownHubPostWizard({
 
   const handleSubmit = async () => {
     setErrorMsg(null);
-    if (postType === 'rent' && !normalizeIndianPhoneDigits(contactPhone)) {
+    if ((postType === 'rent' || postType === 'job') && !normalizeIndianPhoneDigits(contactPhone)) {
       setErrorMsg(t('wizardErrorGeneric'));
       return;
     }
@@ -271,17 +321,35 @@ export function TownHubPostWizard({
               ...(whatsappNumber.trim() ? { whatsappNumber: whatsappNumber.trim() } : {}),
               images,
             }
-          : {
-              type: 'flash_deal',
-              townId,
-              townName,
-              title: title.trim(),
-              priceAmount: Number(priceAmount),
-              ...(mrpAmount.trim() ? { mrpAmount: Number(mrpAmount) } : {}),
-              quantityCap: Number(quantityCap),
-              area: area.trim() || eligibility.storeArea || townName,
-              images,
-            };
+          : postType === 'job'
+            ? {
+                type: 'job',
+                townId,
+                townName,
+                roleTitle: roleTitle.trim(),
+                businessName: businessName.trim(),
+                ...(description.trim() ? { description: description.trim() } : {}),
+                ...(salaryMin.trim() ? { salaryMin: Number(salaryMin) } : {}),
+                ...(salaryMax.trim() ? { salaryMax: Number(salaryMax) } : {}),
+                salaryPeriod,
+                timings: timings.trim(),
+                area: area.trim(),
+                contactPhone: contactPhone.trim(),
+                ...(whatsappNumber.trim() ? { whatsappNumber: whatsappNumber.trim() } : {}),
+                isUrgentHiring,
+                images,
+              }
+            : {
+                type: 'flash_deal',
+                townId,
+                townName,
+                title: title.trim(),
+                priceAmount: Number(priceAmount),
+                ...(mrpAmount.trim() ? { mrpAmount: Number(mrpAmount) } : {}),
+                quantityCap: Number(quantityCap),
+                area: area.trim() || eligibility.storeArea || townName,
+                images,
+              };
 
       const res = await apiFetch('/api/v1/town-hub/listings', {
         method: 'POST',
@@ -289,7 +357,7 @@ export function TownHubPostWizard({
         body: JSON.stringify(payload),
       });
       const json = (await res.json()) as {
-        item?: { id: string; type: 'rent' | 'flash_deal' };
+        item?: { id: string; type: 'rent' | 'flash_deal' | 'job' };
         error?: string;
       };
       if (!res.ok || !json.item) {
@@ -383,15 +451,33 @@ export function TownHubPostWizard({
                   </div>
 
                   <div className="space-y-2.5">
-                    {(['rent', 'flash_deal'] as const).map((option) => {
+                    {(['rent', 'flash_deal', 'job'] as const).map((option) => {
                       const active = postType === option;
-                      const Icon = option === 'rent' ? Home : Tag;
+                      const Icon =
+                        option === 'rent'
+                          ? Home
+                          : option === 'job'
+                            ? Briefcase
+                            : Tag;
+                      const optionTitle =
+                        option === 'rent'
+                          ? t('wizardTypeRentTitle')
+                          : option === 'job'
+                            ? t('wizardTypeJobTitle')
+                            : t('wizardTypeDealTitle');
+                      const optionDesc =
+                        option === 'rent'
+                          ? t('wizardTypeRentDesc')
+                          : option === 'job'
+                            ? t('wizardTypeJobDesc')
+                            : t('wizardTypeDealDesc');
                       return (
                         <button
                           key={option}
                           type="button"
                           onClick={() => {
                             setPostType(option);
+                            setImages([]);
                             setErrorMsg(null);
                           }}
                           className={`flex min-h-[68px] w-full min-w-0 items-center gap-3 rounded-2xl border p-4 text-left transition duration-150 ease-out active:scale-[0.98] ${
@@ -405,14 +491,10 @@ export function TownHubPostWizard({
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block text-sm font-semibold leading-[1.5] text-ink">
-                              {option === 'rent'
-                                ? t('wizardTypeRentTitle')
-                                : t('wizardTypeDealTitle')}
+                              {optionTitle}
                             </span>
                             <span className="block text-xs leading-[1.5] text-ink-secondary">
-                              {option === 'rent'
-                                ? t('wizardTypeRentDesc')
-                                : t('wizardTypeDealDesc')}
+                              {optionDesc}
                             </span>
                           </span>
                           <span
@@ -555,6 +637,183 @@ export function TownHubPostWizard({
                 </div>
               )}
 
+              {postType === 'job' && step === 2 && (
+                <div className="space-y-4">
+                  <div className="space-y-1">
+                    <h2 className="text-xl font-bold leading-[1.45] text-ink">
+                      {t('wizardJobDetailsTitle')}
+                    </h2>
+                    <p className="text-sm leading-[1.6] text-ink-secondary">
+                      {t('wizardJobDetailsHelper')}
+                    </p>
+                  </div>
+                  <div className="space-y-3">
+                    <label className="block space-y-1">
+                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
+                        {t('wizardRoleLabel')}
+                      </span>
+                      <input
+                        type="text"
+                        value={roleTitle}
+                        onChange={(e) => setRoleTitle(e.target.value)}
+                        maxLength={100}
+                        placeholder={t('wizardRolePlaceholder')}
+                        className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base leading-[1.5] text-ink placeholder:text-muted focus:border-brand focus:outline-none dark:focus:border-accent"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
+                        {t('wizardBusinessLabel')}
+                      </span>
+                      <input
+                        type="text"
+                        value={businessName}
+                        onChange={(e) => setBusinessName(e.target.value)}
+                        maxLength={100}
+                        placeholder={t('wizardBusinessPlaceholder')}
+                        className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base leading-[1.5] text-ink placeholder:text-muted focus:border-brand focus:outline-none dark:focus:border-accent"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
+                        {t('wizardDescLabel')}
+                      </span>
+                      <textarea
+                        rows={4}
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        maxLength={800}
+                        placeholder={t('wizardDescPlaceholder')}
+                        className="w-full rounded-xl border border-line bg-surface px-3.5 py-3 text-base leading-[1.6] text-ink placeholder:text-muted focus:border-brand focus:outline-none dark:focus:border-accent"
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              {postType === 'job' && step === 3 && (
+                <div className="space-y-4">
+                  <div className="space-y-1">
+                    <h2 className="text-xl font-bold leading-[1.45] text-ink">
+                      {t('wizardJobCompTitle')}
+                    </h2>
+                    <p className="text-sm leading-[1.6] text-ink-secondary">
+                      {t('wizardJobCompHelper')}
+                    </p>
+                  </div>
+                  <div className="space-y-3">
+                    <div className="space-y-1.5">
+                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
+                        {t('wizardSalaryPeriodLabel')}
+                      </span>
+                      <div className="grid grid-cols-2 gap-2">
+                        {VALID_SALARY_PERIODS.map((period) => {
+                          const active = salaryPeriod === period;
+                          return (
+                            <button
+                              key={period}
+                              type="button"
+                              onClick={() => setSalaryPeriod(period)}
+                              className={`min-h-[44px] rounded-xl border px-3 text-sm font-semibold leading-[1.5] transition duration-150 ease-out active:scale-[0.98] ${
+                                active
+                                  ? 'border-brand bg-info-surface text-brand dark:border-info dark:text-info'
+                                  : 'border-line bg-surface text-ink hover:bg-surface-subtle'
+                              }`}
+                            >
+                              {period === 'monthly'
+                                ? t('wizardMonthlyLabel')
+                                : t('wizardDailyLabel')}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="block space-y-1">
+                        <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
+                          {t('wizardSalaryMinLabel')}
+                        </span>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          value={salaryMin}
+                          onChange={(e) => setSalaryMin(e.target.value)}
+                          className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base font-semibold leading-[1.5] text-ink tabular-nums focus:border-brand focus:outline-none dark:focus:border-accent"
+                        />
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
+                          {t('wizardSalaryMaxLabel')}
+                        </span>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          value={salaryMax}
+                          onChange={(e) => setSalaryMax(e.target.value)}
+                          className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base font-semibold leading-[1.5] text-ink tabular-nums focus:border-brand focus:outline-none dark:focus:border-accent"
+                        />
+                      </label>
+                    </div>
+
+                    <label className="block space-y-1">
+                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
+                        {t('wizardTimingsLabel')}
+                      </span>
+                      <input
+                        type="text"
+                        value={timings}
+                        onChange={(e) => setTimings(e.target.value)}
+                        maxLength={80}
+                        placeholder={t('wizardTimingsPlaceholder')}
+                        className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base leading-[1.5] text-ink placeholder:text-muted focus:border-brand focus:outline-none dark:focus:border-accent"
+                      />
+                    </label>
+
+                    <label className="block space-y-1">
+                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
+                        {t('wizardAreaLabel')}
+                      </span>
+                      <input
+                        type="text"
+                        value={area}
+                        onChange={(e) => setArea(e.target.value)}
+                        maxLength={100}
+                        placeholder={t('wizardAreaPlaceholder')}
+                        className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base leading-[1.5] text-ink placeholder:text-muted focus:border-brand focus:outline-none dark:focus:border-accent"
+                      />
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={() => setIsUrgentHiring((v) => !v)}
+                      aria-pressed={isUrgentHiring}
+                      className={`flex min-h-[48px] w-full items-center justify-between rounded-xl border px-4 py-2.5 text-left transition duration-150 ease-out active:scale-[0.98] ${
+                        isUrgentHiring
+                          ? 'border-accent bg-accent-surface text-accent-ink'
+                          : 'border-line bg-surface text-ink hover:bg-surface-subtle'
+                      }`}
+                    >
+                      <span className="text-sm font-semibold leading-[1.5]">
+                        {t('wizardUrgentLabel')}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
+                          isUrgentHiring
+                            ? 'border-accent bg-accent text-ink'
+                            : 'border-line-strong bg-surface'
+                        }`}
+                      >
+                        {isUrgentHiring && <Check className="h-3.5 w-3.5" strokeWidth={2} />}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {((postType === 'rent' && step === 4) || (postType === 'flash_deal' && step === 3)) && (
                 <div className="space-y-4">
                   <div className="space-y-1">
@@ -667,7 +926,7 @@ export function TownHubPostWizard({
                     </p>
                   </div>
 
-                  {postType === 'rent' && (
+                  {(postType === 'rent' || postType === 'job') && (
                     <div className="space-y-3">
                       <label className="block space-y-1">
                         <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">

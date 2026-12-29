@@ -57,6 +57,12 @@ export function toPublicTownListing(
         listing.whatsappNumber || listing.contactPhone,
         `Hi, is the flash deal "${listing.title}" at ${listing.storeName} still available?`
       );
+    } else if (listing.type === 'job') {
+      phoneHref = buildPhoneHref(listing.contactPhone);
+      whatsappHref = buildWhatsAppHref(
+        listing.whatsappNumber || listing.contactPhone,
+        `Hi, I am interested in the "${listing.roleTitle}" opening at ${listing.businessName} posted on HyloDirect Town Hub.`
+      );
     }
   }
 
@@ -116,9 +122,26 @@ export async function queryActiveTownListings(input: {
   return items;
 }
 
+export async function queryFlaggedTownListings(
+  townId?: string
+): Promise<PublicTownListing[]> {
+  const nowMs = Date.now();
+  let q: FirebaseFirestore.Query = adminDb
+    .collection(TOWN_LISTINGS_COLLECTION)
+    .where('status', '==', 'under_review');
+  if (townId) {
+    q = q.where('townId', '==', townId);
+  }
+  const snap = await q.orderBy('updatedAt', 'desc').limit(30).get();
+  return snap.docs.map((doc) => {
+    const raw = { ...(doc.data() as Omit<TownListing, 'id'>), id: doc.id } as TownListing;
+    return toPublicTownListing(raw, { nowMs, viewerIsAdmin: true });
+  });
+}
+
 export async function getTownPulseSummary(townId: string): Promise<TownPulseSummary> {
   const nowMs = Date.now();
-  const [updatesSnap, dealsSnap] = await Promise.all([
+  const [updatesSnap, dealsSnap, jobsSnap] = await Promise.all([
     adminDb
       .collection(TOWN_LISTINGS_COLLECTION)
       .where('townId', '==', townId)
@@ -132,6 +155,15 @@ export async function getTownPulseSummary(townId: string): Promise<TownPulseSumm
       .collection(TOWN_LISTINGS_COLLECTION)
       .where('townId', '==', townId)
       .where('type', '==', 'flash_deal')
+      .where('status', '==', 'active')
+      .orderBy('isPinned', 'desc')
+      .orderBy('createdAt', 'desc')
+      .limit(TOWN_HUB_MAX_PAGE_SIZE)
+      .get(),
+    adminDb
+      .collection(TOWN_LISTINGS_COLLECTION)
+      .where('townId', '==', townId)
+      .where('type', '==', 'job')
       .where('status', '==', 'active')
       .orderBy('isPinned', 'desc')
       .orderBy('createdAt', 'desc')
@@ -171,10 +203,21 @@ export async function getTownPulseSummary(townId: string): Promise<TownPulseSumm
     }
   }
 
+  let activeJobsCount = 0;
+  for (const doc of jobsSnap.docs) {
+    const data = doc.data() as TownListing;
+    if (isListingExpired(data, nowMs)) continue;
+    activeJobsCount += 1;
+    if (!latestUpdatedAt || (data.updatedAt && data.updatedAt > latestUpdatedAt)) {
+      latestUpdatedAt = data.updatedAt || data.createdAt || null;
+    }
+  }
+
   return {
     townId,
     activeUpdatesCount,
     activeFlashDealsCount,
+    activeJobsCount,
     urgentUpdatesCount,
     advisoryUpdatesCount,
     latestUpdatedAt,

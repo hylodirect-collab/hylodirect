@@ -135,6 +135,34 @@ export async function PATCH(
       patch.status = 'active';
       patch.expiresAt = new Date(now.getTime() + 30 * DAY_MS).toISOString();
       patch.ttlDeleteAt = new Date(now.getTime() + 60 * DAY_MS).toISOString();
+    } else if (action === 'mark_filled') {
+      if (current.type !== 'job') {
+        return NextResponse.json(
+          { error: 'Only job listings can be marked filled.', code: 'INVALID_ACTION' },
+          { status: 400 }
+        );
+      }
+      patch.status = 'inactive';
+    } else if (action === 'renew_15d') {
+      if (current.type !== 'job') {
+        return NextResponse.json(
+          { error: 'Only job listings can be renewed for 15 days.', code: 'INVALID_ACTION' },
+          { status: 400 }
+        );
+      }
+      patch.status = 'active';
+      patch.expiresAt = new Date(now.getTime() + 15 * DAY_MS).toISOString();
+      patch.ttlDeleteAt = new Date(now.getTime() + 45 * DAY_MS).toISOString();
+    } else if (action === 'restore_active') {
+      if (!isAdmin) {
+        return NextResponse.json(
+          { error: 'Only admins can restore flagged listings.', code: 'FORBIDDEN' },
+          { status: 403 }
+        );
+      }
+      patch.status = 'active';
+      patch.reportCount = 0;
+      patch.topReportReason = null;
     } else if (action === 'archive') {
       patch.status = 'inactive';
     } else if (isAdmin && current.type === 'update') {

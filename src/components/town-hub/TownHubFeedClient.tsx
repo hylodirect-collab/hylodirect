@@ -6,32 +6,42 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
   AlertTriangle,
+  Briefcase,
   ChevronLeft,
+  Clock,
+  Flag,
   Home,
+  MapPin,
   Megaphone,
   Plus,
+  Share2,
   Tag,
 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
+import { StatusPill } from '@/components/common/BrandUI';
 import { EmptyState } from '@/components/common/EmptyState';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { readSavedTownChoice } from '@/components/storefront/TownDetectionPrompt';
 import { TownHubPostWizard } from '@/components/town-hub/TownHubPostWizard';
+import { TownHubShareSheet } from '@/components/town-hub/TownHubShareSheet';
 import {
+  ExpiryBadge,
   ListingCard,
   ListingSkeleton,
   TodayInTownStrip,
   VerifiedNoticeCard,
   type TownStripSeverity,
 } from '@/components/town-hub/ui';
+import { apiFetch } from '@/lib/api/client';
 import { createSignInHref } from '@/lib/auth/return-to';
 import type {
   PublicTownListing,
   TownListingType,
   TownPulseSummary,
+  TownReportReason,
 } from '@/lib/town-hub/types';
-import { formatInrAmount } from '@/lib/town-hub/validation';
+import { formatInrAmount, formatSalaryRange, VALID_REPORT_REASONS } from '@/lib/town-hub/validation';
 
 interface TownHubFeedClientProps {
   locale: 'en' | 'kn';
@@ -63,11 +73,14 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   const [error, setError] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [wizardOpen, setWizardOpen] = useState(false);
-  const [wizardInitialMode, setWizardInitialMode] = useState<'rent' | 'flash_deal' | null>(null);
+  const [wizardInitialMode, setWizardInitialMode] = useState<'rent' | 'flash_deal' | 'job' | null>(null);
   const [guestSheetOpen, setGuestSheetOpen] = useState(false);
-  const [guestPostMode, setGuestPostMode] = useState<'rent' | 'flash_deal'>('rent');
-  const [toast, setToast] = useState<string | null>(null);
+  const [guestIntent, setGuestIntent] = useState<'post' | 'report'>('post');
+  const [guestPostMode, setGuestPostMode] = useState<'rent' | 'flash_deal' | 'job'>('rent');
+  const [shareListing, setShareListing] = useState<PublicTownListing | null>(null);
   const [reportTargetId, setReportTargetId] = useState<string | null>(null);
+  const [reportingBusy, setReportingBusy] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
   const [savedIds, setSavedIds] = useState<Record<string, true>>({});
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
@@ -99,7 +112,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
     setToast(msg);
     window.setTimeout(() => {
       setToast((curr) => (curr === msg ? null : curr));
-    }, 2600);
+    }, 2800);
   }, []);
 
   useEffect(() => {
@@ -140,9 +153,11 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
     };
   }, [townId, activeTab, reloadNonce]);
 
-  const handleOpenPost = (mode: 'rent' | 'flash_deal' | null = null) => {
-    const resolvedMode: 'rent' | 'flash_deal' = mode === 'flash_deal' ? 'flash_deal' : 'rent';
+  const handleOpenPost = (mode: 'rent' | 'flash_deal' | 'job' | null = null) => {
+    const resolvedMode: 'rent' | 'flash_deal' | 'job' =
+      mode === 'flash_deal' || mode === 'job' ? mode : 'rent';
     if (!user) {
+      setGuestIntent('post');
       setGuestPostMode(resolvedMode);
       setGuestSheetOpen(true);
       return;
@@ -151,34 +166,62 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
     setWizardOpen(true);
   };
 
+  const handleOpenReport = (listingId: string) => {
+    if (!user) {
+      setGuestIntent('report');
+      setGuestSheetOpen(true);
+      return;
+    }
+    setReportTargetId(listingId);
+  };
+
+  const handleSubmitReport = async (reason: TownReportReason) => {
+    if (!reportTargetId || reportingBusy) return;
+    setReportingBusy(true);
+    try {
+      const res = await apiFetch(
+        `/api/v1/town-hub/listings/${encodeURIComponent(reportTargetId)}/report`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason }),
+        }
+      );
+      const json = (await res.json()) as {
+        alreadyReported?: boolean;
+        autoHidden?: boolean;
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast(json.error || t('reportError'));
+        return;
+      }
+      setReportTargetId(null);
+      if (json.alreadyReported) {
+        showToast(t('reportAlreadySubmitted'));
+      } else if (json.autoHidden) {
+        showToast(t('reportAutoHidden'));
+        setReloadNonce((n) => n + 1);
+      } else {
+        showToast(t('reportSubmitted'));
+      }
+    } catch {
+      showToast(t('reportError'));
+    } finally {
+      setReportingBusy(false);
+    }
+  };
+
   useEffect(() => {
     if (!user || typeof window === 'undefined') return;
     const postParam = new URLSearchParams(window.location.search).get('post');
-    if (postParam === 'rent' || postParam === 'flash_deal') {
+    if (postParam === 'rent' || postParam === 'flash_deal' || postParam === 'job') {
       queueMicrotask(() => {
         setWizardInitialMode(postParam);
         setWizardOpen(true);
       });
     }
   }, [user]);
-
-  const handleShare = async (listing: PublicTownListing) => {
-    const url =
-      typeof window !== 'undefined'
-        ? `${window.location.origin}/${locale}/town-hub/${listing.type}/${listing.id}`
-        : `/${locale}/town-hub/${listing.type}/${listing.id}`;
-    const text = `${listing.title} (${townName})`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: listing.title, text, url });
-        return;
-      }
-      await navigator.clipboard.writeText(`${text}\n${url}`);
-      showToast(t('shareCopied'));
-    } catch {
-      // user cancelled share
-    }
-  };
 
   const severity: TownStripSeverity =
     summary && summary.urgentUpdatesCount > 0
@@ -201,6 +244,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
     { id: 'update', label: t('tabUpdates'), icon: Megaphone },
     { id: 'rent', label: t('tabRentals'), icon: Home },
     { id: 'flash_deal', label: t('tabDeals'), icon: Tag },
+    { id: 'job', label: t('tabJobs'), icon: Briefcase },
   ];
 
   const expiryLabels = {
@@ -210,6 +254,14 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
     hours: t('expiryHours'),
     mins: t('expiryMins'),
   };
+
+  const guestReturnTarget =
+    guestIntent === 'post'
+      ? `/${locale}/town-hub?post=${guestPostMode}`
+      : `/${locale}/town-hub`;
+
+  const defaultPostMode: 'rent' | 'flash_deal' | 'job' =
+    activeTab === 'flash_deal' ? 'flash_deal' : activeTab === 'job' ? 'job' : 'rent';
 
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-clip bg-canvas pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-ink">
@@ -235,7 +287,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
 
           <button
             type="button"
-            onClick={() => handleOpenPost(activeTab === 'flash_deal' ? 'flash_deal' : 'rent')}
+            onClick={() => handleOpenPost(defaultPostMode)}
             className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-brand px-4 text-xs font-semibold leading-[1.5] text-white transition duration-150 ease-out hover:bg-brand-hover active:scale-[0.98]"
           >
             <Plus className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
@@ -338,13 +390,21 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
               ctaLabel={t('postRentalCta')}
               onCta={() => handleOpenPost('rent')}
             />
-          ) : (
+          ) : activeTab === 'flash_deal' ? (
             <EmptyState
               icon={Tag}
               title={t('emptyDealsTitle', { town: townName })}
               description={t('emptyDealsDesc')}
               ctaLabel={t('postDealCta')}
               onCta={() => handleOpenPost('flash_deal')}
+            />
+          ) : (
+            <EmptyState
+              icon={Briefcase}
+              title={t('emptyJobsTitle', { town: townName })}
+              description={t('emptyJobsDesc')}
+              ctaLabel={t('postJobCta')}
+              onCta={() => handleOpenPost('job')}
             />
           )
         ) : activeTab === 'update' ? (
@@ -376,9 +436,99 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                   }
                   shareLabel={t('shareLabel')}
                   reportLabel={t('reportLabel')}
-                  onShare={() => void handleShare(item)}
-                  onReport={() => setReportTargetId(item.id)}
+                  onShare={() => setShareListing(item)}
+                  onReport={() => handleOpenReport(item.id)}
                 />
+              );
+            })}
+          </div>
+        ) : activeTab === 'job' ? (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {items.map((item) => {
+              if (item.type !== 'job') return null;
+              const isInactive = Boolean(item.isInactive || item.status !== 'active');
+              const salaryLabel = formatSalaryRange(
+                item.salaryMin,
+                item.salaryMax,
+                item.salaryPeriod,
+                {
+                  perMonth: t('salaryPerMonth'),
+                  perDay: t('salaryPerDay'),
+                  negotiable: t('salaryNegotiable'),
+                }
+              );
+              return (
+                <article
+                  key={item.id}
+                  className={`flex flex-col justify-between gap-3 rounded-2xl border border-line bg-surface p-4 transition duration-150 ease-out hover:border-line-strong ${
+                    isInactive ? 'opacity-75' : ''
+                  }`}
+                >
+                  <Link
+                    href={`/${locale}/town-hub/job/${item.id}`}
+                    className="block min-w-0 space-y-2.5"
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {isInactive ? (
+                        <StatusPill tone="neutral" className="leading-[1.5]">
+                          {t('jobFilledBadge')}
+                        </StatusPill>
+                      ) : item.isUrgentHiring ? (
+                        <StatusPill tone="accent" className="leading-[1.5]">
+                          {t('urgentHiringBadge')}
+                        </StatusPill>
+                      ) : (
+                        <StatusPill tone="info" className="leading-[1.5]">
+                          {t('tabJobs')}
+                        </StatusPill>
+                      )}
+                      <ExpiryBadge expiresAt={item.expiresAt} now={nowMs} labels={expiryLabels} />
+                    </div>
+
+                    <div className="min-w-0">
+                      <h2 className="line-clamp-2 text-base font-bold leading-[1.5] text-ink">
+                        {item.roleTitle}
+                      </h2>
+                      <p className="mt-0.5 truncate text-sm font-medium leading-[1.5] text-brand dark:text-info">
+                        {item.businessName}
+                      </p>
+                    </div>
+
+                    <p className="text-base font-bold leading-[1.5] text-ink tabular-nums">
+                      {salaryLabel}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-[1.5] text-ink-secondary">
+                      <span className="inline-flex min-w-0 items-center gap-1 tabular-nums">
+                        <Clock className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
+                        <span className="truncate">{item.timings}</span>
+                      </span>
+                      <span className="inline-flex min-w-0 items-center gap-1">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
+                        <span className="truncate">{item.area}</span>
+                      </span>
+                    </div>
+                  </Link>
+
+                  <div className="flex items-center gap-2 border-t border-line pt-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setShareListing(item)}
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface-subtle px-3 text-xs font-semibold leading-[1.5] text-ink transition duration-150 ease-out hover:border-line-strong active:scale-[0.98]"
+                    >
+                      <Share2 className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <span>{t('shareLabel')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenReport(item.id)}
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-semibold leading-[1.5] text-ink-secondary transition duration-150 ease-out hover:bg-surface-subtle active:scale-[0.98]"
+                    >
+                      <Flag className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <span>{t('reportShortLabel')}</span>
+                    </button>
+                  </div>
+                </article>
               );
             })}
           </div>
@@ -478,22 +628,34 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
         }}
       />
 
+      <TownHubShareSheet
+        open={Boolean(shareListing)}
+        locale={locale}
+        listing={shareListing}
+        onClose={() => setShareListing(null)}
+        onFeedback={showToast}
+      />
+
       <ActionBottomSheet
         open={guestSheetOpen}
         onClose={() => setGuestSheetOpen(false)}
         title={t('guestPostTitle', { town: townName || t('pageTitle') })}
-        subtitle={t('guestPostDesc', { town: townName || t('pageTitle') })}
+        subtitle={
+          guestIntent === 'report'
+            ? t('guestReportDesc')
+            : t('guestPostDesc', { town: townName || t('pageTitle') })
+        }
         footer={
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Link
-              href={`/${locale}/login?mode=signup&next=${encodeURIComponent(`/${locale}/town-hub?post=${guestPostMode}`)}`}
+              href={`/${locale}/login?mode=signup&next=${encodeURIComponent(guestReturnTarget)}`}
               onClick={() => setGuestSheetOpen(false)}
               className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-sm font-semibold leading-[1.5] text-ink transition duration-150 ease-out hover:bg-surface-subtle active:scale-[0.98] sm:w-auto"
             >
               {t('guestCreateCta')}
             </Link>
             <Link
-              href={createSignInHref(locale, `/${locale}/town-hub?post=${guestPostMode}`)}
+              href={createSignInHref(locale, guestReturnTarget)}
               onClick={() => setGuestSheetOpen(false)}
               className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold leading-[1.5] text-white transition duration-150 ease-out hover:bg-brand-hover active:scale-[0.98] sm:w-auto"
             >
@@ -509,20 +671,21 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
 
       <ActionBottomSheet
         open={Boolean(reportTargetId)}
-        onClose={() => setReportTargetId(null)}
+        onClose={() => {
+          if (!reportingBusy) setReportTargetId(null);
+        }}
+        busy={reportingBusy}
         title={t('reportTitle')}
         subtitle={t('reportSubtitle')}
       >
         <div className="space-y-2">
-          {(['outdated', 'inaccurate', 'spam'] as const).map((reasonKey) => (
+          {VALID_REPORT_REASONS.map((reasonKey) => (
             <button
               key={reasonKey}
               type="button"
-              onClick={() => {
-                setReportTargetId(null);
-                showToast(t('reportSubmitted'));
-              }}
-              className="flex min-h-[48px] w-full items-center rounded-xl border border-line bg-surface px-4 text-left text-sm font-medium leading-[1.5] text-ink transition duration-150 ease-out hover:bg-surface-subtle active:scale-[0.98]"
+              disabled={reportingBusy}
+              onClick={() => void handleSubmitReport(reasonKey)}
+              className="flex min-h-[48px] w-full items-center rounded-xl border border-line bg-surface px-4 text-left text-sm font-medium leading-[1.5] text-ink transition duration-150 ease-out hover:bg-surface-subtle active:scale-[0.98] disabled:opacity-50"
             >
               {t(`reportReasons.${reasonKey}`)}
             </button>

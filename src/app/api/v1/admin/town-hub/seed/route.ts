@@ -99,6 +99,8 @@ export async function POST(req: NextRequest) {
     const updateTtlIso = new Date(nowMs + 37 * DAY_MS).toISOString();
     const rentExpiresIso = new Date(nowMs + 30 * DAY_MS).toISOString();
     const rentTtlIso = new Date(nowMs + 60 * DAY_MS).toISOString();
+    const jobExpiresIso = new Date(nowMs + 15 * DAY_MS).toISOString();
+    const jobTtlIso = new Date(nowMs + 45 * DAY_MS).toISOString();
     const dealTtlIso = new Date(nowMs + 14 * DAY_MS).toISOString();
 
     const eligibleStores = await resolveEligibleStores(townId, townName);
@@ -352,6 +354,85 @@ export async function POST(req: NextRequest) {
         ttlDeleteAt: dealTtlIso,
         isSeedData: true,
       },
+
+      // 3 Town Jobs (US-38) — dynamic townName, test phone 0000000000
+      {
+        id: `seed_${townId}_job_1`,
+        townId,
+        townName,
+        type: 'job',
+        status: 'active',
+        isPinned: false,
+        title: 'Store Billing & Counter Assistant',
+        roleTitle: 'Store Billing & Counter Assistant',
+        businessName: `${townName} General Mart`,
+        description: 'Manage morning billing counter, pack quick orders, and assist walk-in shoppers. Basic smartphone fluency required. QA demo job.',
+        salaryMin: 11000,
+        salaryMax: 14000,
+        salaryPeriod: 'monthly',
+        timings: '9:00 AM – 7:00 PM',
+        area: 'Main Market Road',
+        contactPhone: '0000000000',
+        isUrgentHiring: true,
+        images: [],
+        ownerUid: identity.uid,
+        createdAt: new Date(nowMs - 20 * 60 * 1000).toISOString(),
+        updatedAt: nowIso,
+        expiresAt: jobExpiresIso,
+        ttlDeleteAt: jobTtlIso,
+        isSeedData: true,
+      },
+      {
+        id: `seed_${townId}_job_2`,
+        townId,
+        townName,
+        type: 'job',
+        status: 'active',
+        isPinned: false,
+        title: 'Local Delivery Helper (Two-Wheeler)',
+        roleTitle: 'Local Delivery Helper (Two-Wheeler)',
+        businessName: `${townName} Fresh Supplies`,
+        description: 'Morning and evening local grocery drops within town limits. Fuel allowance included. QA demo job.',
+        salaryMin: 450,
+        salaryMax: 600,
+        salaryPeriod: 'daily',
+        timings: '7:30 AM – 1:30 PM',
+        area: 'Bus Stand Road',
+        contactPhone: '0000000000',
+        isUrgentHiring: false,
+        images: [],
+        ownerUid: identity.uid,
+        createdAt: new Date(nowMs - 90 * 60 * 1000).toISOString(),
+        updatedAt: nowIso,
+        expiresAt: jobExpiresIso,
+        ttlDeleteAt: jobTtlIso,
+        isSeedData: true,
+      },
+      {
+        id: `seed_${townId}_job_3`,
+        townId,
+        townName,
+        type: 'job',
+        status: 'inactive',
+        isPinned: false,
+        title: 'Bakery Counter Helper (Filled)',
+        roleTitle: 'Bakery Counter Helper (Filled)',
+        businessName: `${townName} Bakehouse`,
+        description: 'Filled QA sample entry used to verify muted inactive job styling and disabled contact bar.',
+        salaryMin: 9500,
+        salaryPeriod: 'monthly',
+        timings: '8:00 AM – 6:00 PM',
+        area: 'Station Road',
+        contactPhone: '0000000000',
+        isUrgentHiring: false,
+        images: [],
+        ownerUid: identity.uid,
+        createdAt: new Date(nowMs - 4 * HOUR_MS).toISOString(),
+        updatedAt: nowIso,
+        expiresAt: jobExpiresIso,
+        ttlDeleteAt: jobTtlIso,
+        isSeedData: true,
+      },
     ];
 
     const batch = adminDb.batch();
@@ -367,6 +448,7 @@ export async function POST(req: NextRequest) {
         updates: 3,
         rentals: 4,
         flashDeals: 3,
+        jobs: 3,
         total: docs.length,
       },
     });

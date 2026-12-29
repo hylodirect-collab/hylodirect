@@ -91,13 +91,14 @@ export async function POST(req: NextRequest) {
         : 'product';
     const folder = sanitizeFolder(formData.get('folder'), preset);
     const isTownHubRent = folder === 'hylodirect/town-hub/rent';
+    const isTownHubJobs = folder === 'hylodirect/town-hub/jobs';
     const isTownHubUpdates = folder === 'hylodirect/town-hub/updates';
     const isTownHubDeals = folder === 'hylodirect/town-hub/flash-deals';
     if (isTownHubUpdates) {
       requireAnyRole(identity, ['admin']);
     } else if (isTownHubDeals) {
       requireAnyRole(identity, ['vendor', 'admin']);
-    } else if (folder !== 'hylodirect/store-qr' && !isTownHubRent) {
+    } else if (folder !== 'hylodirect/store-qr' && !isTownHubRent && !isTownHubJobs) {
       requireAnyRole(identity, ['vendor', 'admin']);
     }
     if (folder.startsWith('hylodirect/seller-submissions/')) {

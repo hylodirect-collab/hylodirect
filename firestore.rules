@@ -555,5 +555,10 @@ service cloud.firestore {
       allow read: if isAdmin() || (resource != null && resource.data.status == 'active');
       allow create, update, delete: if false;
     }
+
+    match /town_listing_reports/{reportId} {
+      // All reads and writes go strictly through Firebase Admin SDK API routes.
+      allow read, write: if false;
+    }
   }
 }

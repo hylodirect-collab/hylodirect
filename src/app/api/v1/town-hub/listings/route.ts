@@ -11,6 +11,7 @@ import {
   findOwnedStoreContext,
   getTownPulseSummary,
   queryActiveTownListings,
+  queryFlaggedTownListings,
   toPublicTownListing,
 } from '@/lib/town-hub/store.server';
 import {
@@ -53,6 +54,16 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    if (sp.get('flagged') === '1') {
+      const identity = await requireApiIdentity(req);
+      requireAdminRole(identity);
+      const flagged = await queryFlaggedTownListings(townId);
+      return NextResponse.json(
+        { items: flagged },
+        { headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
     if (!isValidListingType(rawType)) {
       return NextResponse.json(
         { error: 'Invalid listing type.', code: 'INVALID_TYPE' },
@@ -87,6 +98,12 @@ export async function GET(req: NextRequest) {
       }
     );
   } catch (error) {
+    if (error instanceof ApiAuthenticationError) {
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        { status: error.status }
+      );
+    }
     console.error('[town-hub/listings GET] error:', error);
     return NextResponse.json(
       { error: 'Could not load Town Hub listings.', code: 'TOWN_HUB_READ_ERROR' },
@@ -172,6 +189,49 @@ export async function POST(req: NextRequest) {
         area: data.area,
         contactPhone: data.contactPhone,
         ...(data.whatsappNumber ? { whatsappNumber: data.whatsappNumber } : {}),
+        images: data.images,
+        ownerUid: identity.uid,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        expiresAt,
+        ttlDeleteAt,
+      };
+      await docRef.set(record);
+      return NextResponse.json(
+        {
+          item: toPublicTownListing(record, {
+            nowMs: now.getTime(),
+            viewerUid: identity.uid,
+            viewerIsAdmin: isAdmin,
+          }),
+        },
+        { status: 201 }
+      );
+    }
+
+    if (data.type === 'job') {
+      const expiresAt = new Date(now.getTime() + 15 * DAY_MS).toISOString();
+      const ttlDeleteAt = new Date(now.getTime() + 45 * DAY_MS).toISOString();
+
+      const record: TownListing = {
+        id: docRef.id,
+        townId: data.townId,
+        townName: data.townName,
+        type: 'job',
+        status: 'active',
+        isPinned: false,
+        title: data.roleTitle,
+        roleTitle: data.roleTitle,
+        businessName: data.businessName,
+        ...(data.description ? { description: data.description } : {}),
+        ...(data.salaryMin !== undefined ? { salaryMin: data.salaryMin } : {}),
+        ...(data.salaryMax !== undefined ? { salaryMax: data.salaryMax } : {}),
+        salaryPeriod: data.salaryPeriod,
+        timings: data.timings,
+        area: data.area,
+        contactPhone: data.contactPhone,
+        ...(data.whatsappNumber ? { whatsappNumber: data.whatsappNumber } : {}),
+        isUrgentHiring: data.isUrgentHiring,
         images: data.images,
         ownerUid: identity.uid,
         createdAt: nowIso,
