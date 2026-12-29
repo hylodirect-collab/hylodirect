@@ -230,7 +230,7 @@ export function CategoriesExplorerView({
     onlyInStock || onlyOpenStores || onlyDiscounted ? displayedItems.length : totalCount;
 
   return (
-    <div className="hd-smart-bg min-h-screen w-full max-w-full overflow-x-clip pb-28 text-slate-900 dark:text-slate-100 sm:pb-14">
+    <div className="bg-canvas text-ink min-h-screen w-full max-w-full overflow-x-clip pb-28 sm:pb-14">
       {/* Slim Sticky Header + Collapsible Category Pills + Single Sort/Filter Action Row */}
       <header className="sticky top-0 z-30 border-b border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
         <div className="mx-auto flex h-12 max-w-6xl items-center justify-between gap-2 px-3 sm:h-14 sm:px-6">

@@ -495,7 +495,7 @@ export default function ProductPage({
   };
 
   return (
-    <StickyContainer hasBottomBar className="hd-smart-bg min-h-screen">
+    <StickyContainer hasBottomBar className="bg-canvas min-h-screen">
       <header className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <SmartBackButton

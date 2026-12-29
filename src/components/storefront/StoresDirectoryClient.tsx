@@ -279,7 +279,7 @@ export function StoresDirectoryClient({
   const citiesList = Object.values(config.cities || {}).filter((c) => c.isActive);
 
   return (
-    <div className="hd-smart-bg min-h-screen w-full max-w-full overflow-x-clip pb-32 text-slate-900 dark:text-slate-100 sm:pb-14">
+    <div className="bg-canvas text-ink min-h-screen w-full max-w-full overflow-x-clip pb-32 sm:pb-14">
       <header className="sticky top-0 z-30 border-b border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">

@@ -21,12 +21,6 @@ import {
   FULFILLMENT_SETTINGS_CACHE_TAG,
   getFulfillmentSettings,
 } from '@/lib/platform/fulfillment-settings.server';
-import {
-  isValidCustomerBgThemeInput,
-  isValidSellerBgThemeInput,
-  normalizeCustomerBgTheme,
-  normalizeSellerBgTheme,
-} from '@/lib/theme/smart-backgrounds';
 import { mergeVerticalTemplateMap } from '@/lib/store/display-templates';
 import { normalizePriceCompareMarketplaces } from '@/lib/priceCompare/marketplaces';
 import type {
@@ -389,34 +383,6 @@ export async function PUT(req: NextRequest) {
       maxDurationMs: launchMaxMs,
     };
 
-    const currUi = current.uiAppearance || DEFAULT_PLATFORM_SETTINGS.uiAppearance!;
-    const rawUi = body.uiAppearance;
-    const nextUiAppearance = {
-      glowIntensity:
-        rawUi?.glowIntensity && ['off', 'low', 'medium'].includes(rawUi.glowIntensity)
-          ? rawUi.glowIntensity
-          : currUi.glowIntensity,
-      accentToken:
-        rawUi?.accentToken &&
-        ['navy_amber', 'emerald_gold', 'indigo_sky', 'crimson_warm'].includes(rawUi.accentToken)
-          ? rawUi.accentToken
-          : currUi.accentToken,
-      cardElevation:
-        rawUi?.cardElevation && ['flat', 'soft', 'elevated'].includes(rawUi.cardElevation)
-          ? rawUi.cardElevation
-          : currUi.cardElevation,
-      animatedPendingHighlights:
-        typeof rawUi?.animatedPendingHighlights === 'boolean'
-          ? rawUi.animatedPendingHighlights
-          : currUi.animatedPendingHighlights,
-      customerBgTheme: isValidCustomerBgThemeInput(rawUi?.customerBgTheme)
-        ? normalizeCustomerBgTheme(rawUi?.customerBgTheme)
-        : normalizeCustomerBgTheme(currUi.customerBgTheme),
-      sellerBgTheme: isValidSellerBgThemeInput(rawUi?.sellerBgTheme)
-        ? normalizeSellerBgTheme(rawUi?.sellerBgTheme)
-        : normalizeSellerBgTheme(currUi.sellerBgTheme),
-    };
-
     const sanitizePolicyText = (val: unknown, fallback = ''): string =>
       typeof val === 'string' ? val.trim().slice(0, 2000) : fallback;
     const rawPolicies = body.policyOverrides;
@@ -473,7 +439,6 @@ export async function PUT(req: NextRequest) {
       sessionDurationDays,
       platformFeeInr,
       launchAnimation: nextLaunchAnimation,
-      uiAppearance: nextUiAppearance,
       policyOverrides: nextPolicyOverrides,
       footerCreditCopy:
         typeof body.footerCreditCopy === 'string' && body.footerCreditCopy.trim()
@@ -556,7 +521,6 @@ export async function PUT(req: NextRequest) {
       'sessionDurationDays',
       'platformFeeInr',
       'launchAnimation',
-      'uiAppearance',
       'policyOverrides',
       'footerCreditCopy',
       'verticalTemplateDefaults',

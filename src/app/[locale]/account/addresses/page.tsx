@@ -22,7 +22,7 @@ export default function AccountAddressesPage() {
   }, [authReady, locale, router, user]);
 
   return (
-    <div className="hd-smart-bg min-h-screen pb-24">
+    <div className="bg-canvas min-h-screen pb-24">
       <header className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5">
           <SmartBackButton

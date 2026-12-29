@@ -25,22 +25,6 @@ export type SkuSyncStatus =
   | 'CHANGES_REQUESTED';
 
 export type LaunchAnimationMode = 'auto' | 'full' | 'reduced' | 'instant';
-export type UiGlowIntensity = 'off' | 'low' | 'medium';
-export type UiAccentToken = 'navy_amber' | 'emerald_gold' | 'indigo_sky' | 'crimson_warm';
-export type UiCardElevation = 'flat' | 'soft' | 'elevated';
-export type CustomerBgTheme =
-  | 'ivory_default'
-  | 'warm_market_mesh'
-  | 'fresh_mint'
-  | 'festival_soft_glow'
-  | 'clean_slate'
-  | 'classic_paper';
-export type SellerBgTheme =
-  | 'merchant_slate'
-  | 'trust_blue_mist'
-  | 'warm_cream'
-  | 'clean_minimal'
-  | 'fresh_green_accent';
 
 import type { StorefrontDisplayTemplate } from '@/lib/store/display-templates';
 import type { StoreVerticalId } from '@/lib/store/verticals';
@@ -49,15 +33,6 @@ import type { PriceCompareMarketplaceConfig } from '@/types/priceComparison';
 export type VerticalTemplateDefaultsConfig = Partial<
   Record<Exclude<StoreVerticalId, 'all'>, StorefrontDisplayTemplate>
 >;
-
-export interface UiAppearanceConfig {
-  glowIntensity: UiGlowIntensity;
-  accentToken: UiAccentToken;
-  cardElevation: UiCardElevation;
-  animatedPendingHighlights: boolean;
-  customerBgTheme?: CustomerBgTheme;
-  sellerBgTheme?: SellerBgTheme;
-}
 
 export interface PolicyOverridesConfig {
   aboutEn?: string;
@@ -174,7 +149,6 @@ export interface PlatformSettings {
   sessionDurationDays?: number;
   platformFeeInr?: number;
   launchAnimation?: LaunchAnimationConfig;
-  uiAppearance?: UiAppearanceConfig;
   policyOverrides?: PolicyOverridesConfig;
   footerCreditCopy?: string;
   verticalTemplateDefaults?: VerticalTemplateDefaultsConfig;

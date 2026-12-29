@@ -383,9 +383,9 @@
     "reviewsCount": "{count} ವಿಮರ್ಶೆಗಳು"
   },
   "settingsAccordion": {
-    "appearanceTitle": "ನೋಟ & ಥೀಮ್",
+    "appearanceTitle": "ನೋಟ",
     "displayModeTitle": "ಪ್ರದರ್ಶನ ಮೋಡ್",
-    "displayModeHint": "ಬೆಳಕು ಅಥವಾ ಗಾಢ ಥೀಮ್ ಆಯ್ಕೆಮಾಡಿ",
+    "displayModeHint": "ಬೆಳಕು ಅಥವಾ ಗಾಢ ಮೋಡ್ ಆಯ್ಕೆಮಾಡಿ",
     "modeLight": "ಬೆಳಕು",
     "modeDark": "ಗಾಢ",
     "languageTitle": "ಭಾಷೆ",

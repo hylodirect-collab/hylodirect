@@ -10,15 +10,6 @@ import {
   useState,
 } from 'react';
 import { usePathname } from 'next/navigation';
-import {
-  CUSTOMER_BG_OVERRIDE_STORAGE_KEY,
-  isValidCustomerBgThemeInput,
-  isValidSellerBgThemeInput,
-  normalizeCustomerBgTheme,
-  normalizeSellerBgTheme,
-  SELLER_BG_OVERRIDE_STORAGE_KEY,
-  type CanonicalCustomerBgTheme,
-} from '@/lib/theme/smart-backgrounds';
 import { DEFAULT_VERTICAL_TEMPLATE_MAP } from '@/lib/store/display-templates';
 import { DEFAULT_PRICE_COMPARE_MARKETPLACES } from '@/lib/priceCompare/marketplaces';
 import type { PriceCompareMarketplaceConfig } from '@/types/priceComparison';
@@ -27,8 +18,6 @@ import type {
   FulfillmentSettings,
   PhoneOtpProviderType,
   PolicyOverridesConfig,
-  SellerBgTheme,
-  UiAppearanceConfig,
   VerticalTemplateDefaultsConfig,
 } from '@/types/platform';
 
@@ -51,7 +40,6 @@ export interface PublicRuntimeConfig {
   minProductsBeforeSubmission: number;
   maxImageSizeMb: number;
   launchAnimation: LaunchAnimationConfig;
-  uiAppearance: UiAppearanceConfig;
   policyOverrides?: PolicyOverridesConfig;
   footerCreditCopy?: string;
   fulfillment: FulfillmentSettings;
@@ -77,14 +65,6 @@ const DEFAULT_CONFIG: PublicRuntimeConfig = {
     mode: 'auto',
     minDurationMs: 1200,
     maxDurationMs: 3200,
-  },
-  uiAppearance: {
-    glowIntensity: 'low',
-    accentToken: 'navy_amber',
-    cardElevation: 'soft',
-    animatedPendingHighlights: true,
-    customerBgTheme: 'ivory_default',
-    sellerBgTheme: 'trust_blue_mist',
   },
   policyOverrides: {},
   footerCreditCopy: 'Crafted with ❤️',
@@ -144,10 +124,6 @@ interface PublicConfigContextValue {
   config: PublicRuntimeConfig;
   ready: boolean;
   lastSyncedAt: number;
-  customerBgOverride: CanonicalCustomerBgTheme | null;
-  sellerBgOverride: SellerBgTheme | null;
-  setCustomerBgOverride: (preset: CanonicalCustomerBgTheme | null) => void;
-  setSellerBgOverride: (preset: SellerBgTheme | null) => void;
   refreshConfig: () => Promise<PublicRuntimeConfig>;
   getCityRule: (cityId: string) => PublicCityRule;
 }
@@ -160,60 +136,8 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
   const configRef = useRef<PublicRuntimeConfig>(DEFAULT_CONFIG);
   const [ready, setReady] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState(0);
-  const [customerBgOverride, setCustomerBgOverrideState] = useState<CanonicalCustomerBgTheme | null>(null);
-  const [sellerBgOverride, setSellerBgOverrideState] = useState<SellerBgTheme | null>(null);
   const versionRef = useRef<string>('0');
   const inFlightRef = useRef<Promise<PublicRuntimeConfig> | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    queueMicrotask(() => {
-      if (!active) return;
-      try {
-        const savedCust = window.localStorage.getItem(CUSTOMER_BG_OVERRIDE_STORAGE_KEY);
-        if (savedCust && isValidCustomerBgThemeInput(savedCust)) {
-          setCustomerBgOverrideState(normalizeCustomerBgTheme(savedCust));
-        }
-        const savedSeller = window.localStorage.getItem(SELLER_BG_OVERRIDE_STORAGE_KEY);
-        if (savedSeller && isValidSellerBgThemeInput(savedSeller)) {
-          setSellerBgOverrideState(normalizeSellerBgTheme(savedSeller));
-        }
-      } catch {
-        // ignore localStorage read errors
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const setCustomerBgOverride = useCallback((preset: CanonicalCustomerBgTheme | null) => {
-    setCustomerBgOverrideState(preset);
-    if (typeof window === 'undefined') return;
-    try {
-      if (preset) {
-        window.localStorage.setItem(CUSTOMER_BG_OVERRIDE_STORAGE_KEY, preset);
-      } else {
-        window.localStorage.removeItem(CUSTOMER_BG_OVERRIDE_STORAGE_KEY);
-      }
-    } catch {
-      // ignore localStorage write errors
-    }
-  }, []);
-
-  const setSellerBgOverride = useCallback((preset: SellerBgTheme | null) => {
-    setSellerBgOverrideState(preset);
-    if (typeof window === 'undefined') return;
-    try {
-      if (preset) {
-        window.localStorage.setItem(SELLER_BG_OVERRIDE_STORAGE_KEY, preset);
-      } else {
-        window.localStorage.removeItem(SELLER_BG_OVERRIDE_STORAGE_KEY);
-      }
-    } catch {
-      // ignore localStorage write errors
-    }
-  }, []);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -224,19 +148,7 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
         ? 'seller'
         : 'customer';
     root.dataset.portal = portal;
-    root.dataset.bgTheme = normalizeCustomerBgTheme(
-      customerBgOverride || config.uiAppearance?.customerBgTheme
-    );
-    root.dataset.sellerBgTheme = normalizeSellerBgTheme(
-      sellerBgOverride || config.uiAppearance?.sellerBgTheme
-    );
-  }, [
-    pathname,
-    customerBgOverride,
-    sellerBgOverride,
-    config.uiAppearance?.customerBgTheme,
-    config.uiAppearance?.sellerBgTheme,
-  ]);
+  }, [pathname]);
 
   const fetchFullConfig = useCallback(async (): Promise<PublicRuntimeConfig> => {
     if (inFlightRef.current) return inFlightRef.current;
@@ -254,25 +166,6 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
         setConfig(json);
         setReady(true);
         setLastSyncedAt(Date.now());
-        if (typeof document !== 'undefined' && json.uiAppearance) {
-          const ui = json.uiAppearance;
-          const root = document.documentElement;
-          const elevationMap: Record<string, string> = {
-            flat: 'none',
-            soft: '0 12px 32px -24px rgb(15 23 42 / 35%)',
-            elevated: '0 18px 36px -18px rgb(15 23 42 / 28%)',
-          };
-          const accentMap: Record<string, { primary: string; secondary: string }> = {
-            navy_amber: { primary: '#1e3a8a', secondary: '#f59e0b' },
-            emerald_gold: { primary: '#065f46', secondary: '#d97706' },
-            indigo_sky: { primary: '#312e81', secondary: '#0284c7' },
-            crimson_warm: { primary: '#991b1b', secondary: '#d97706' },
-          };
-          const chosenAccent = accentMap[ui.accentToken] || accentMap.navy_amber;
-          root.style.setProperty('--hd-shadow-card', elevationMap[ui.cardElevation] || elevationMap.soft);
-          root.style.setProperty('--hd-brand', chosenAccent.primary);
-          root.style.setProperty('--hd-accent', chosenAccent.secondary);
-        }
         if (typeof window !== 'undefined' && json.launchAnimation) {
           try {
             window.localStorage.setItem(LAUNCH_CONFIG_SNAPSHOT_KEY, JSON.stringify(json.launchAnimation));
@@ -374,10 +267,6 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
         config,
         ready,
         lastSyncedAt,
-        customerBgOverride,
-        sellerBgOverride,
-        setCustomerBgOverride,
-        setSellerBgOverride,
         refreshConfig: fetchFullConfig,
         getCityRule,
       }}
@@ -394,10 +283,6 @@ export function usePublicConfig(): PublicConfigContextValue {
       config: DEFAULT_CONFIG,
       ready: false,
       lastSyncedAt: 0,
-      customerBgOverride: null,
-      sellerBgOverride: null,
-      setCustomerBgOverride: () => {},
-      setSellerBgOverride: () => {},
       refreshConfig: async () => DEFAULT_CONFIG,
       getCityRule: (cityId: string) => DEFAULT_CONFIG.cities[cityId] || DEFAULT_CONFIG.cities.shiggaon,
     };

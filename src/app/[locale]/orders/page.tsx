@@ -717,7 +717,7 @@ export default function CustomerOrdersPage() {
   return (
     <StickyContainer
       hasBottomBar={false}
-      className="hd-smart-bg min-h-screen pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-20"
+      className="bg-canvas min-h-screen pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-20"
     >
       <header className="sticky top-0 z-30 border-b border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-2 px-3.5 sm:px-4">

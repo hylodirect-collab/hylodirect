@@ -1,29 +1,6 @@
 import type { PlatformSettingsAuditLog } from '@/types/platform';
 
 const LABEL_VALUE_MAP: Record<string, Record<string, string>> = {
-  glowIntensity: { off: 'Off', low: 'Low', medium: 'Medium' },
-  accentToken: {
-    navy_amber: 'Navy & Amber',
-    emerald_gold: 'Emerald & Gold',
-    indigo_sky: 'Indigo & Sky',
-    crimson_warm: 'Crimson & Warm',
-  },
-  cardElevation: { flat: 'Flat', soft: 'Soft', elevated: 'Elevated' },
-  customerBgTheme: {
-    ivory_default: 'Ivory Default',
-    warm_market_mesh: 'Warm Market Mesh',
-    fresh_mint: 'Fresh Mint Gradient',
-    festival_soft_glow: 'Festival Soft Glow',
-    clean_slate: 'Clean Slate',
-    classic_paper: 'Classic Paper',
-  },
-  sellerBgTheme: {
-    merchant_slate: 'Merchant Slate',
-    trust_blue_mist: 'Trust Blue Mist',
-    warm_cream: 'Warm Cream',
-    clean_minimal: 'Clean Minimal',
-    fresh_green_accent: 'Fresh Green Accent',
-  },
   mode: {
     auto: 'Auto',
     full: 'Full Choreography',
@@ -55,12 +32,6 @@ const FIELD_LABEL_MAP: Record<string, string> = {
   sessionDurationDays: 'Persistent Session Duration (Days)',
   platformFeeInr: 'Customer Platform Fee (₹)',
   allowedImageMimeTypes: 'Allowed Image MIME Types',
-  glowIntensity: 'Glow Intensity',
-  accentToken: 'Accent Palette',
-  cardElevation: 'Card Elevation',
-  animatedPendingHighlights: 'Animated KPI Highlights',
-  customerBgTheme: 'Customer Smart Background',
-  sellerBgTheme: 'Seller Console Background',
   enabled: 'Launch Animation Enabled',
   mode: 'Launch Motion Mode',
   minDurationMs: 'Launch Min Duration (ms)',

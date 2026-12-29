@@ -33,12 +33,6 @@ import {
 } from '@/components/common/StickyActionSystem';
 import { formatSettingsAuditLog } from '@/lib/platform/settings-audit-format';
 import {
-  CUSTOMER_BG_PRESETS,
-  normalizeCustomerBgTheme,
-  normalizeSellerBgTheme,
-  SELLER_BG_PRESETS,
-} from '@/lib/theme/smart-backgrounds';
-import {
   DEFAULT_VERTICAL_TEMPLATE_MAP,
   DISPLAY_TEMPLATES_META,
   mergeVerticalTemplateMap,
@@ -57,13 +51,11 @@ import {
   DEFAULT_PHONE_OTP_SETTINGS,
 } from '@/types/platform';
 import type {
-  CustomerBgTheme,
   FulfillmentSettings,
   PlatformSettings,
   PlatformSettingsAuditLog,
   PhoneOtpProviderReadiness,
   PhoneOtpVerificationSettings,
-  SellerBgTheme,
 } from '@/types/platform';
 
 export type SettingsSectionKey =
@@ -1315,169 +1307,16 @@ export function PlatformSettingsManager({
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Glow Intensity</label>
-                <BrandedSelectField
-                  disabled={!canManageSettings}
-                  value={settings.uiAppearance?.glowIntensity || 'low'}
-                  onChange={(intensity) =>
-                    setSettings({
-                      ...settings,
-                      uiAppearance: {
-                        glowIntensity: intensity as 'off' | 'low' | 'medium',
-                        accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
-                        cardElevation: settings.uiAppearance?.cardElevation || 'soft',
-                        animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
-                        customerBgTheme: normalizeCustomerBgTheme(settings.uiAppearance?.customerBgTheme),
-                        sellerBgTheme: normalizeSellerBgTheme(settings.uiAppearance?.sellerBgTheme),
-                      },
-                    })
-                  }
-                  title="Glow Intensity"
-                  options={[
-                    { value: 'off', label: 'Off (Minimal Border)' },
-                    { value: 'low', label: 'Low (Subtle Brand Glow)' },
-                    { value: 'medium', label: 'Medium (Prominent Highlight)' },
-                  ]}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-semibold"
-                />
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface-subtle p-4">
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold text-ink">
+                  Display Mode
+                </h3>
+                <p className="mt-0.5 text-xs text-ink-secondary">
+                  One locked HyloDirect palette (Navy &amp; Amber on slate). Toggle Light (default) or Dark mode.
+                </p>
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Accent Palette Token</label>
-                <BrandedSelectField
-                  disabled={!canManageSettings}
-                  value={settings.uiAppearance?.accentToken || 'navy_amber'}
-                  onChange={(accentToken) =>
-                    setSettings({
-                      ...settings,
-                      uiAppearance: {
-                        glowIntensity: settings.uiAppearance?.glowIntensity || 'low',
-                        accentToken: accentToken as 'navy_amber' | 'emerald_gold' | 'indigo_sky' | 'crimson_warm',
-                        cardElevation: settings.uiAppearance?.cardElevation || 'soft',
-                        animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
-                        customerBgTheme: normalizeCustomerBgTheme(settings.uiAppearance?.customerBgTheme),
-                        sellerBgTheme: normalizeSellerBgTheme(settings.uiAppearance?.sellerBgTheme),
-                      },
-                    })
-                  }
-                  title="Accent Palette Token"
-                  options={[
-                    { value: 'navy_amber', label: 'Hylo Navy & Amber' },
-                    { value: 'emerald_gold', label: 'Emerald & Gold' },
-                    { value: 'indigo_sky', label: 'Indigo & Sky' },
-                    { value: 'crimson_warm', label: 'Crimson & Warm' },
-                  ]}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-semibold"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Card Elevation</label>
-                <BrandedSelectField
-                  disabled={!canManageSettings}
-                  value={settings.uiAppearance?.cardElevation || 'soft'}
-                  onChange={(cardElevation) =>
-                    setSettings({
-                      ...settings,
-                      uiAppearance: {
-                        glowIntensity: settings.uiAppearance?.glowIntensity || 'low',
-                        accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
-                        cardElevation: cardElevation as 'flat' | 'soft' | 'elevated',
-                        animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
-                        customerBgTheme: normalizeCustomerBgTheme(settings.uiAppearance?.customerBgTheme),
-                        sellerBgTheme: normalizeSellerBgTheme(settings.uiAppearance?.sellerBgTheme),
-                      },
-                    })
-                  }
-                  title="Card Elevation"
-                  options={[
-                    { value: 'flat', label: 'Flat (Crisp 1px Border)' },
-                    { value: 'soft', label: 'Soft Shadow (Default)' },
-                    { value: 'elevated', label: 'Elevated Cards' },
-                  ]}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-semibold"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Customer Smart Background
-                </label>
-                <BrandedSelectField
-                  disabled={!canManageSettings}
-                  value={normalizeCustomerBgTheme(settings.uiAppearance?.customerBgTheme)}
-                  onChange={(theme) =>
-                    setSettings({
-                      ...settings,
-                      uiAppearance: {
-                        glowIntensity: settings.uiAppearance?.glowIntensity || 'low',
-                        accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
-                        cardElevation: settings.uiAppearance?.cardElevation || 'soft',
-                        animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
-                        customerBgTheme: theme as CustomerBgTheme,
-                        sellerBgTheme: normalizeSellerBgTheme(settings.uiAppearance?.sellerBgTheme),
-                      },
-                    })
-                  }
-                  title="Customer Smart Background"
-                  options={CUSTOMER_BG_PRESETS.map((preset) => ({
-                    value: preset.id,
-                    label: preset.label,
-                  }))}
-                  searchable
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-semibold"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Seller Console Background
-                </label>
-                <BrandedSelectField
-                  disabled={!canManageSettings}
-                  value={normalizeSellerBgTheme(settings.uiAppearance?.sellerBgTheme)}
-                  onChange={(theme) =>
-                    setSettings({
-                      ...settings,
-                      uiAppearance: {
-                        glowIntensity: settings.uiAppearance?.glowIntensity || 'low',
-                        accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
-                        cardElevation: settings.uiAppearance?.cardElevation || 'soft',
-                        animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
-                        customerBgTheme: normalizeCustomerBgTheme(settings.uiAppearance?.customerBgTheme),
-                        sellerBgTheme: theme as SellerBgTheme,
-                      },
-                    })
-                  }
-                  title="Seller Console Background"
-                  options={SELLER_BG_PRESETS.map((preset) => ({
-                    value: preset.id,
-                    label: preset.label,
-                  }))}
-                  searchable
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-semibold"
-                />
-              </div>
-              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-200">
-                <input
-                  type="checkbox"
-                  disabled={!canManageSettings}
-                  checked={settings.uiAppearance?.animatedPendingHighlights ?? true}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      uiAppearance: {
-                        glowIntensity: settings.uiAppearance?.glowIntensity || 'low',
-                        accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
-                        cardElevation: settings.uiAppearance?.cardElevation || 'soft',
-                        animatedPendingHighlights: e.target.checked,
-                        customerBgTheme: normalizeCustomerBgTheme(settings.uiAppearance?.customerBgTheme),
-                        sellerBgTheme: normalizeSellerBgTheme(settings.uiAppearance?.sellerBgTheme),
-                      },
-                    })
-                  }
-                  className="h-4 w-4 accent-[#1E3A8A]"
-                />
-                Animated KPI Card Highlights
-              </label>
+              <ThemeModeSwitch locale="en" variant="segmented" />
             </div>
 
             {/* Store Vertical -> Default Display Template Mapping */}

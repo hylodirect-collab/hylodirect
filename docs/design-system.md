@@ -30,7 +30,7 @@ All feature components **must** consume semantic tokens via CSS variables / Tail
 
 ### 2.1 Color & Surface Tokens
 
-Light mode is the default (`color-scheme: light`); Dark mode is opt-in via the `.dark` class on `<html>` persisted in `localStorage` under the single canonical key `theme` (remove dual reads/writes of `hylodirect_theme`).
+Light mode is the default (`color-scheme: light`); Dark mode is opt-in via the `.dark` class on `<html>` persisted in `localStorage` under the single canonical key `theme`. **One brand palette (Navy `#1E3A8A` + Amber `#F59E0B` on slate), two modes (Light default / Dark opt-in) — no decorative background/color theme pickers.**
 
 | Role | CSS Variable | Tailwind Class (`@theme`) | Light Value | Dark Value | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -56,7 +56,7 @@ Light mode is the default (`color-scheme: light`); Dark mode is opt-in via the `
 
 > **Tailwind v4 Configuration Rule:** This repository uses CSS-first Tailwind v4 (`postcss.config.mjs` + `@theme` in `src/app/globals.css`). Do not introduce a `tailwind.config.js`. Expose semantic tokens inside `@theme inline` so utilities like `bg-surface`, `text-ink-secondary`, `border-line`, and `bg-brand` work natively in both Light and Dark modes.
 >
-> **Clean-Slate Token Removals:** Delete the running conic-gradient glow system (`--glow-*`, `.hd-glow-shell*`, `GlowSystem.tsx`, `.hd-plan-glow-*`) and town-named theme keys (rename any town-specific `data-bg-theme` value to neutral `ivory_default` and drop legacy aliases like `smart_mesh`, `warm_saffron`, `crisp_minimal`).
+> **Clean-Slate Token Removals:** All running conic-gradient glow CSS (`--glow-*`, `.hd-glow-shell*`, `GlowSystem.tsx`, `.hd-plan-glow-*`) and all decorative background/color theme pickers (`data-bg-theme`, `data-seller-bg-theme`, `SmartBackgroundSelector.tsx`, `smart-backgrounds.ts`, `uiAppearance`) have been deleted. One brand palette (Navy `#1E3A8A` + Amber `#F59E0B` on slate), two modes (Light default / Dark opt-in) — no decorative background/color theme pickers.
 
 ### 2.2 Typography (`Inter` + `Noto Sans Kannada`)
 
@@ -233,7 +233,7 @@ Every screen and module built for **Town Hub (`US-34`–`US-43`)** **must** desi
 Execute cleanly in this sequence—no legacy shims:
 
 1. **Batch 0 — Token Foundation (`CR-18` — Completed 2026-12-29):**
-   - [x] Updated `src/app/globals.css` with semantic `@theme inline` tokens (all 19 Light/Dark tokens), raised dark `--hd-muted` to `#94A3B8`, deleted glow/legacy alias rules and town-named `data-bg-theme` (renamed to `ivory_default`), and standardized active press scale to `0.98`.
+   - [x] Updated `src/app/globals.css` with semantic `@theme inline` tokens (all 19 Light/Dark tokens), raised dark `--hd-muted` to `#94A3B8`, deleted glow/legacy alias rules and all decorative background/color theme pickers (`data-bg-theme`, `data-seller-bg-theme`, `SmartBackgroundSelector.tsx`, `smart-backgrounds.ts`, `uiAppearance`), and standardized active press scale to `0.98`.
    - [x] Fixed `src/app/[locale]/layout.tsx` (removed `maximumScale: 1, userScalable: false`, replaced raw hex `<body>` classes with `bg-canvas text-ink`, dropped `hylodirect_theme` fallback across layout & `ThemeModeSwitch.tsx`).
    - [x] Removed `src/components/common/GlowSystem.tsx` and replaced all `Glow*` / `hd-glow-*` / `hd-plan-glow-*` usages across 17 files; added zero-runtime `src/lib/design-config.ts` (`STATUS_PILL_TONES`, `NOTICE_CATEGORY_STYLES`, `PLAN_BADGE_STYLES`), wired `StatusPill` to consume `STATUS_PILL_TONES` directly (removed obsolete `.hd-status-pill*` CSS), and added shared `ActionBottomSheet` + `EmptyState` primitives.
    - [ ] *Follow-up in Batch 2/3:* Rename `StorefrontClient.tsx` local seller-color `--hd-accent` override to `--hd-store-accent`, and replace remaining `--hd-navy`/`--hd-saffron` refs in `PersonalizedShelvesSection.tsx`.

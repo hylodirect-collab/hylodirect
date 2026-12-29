@@ -13,18 +13,12 @@ import {
   Palette,
 } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
-import { SmartBackgroundSelector } from '@/components/common/SmartBackgroundSelector';
 import { ThemeModeSwitch } from '@/components/ui/glass-controls';
 import { CustomerReferralCard } from '@/components/customer/CustomerReferralCard';
 import { NotificationPreferencesPanel } from '@/components/common/NotificationPreferencesPanel';
-import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
 import { createSignInHref } from '@/lib/auth/return-to';
-import {
-  CUSTOMER_BG_PRESETS,
-  normalizeCustomerBgTheme,
-} from '@/lib/theme/smart-backgrounds';
 
 type SettingsSectionId = 'appearance' | 'language' | 'referrals' | 'notifications';
 
@@ -50,7 +44,6 @@ export function SettingsAccordion({ locale }: { locale: 'en' | 'kn' }) {
   const t = useTranslations('settingsAccordion');
   const searchParams = useSearchParams();
   const { user } = useAuthSession();
-  const { config, customerBgOverride } = usePublicConfig();
 
   const initialParam = searchParams.get('section') as SettingsSectionId | null;
   const [openSection, setOpenSection] = useState<SettingsSectionId | null>(
@@ -112,14 +105,7 @@ export function SettingsAccordion({ locale }: { locale: 'en' | 'kn' }) {
     };
   }, [user]);
 
-  const activeThemeId =
-    customerBgOverride || normalizeCustomerBgTheme(config.uiAppearance?.customerBgTheme);
-  const activeThemePreset =
-    CUSTOMER_BG_PRESETS.find((p) => p.id === activeThemeId) || CUSTOMER_BG_PRESETS[0];
-
-  const appearanceSummary = `${isDark ? t('modeDark') : t('modeLight')} · ${
-    isKn ? activeThemePreset.labelKn : activeThemePreset.label
-  }`;
+  const appearanceSummary = isDark ? t('modeDark') : t('modeLight');
   const languageSummary = isKn ? 'ಕನ್ನಡ' : 'English';
   const referralSummary = !user
     ? t('signInToView')
@@ -170,7 +156,6 @@ export function SettingsAccordion({ locale }: { locale: 'en' | 'kn' }) {
             </div>
             <ThemeModeSwitch locale={locale} variant="segmented" />
           </div>
-          <SmartBackgroundSelector portal="customer" locale={locale} />
         </div>
       ),
     },

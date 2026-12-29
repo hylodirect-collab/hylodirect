@@ -669,7 +669,7 @@ export default function StorefrontPage({
           '--hd-soft-surface': themeSoftSurface,
         } as React.CSSProperties
       }
-      className={`hd-smart-bg min-h-screen ${getStoreFontClass(activeTheme.fontPreset)} ${
+      className={`bg-canvas min-h-screen ${getStoreFontClass(activeTheme.fontPreset)} ${
         storeCartActive
           ? 'pb-[calc(6.25rem+env(safe-area-inset-bottom))]'
           : 'pb-8'
