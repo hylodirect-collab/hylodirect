@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { ensureBilingualKn } from '@/lib/i18n/autoTranslateKn';
 import type { AdminSubRole, AuditAction, OfferStatus, PromotionalOffer } from '@/types/promotional-offers';
 import {
   canCreateAudience,
@@ -275,6 +276,22 @@ export async function POST(req: NextRequest) {
       if (Object.keys(body.offer).some((key) => !OFFER_INPUT_FIELDS.has(key))) {
         return NextResponse.json({ error: 'The offer contains unsupported fields.' }, { status: 400 });
       }
+      if (cleanOfferData.copy && typeof cleanOfferData.copy === 'object') {
+        const c = cleanOfferData.copy as Record<string, { en?: string; kn?: string } | undefined>;
+        const [title, subtitle, badge, ctaLabel] = await Promise.all([
+          ensureBilingualKn(c.title),
+          ensureBilingualKn(c.subtitle),
+          ensureBilingualKn(c.badge),
+          ensureBilingualKn(c.ctaLabel),
+        ]);
+        cleanOfferData.copy = {
+          ...c,
+          title,
+          subtitle,
+          badge,
+          ctaLabel,
+        };
+      }
       offerData = {
         ...cleanOfferData,
         status: targetStatus,
@@ -337,6 +354,21 @@ export async function PATCH(req: NextRequest) {
 
     const offerRef = adminDb.collection('promotional_offers').doc(body.offerId);
     const auditRef = adminDb.collection('promotional_offer_audit_logs').doc();
+    let translatedCopy: Record<string, unknown> | undefined;
+    if (body.offer?.copy && typeof body.offer.copy === 'object') {
+      const c = body.offer.copy as Record<string, { en?: string; kn?: string } | undefined>;
+      const [title, subtitle, badge, ctaLabel] = await Promise.all([
+        ensureBilingualKn(c.title),
+        ensureBilingualKn(c.subtitle),
+        ensureBilingualKn(c.badge),
+        ensureBilingualKn(c.ctaLabel),
+      ]);
+      translatedCopy = { ...c, title, subtitle, badge, ctaLabel };
+    }
+    const patchOfferInput =
+      body.offer && translatedCopy
+        ? { ...body.offer, copy: translatedCopy }
+        : body.offer;
     let updatedOffer: PromotionalOffer | null = null;
     const action = body.action || 'update';
     await adminDb.runTransaction(async (transaction) => {
@@ -350,12 +382,12 @@ export async function PATCH(req: NextRequest) {
       assertCanSetStatus(targetStatus, action, current.audience, context.subRole, false, current.status);
 
       const changeData: Record<string, unknown> = {};
-      if (body.offer) {
-        const unknownFields = Object.keys(body.offer).filter((key) => !OFFER_INPUT_FIELDS.has(key));
+      if (patchOfferInput) {
+        const unknownFields = Object.keys(patchOfferInput).filter((key) => !OFFER_INPUT_FIELDS.has(key));
         if (unknownFields.length > 0) {
           throw new ApiAuthenticationError('The offer contains unsupported fields.', 400, 'INVALID_FIELDS');
         }
-        for (const [key, value] of Object.entries(body.offer)) {
+        for (const [key, value] of Object.entries(patchOfferInput)) {
           if (
             key !== 'status' &&
             key !== 'approvedBy' &&

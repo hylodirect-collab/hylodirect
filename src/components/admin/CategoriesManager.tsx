@@ -1,28 +1,38 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { CheckCircle2, Plus, Sparkles, Trash2, Upload } from 'lucide-react';
+import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { ProductListSkeleton } from '@/components/common/HyloSkeletons';
 import { AdminListPaginator, type AdminPageSize } from '@/components/admin/AdminListPaginator';
-
-import { useEffect, useState } from 'react';
-import { Plus, Trash2, Upload, CheckCircle2 } from 'lucide-react';
-import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { deleteAdminData, listAdminData, upsertAdminData } from '@/lib/api/admin-client';
 import { uploadImageToCloudinary } from '@/lib/cloudinary/uploadWebP';
 import { CategoryConfig } from '@/types/admin';
 
 type CategoryRow = CategoryConfig & { linkedCount?: number; masterCount?: number; storeItemCount?: number };
 
+const EXPANDED_DEFAULT_CATEGORIES: ReadonlyArray<{ id: string; en: string; kn: string; sortOrder: number }> = [
+  { id: 'fruits', en: 'Fruits', kn: 'ಹಣ್ಣುಗಳು', sortOrder: 10 },
+  { id: 'gifts', en: 'Gifts', kn: 'ಉಡುಗೊರೆಗಳು', sortOrder: 11 },
+  { id: 'stationery', en: 'Stationery', kn: 'ಸ್ಟೇಷನರಿ', sortOrder: 12 },
+  { id: 'books', en: 'Books', kn: 'ಪುಸ್ತಕಗಳು', sortOrder: 13 },
+  { id: 'bakery-sweets', en: 'Bakery & Sweets', kn: 'ಬೇಕರಿ ಮತ್ತು ಸಿಹಿತಿಂಡಿಗಳು', sortOrder: 14 },
+  { id: 'electronics-accessories', en: 'Electronics & Accessories', kn: 'ಎಲೆಕ್ಟ್ರಾನಿಕ್ಸ್ ಮತ್ತು ಸಾಮಗ್ರಿಗಳು', sortOrder: 15 },
+];
+
 export function CategoriesManager() {
   const [categories, setCategories] = useState<CategoryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [seedingDefaults, setSeedingDefaults] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [deletingTarget, setDeletingTarget] = useState<CategoryRow | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const [nameEn, setNameEn] = useState('');
-  const [nameKn, setNameKn] = useState('');
   const [sortOrder, setSortOrder] = useState('1');
   const [imageUrl, setImageUrl] = useState('');
   const [uploadStats, setUploadStats] = useState<string | null>(null);
@@ -64,6 +74,14 @@ export function CategoriesManager() {
     }
   };
 
+  const resetForm = () => {
+    setNameEn('');
+    setSortOrder(String(categories.length + 1));
+    setImageUrl('');
+    setUploadStats(null);
+    setError(null);
+  };
+
   const handleSaveCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     const id = nameEn
@@ -77,21 +95,51 @@ export function CategoriesManager() {
     setError(null);
     try {
       await upsertAdminData('categories', id, {
-          name: { en: nameEn.trim(), kn: nameKn.trim() || nameEn.trim() },
-          imageUrl: imageUrl.trim(),
-          sortOrder: Number(sortOrder) || 1,
-          isActive: true,
-          updatedAt: new Date().toISOString(),
-        });
-      setNameEn('');
-      setNameKn('');
-      setImageUrl('');
-      setUploadStats(null);
+        name: { en: nameEn.trim(), kn: '' },
+        imageUrl: imageUrl.trim(),
+        sortOrder: Number(sortOrder) || 1,
+        isActive: true,
+        updatedAt: new Date().toISOString(),
+      });
+      setToast(`Saved "${nameEn.trim()}" (Kannada auto-translated on server).`);
+      resetForm();
+      setSheetOpen(false);
       await loadCategories();
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Could not save category.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleAddMissingDefaults = async () => {
+    const existingIds = new Set(categories.map((c) => c.id));
+    const missing = EXPANDED_DEFAULT_CATEGORIES.filter((c) => !existingIds.has(c.id));
+    if (missing.length === 0) {
+      setToast('All expanded default categories are already added.');
+      return;
+    }
+    setSeedingDefaults(true);
+    setError(null);
+    try {
+      const nowIso = new Date().toISOString();
+      await Promise.all(
+        missing.map((cat) =>
+          upsertAdminData('categories', cat.id, {
+            name: { en: cat.en, kn: cat.kn },
+            imageUrl: '',
+            sortOrder: cat.sortOrder,
+            isActive: true,
+            updatedAt: nowIso,
+          })
+        )
+      );
+      setToast(`Added ${missing.length} expanded categories (Fruits, Gifts, Stationery, Books, Bakery & Sweets, Electronics).`);
+      await loadCategories();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not add default categories.');
+    } finally {
+      setSeedingDefaults(false);
     }
   };
 
@@ -114,155 +162,107 @@ export function CategoriesManager() {
     }
   };
 
+  const existingIds = new Set(categories.map((c) => c.id));
+  const missingDefaultsCount = EXPANDED_DEFAULT_CATEGORIES.filter((c) => !existingIds.has(c.id)).length;
+
   return (
-    <div className="space-y-6">
-      {toast && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-2.5 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
-          <span>{toast}</span>
-        </div>
-      )}
-      <form
-        onSubmit={handleSaveCategory}
-        className="space-y-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5"
-      >
-        <div>
-          <h2 className="text-base font-bold text-[#1E3A8A] dark:text-blue-300">Add Store / Product Category</h2>
-          <p className="text-xs text-slate-600 dark:text-slate-300">
-            Images are automatically resized to max 600x600px and compressed to WebP under 80 KB before upload.
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-surface p-4">
+        <div className="min-w-0">
+          <h2 className="text-base font-bold leading-[1.5] text-ink">
+            Categories
+          </h2>
+          <p className="text-xs leading-[1.5] text-muted tabular-nums">
+            {categories.length} active · Kannada labels auto-translate on save
           </p>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div>
-            <label htmlFor="category-name-en" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
-              Category (English) *
-            </label>
-            <input
-              id="category-name-en"
-              required
-              value={nameEn}
-              onChange={(e) => setNameEn(e.target.value)}
-              placeholder="e.g. Groceries & Kirana"
-              className="min-h-[40px] w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label htmlFor="category-name-kn" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
-              Category (Kannada) *
-            </label>
-            <input
-              id="category-name-kn"
-              required
-              value={nameKn}
-              onChange={(e) => setNameKn(e.target.value)}
-              placeholder="e.g. ದಿನಸಿ ಮತ್ತು ಕಿರಾಣಿ"
-              className="min-h-[40px] w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label htmlFor="category-sort-order" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
-              Sort Order *
-            </label>
-            <input
-              id="category-sort-order"
-              type="number"
-              min={1}
-              required
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value)}
-              placeholder="1, 2, 3..."
-              className="min-h-[40px] w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm tabular-nums"
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#1E3A8A]/30 dark:border-blue-700/60 bg-[#1E3A8A]/5 dark:bg-blue-500/10 px-4 py-2 text-xs font-semibold text-[#1E3A8A] dark:text-blue-300 hover:bg-[#1E3A8A]/10 dark:hover:bg-blue-500/20">
-            <Upload className="h-4 w-4" />
-            {uploading ? 'Compressing & Uploading...' : 'Upload Category Image (Auto WebP < 80KB)'}
-            <input
-              type="file"
-              accept="image/*"
-              disabled={uploading}
-              onChange={handleFileChange}
-              className="hidden"
-            />
-          </label>
-
-          {uploadStats && (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-[#10B981]">
-              <CheckCircle2 className="h-4 w-4" />
-              {uploadStats}
-            </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {missingDefaultsCount > 0 && (
+            <button
+              type="button"
+              disabled={seedingDefaults}
+              onClick={() => void handleAddMissingDefaults()}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line-strong bg-surface-subtle px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50"
+            >
+              <Sparkles className="h-4 w-4 text-accent-ink" strokeWidth={1.75} aria-hidden="true" />
+              <span>{seedingDefaults ? 'Adding...' : `Add ${missingDefaultsCount} Defaults`}</span>
+            </button>
           )}
+          <button
+            type="button"
+            onClick={() => {
+              resetForm();
+              setSheetOpen(true);
+            }}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover"
+          >
+            <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            <span>Add Category</span>
+          </button>
         </div>
+      </div>
 
-        {imageUrl && (
-          <img
-            src={imageUrl}
-            alt="Category preview"
-            className="h-16 w-16 rounded-xl border border-slate-200 dark:border-slate-800 object-cover"
-          />
-        )}
+      {toast && (
+        <div className="flex items-center gap-2 rounded-xl border border-success/30 bg-success-surface px-4 py-2.5 text-xs font-semibold text-success">
+          <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span>{toast}</span>
+        </div>
+      )}
 
-        {error && <p className="rounded-lg bg-red-50 dark:bg-rose-950/40 p-2.5 text-xs text-red-600">{error}</p>}
-
-        <button
-          type="submit"
-          disabled={saving || uploading}
-          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#F59E0B] py-2.5 text-sm font-bold text-[#1E3A8A] hover:bg-[#F59E0B]/90 disabled:opacity-50"
-        >
-          <Plus className="h-4 w-4" />
-          Save Bilingual Category
-        </button>
-      </form>
+      {error && !sheetOpen && (
+        <p role="alert" className="rounded-xl bg-danger-surface p-3 text-xs font-semibold text-danger">
+          {error}
+        </p>
+      )}
 
       {loading ? (
         <ProductListSkeleton count={4} />
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col gap-2">
-          <div className="max-h-[calc(100dvh-20rem)] min-h-[160px] flex-1 overflow-y-auto touch-pan-y pr-0.5">
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              {(() => {
-                const totalPages = Math.max(1, Math.ceil(categories.length / pageSize));
-                const safePage = Math.min(currentPage, totalPages);
-                const start = (safePage - 1) * pageSize;
-                return categories.slice(start, start + pageSize).map((cat) => (
-                  <div
-                    key={cat.id}
-                    className="flex items-center justify-between rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      {cat.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={cat.imageUrl}
-                          alt={cat.name?.en}
-                          className="h-11 w-11 shrink-0 rounded-xl border border-slate-100 dark:border-slate-800 object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-400">
-                          #{cat.sortOrder}
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">{cat.name?.en}</p>
-                        <p className="truncate text-xs text-slate-600 dark:text-slate-300">{cat.name?.kn}</p>
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {(() => {
+              const totalPages = Math.max(1, Math.ceil(categories.length / pageSize));
+              const safePage = Math.min(currentPage, totalPages);
+              const start = (safePage - 1) * pageSize;
+              return categories.slice(start, start + pageSize).map((cat) => (
+                <div
+                  key={cat.id}
+                  className="flex items-center justify-between gap-2 rounded-2xl border border-line bg-surface p-3"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    {cat.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={cat.imageUrl}
+                        alt={cat.name?.en}
+                        className="h-11 w-11 shrink-0 rounded-xl border border-line object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface-subtle text-xs font-bold text-muted tabular-nums">
+                        #{cat.sortOrder}
                       </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold leading-[1.5] text-ink">
+                        {cat.name?.en}
+                      </p>
+                      <p className="truncate text-xs leading-[1.5] text-muted">
+                        {cat.name?.kn}
+                      </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setDeletingTarget(cat)}
-                      aria-label={`Delete category ${cat.name?.en || cat.id}`}
-                      className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
                   </div>
-                ));
-              })()}
-            </div>
+                  <button
+                    type="button"
+                    onClick={() => setDeletingTarget(cat)}
+                    aria-label={`Delete category ${cat.name?.en || cat.id}`}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-danger-surface hover:text-danger"
+                  >
+                    <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </div>
+              ));
+            })()}
           </div>
 
           {categories.length > 0 && (
@@ -280,6 +280,94 @@ export function CategoriesManager() {
           )}
         </div>
       )}
+
+      <ActionBottomSheet
+        open={sheetOpen}
+        onClose={() => {
+          if (!saving && !uploading) setSheetOpen(false);
+        }}
+        busy={saving || uploading}
+        title="Add Category"
+        subtitle="Enter the English name once — Kannada is auto-translated on save."
+        footer={
+          <button
+            type="submit"
+            form="add-category-form"
+            disabled={saving || uploading}
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
+          >
+            <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            <span>{saving ? 'Saving...' : 'Save Category'}</span>
+          </button>
+        }
+      >
+        <form id="add-category-form" onSubmit={handleSaveCategory} className="space-y-4">
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
+              Category Name (English) *
+            </span>
+            <input
+              id="category-name-en"
+              required
+              value={nameEn}
+              onChange={(e) => setNameEn(e.target.value)}
+              placeholder="e.g. Fruits, Gifts, Stationery"
+              className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none"
+            />
+          </label>
+
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
+              Sort Order *
+            </span>
+            <input
+              id="category-sort-order"
+              type="number"
+              min={1}
+              required
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value)}
+              className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink tabular-nums focus:border-brand focus:outline-none"
+            />
+          </label>
+
+          <div className="space-y-2">
+            <label className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong bg-surface-subtle px-4 text-xs font-semibold text-ink hover:bg-canvas">
+              <Upload className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>{uploading ? 'Compressing & Uploading...' : 'Upload Image (Auto WebP < 80KB)'}</span>
+              <input
+                type="file"
+                accept="image/*"
+                disabled={uploading}
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </label>
+
+            {uploadStats && (
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-success">
+                <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                {uploadStats}
+              </span>
+            )}
+
+            {imageUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={imageUrl}
+                alt="Category preview"
+                className="h-16 w-16 rounded-xl border border-line object-cover"
+              />
+            )}
+          </div>
+
+          {error && (
+            <p role="alert" className="rounded-xl bg-danger-surface p-2.5 text-xs font-semibold text-danger">
+              {error}
+            </p>
+          )}
+        </form>
+      </ActionBottomSheet>
 
       <ConfirmModal
         open={Boolean(deletingTarget)}

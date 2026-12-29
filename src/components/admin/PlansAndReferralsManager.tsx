@@ -15,8 +15,8 @@ import {
   Star,
   Upload,
   Wallet,
-  X,
 } from 'lucide-react';
+import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
 import { apiFetch } from '@/lib/api/client';
 import { buildCanonicalDefaultPlans } from '@/lib/plans/labels';
 import { ReferralRuleConfig, SubscriptionPlan } from '@/types/growth';
@@ -25,7 +25,6 @@ interface PlanDraftForm {
   id: string;
   isNew: boolean;
   nameEn: string;
-  nameKn: string;
   priceInr: string;
   durationDays: string;
   maxItems: string;
@@ -42,7 +41,6 @@ function planToForm(plan?: SubscriptionPlan | null): PlanDraftForm {
       id: '',
       isNew: true,
       nameEn: '',
-      nameKn: '',
       priceInr: '99',
       durationDays: '30',
       maxItems: '150',
@@ -57,7 +55,6 @@ function planToForm(plan?: SubscriptionPlan | null): PlanDraftForm {
     id: plan.id,
     isNew: false,
     nameEn: plan.nameEn,
-    nameKn: plan.nameKn || '',
     priceInr: String(plan.priceInr),
     durationDays: String(plan.durationDays),
     maxItems: String(plan.maxItems),
@@ -205,7 +202,7 @@ export function PlansAndReferralsManager() {
     const updatedPlan: SubscriptionPlan = {
       id: computedId,
       nameEn: cleanNameEn,
-      nameKn: editingForm.nameKn.trim() || cleanNameEn,
+      nameKn: '',
       priceInr: Math.max(0, Math.round(Number(editingForm.priceInr) || 0)),
       durationDays: Math.max(1, Math.round(Number(editingForm.durationDays) || 30)),
       maxItems: Math.max(1, Math.round(Number(editingForm.maxItems) || 50)),
@@ -488,153 +485,141 @@ export function PlansAndReferralsManager() {
           </div>
         )}
 
-        {/* Inline Add / Edit Plan Drawer */}
-        {editingForm && (
-          <form
-            onSubmit={handleSavePlanForm}
-            className="space-y-3 rounded-2xl border-2 border-[#1E3A8A]/25 dark:border-blue-700/55 bg-blue-50/35 dark:bg-blue-950/40 p-4"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300">
-                {editingForm.isNew ? 'Create Subscription Plan' : `Edit Plan: ${editingForm.nameEn}`}
-              </h3>
+        {/* Add / Edit Plan Bottom Sheet */}
+        <ActionBottomSheet
+          open={Boolean(editingForm)}
+          onClose={() => {
+            if (!saving) setEditingForm(null);
+          }}
+          busy={saving}
+          title={editingForm?.isNew ? 'Create Subscription Plan' : `Edit Plan: ${editingForm?.nameEn || ''}`}
+          subtitle="Kannada plan name is auto-translated on save."
+          footer={
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
+                disabled={saving}
                 onClick={() => setEditingForm(null)}
-                aria-label="Close plan editor"
-                className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                Plan Name (English) *
-                <input
-                  required
-                  value={editingForm.nameEn}
-                  onChange={(e) => setEditingForm({ ...editingForm, nameEn: e.target.value })}
-                  className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm"
-                />
-              </label>
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                Plan Name (Kannada)
-                <input
-                  value={editingForm.nameKn}
-                  onChange={(e) => setEditingForm({ ...editingForm, nameKn: e.target.value })}
-                  className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm"
-                />
-              </label>
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                Price (INR) *
-                <input
-                  type="number"
-                  min={0}
-                  value={editingForm.priceInr}
-                  onChange={(e) => setEditingForm({ ...editingForm, priceInr: e.target.value })}
-                  className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm"
-                />
-              </label>
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                Duration (Days) *
-                <input
-                  type="number"
-                  min={1}
-                  value={editingForm.durationDays}
-                  onChange={(e) => setEditingForm({ ...editingForm, durationDays: e.target.value })}
-                  className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm"
-                />
-              </label>
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                Max Shelf Items / SKUs *
-                <input
-                  type="number"
-                  min={1}
-                  value={editingForm.maxItems}
-                  onChange={(e) => setEditingForm({ ...editingForm, maxItems: e.target.value })}
-                  className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm"
-                />
-              </label>
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                Search Boost Multiplier (e.g. 1, 2, 3) *
-                <input
-                  type="number"
-                  min={1}
-                  max={10}
-                  step="0.5"
-                  value={editingForm.searchBoostWeight}
-                  onChange={(e) =>
-                    setEditingForm({ ...editingForm, searchBoostWeight: e.target.value })
-                  }
-                  className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm"
-                />
-              </label>
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300 sm:col-span-2">
-                Short Description
-                <input
-                  value={editingForm.descriptionEn}
-                  onChange={(e) =>
-                    setEditingForm({ ...editingForm, descriptionEn: e.target.value })
-                  }
-                  placeholder="Summary shown on Seller Plans page"
-                  className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm"
-                />
-              </label>
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300 sm:col-span-2">
-                Features / Highlights (one per line)
-                <textarea
-                  rows={3}
-                  value={editingForm.featuresText}
-                  onChange={(e) =>
-                    setEditingForm({ ...editingForm, featuresText: e.target.value })
-                  }
-                  placeholder={'Up to 350 shelf SKUs\n2x customer search boost'}
-                  className="mt-1 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 text-xs"
-                />
-              </label>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-bold text-slate-800 dark:text-slate-200">
-              <label className="flex min-h-10 cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={editingForm.isActive}
-                  onChange={(e) => setEditingForm({ ...editingForm, isActive: e.target.checked })}
-                  className="h-4 w-4 accent-[#1E3A8A]"
-                />
-                <span>Active plan</span>
-              </label>
-              <label className="flex min-h-10 cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={editingForm.isDefault}
-                  onChange={(e) => setEditingForm({ ...editingForm, isDefault: e.target.checked })}
-                  className="h-4 w-4 accent-[#1E3A8A]"
-                />
-                <span>Default plan for new stores</span>
-              </label>
-            </div>
-
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setEditingForm(null)}
-                className="min-h-11 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 text-xs font-bold text-slate-700 dark:text-slate-300"
+                className="min-h-[44px] rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold text-ink hover:bg-surface-subtle"
               >
                 Cancel
               </button>
               <button
                 type="submit"
+                form="plan-editor-form"
                 disabled={saving}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B] disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
               >
-                <Save className="h-3.5 w-3.5" />
+                <Save className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 <span>{saving ? 'Saving...' : 'Save Plan'}</span>
               </button>
             </div>
-          </form>
-        )}
+          }
+        >
+          {editingForm && (
+            <form id="plan-editor-form" onSubmit={handleSavePlanForm} className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="text-xs font-semibold text-ink-secondary sm:col-span-2">
+                  Plan Name (English) *
+                  <input
+                    required
+                    value={editingForm.nameEn}
+                    onChange={(e) => setEditingForm({ ...editingForm, nameEn: e.target.value })}
+                    className="mt-1 min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:border-brand focus:outline-none"
+                  />
+                </label>
+                <label className="text-xs font-semibold text-ink-secondary">
+                  Price (INR) *
+                  <input
+                    type="number"
+                    min={0}
+                    value={editingForm.priceInr}
+                    onChange={(e) => setEditingForm({ ...editingForm, priceInr: e.target.value })}
+                    className="mt-1 min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink tabular-nums focus:border-brand focus:outline-none"
+                  />
+                </label>
+                <label className="text-xs font-semibold text-ink-secondary">
+                  Duration (Days) *
+                  <input
+                    type="number"
+                    min={1}
+                    value={editingForm.durationDays}
+                    onChange={(e) => setEditingForm({ ...editingForm, durationDays: e.target.value })}
+                    className="mt-1 min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink tabular-nums focus:border-brand focus:outline-none"
+                  />
+                </label>
+                <label className="text-xs font-semibold text-ink-secondary">
+                  Max Shelf Items / SKUs *
+                  <input
+                    type="number"
+                    min={1}
+                    value={editingForm.maxItems}
+                    onChange={(e) => setEditingForm({ ...editingForm, maxItems: e.target.value })}
+                    className="mt-1 min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink tabular-nums focus:border-brand focus:outline-none"
+                  />
+                </label>
+                <label className="text-xs font-semibold text-ink-secondary">
+                  Search Boost Multiplier *
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    step="0.5"
+                    value={editingForm.searchBoostWeight}
+                    onChange={(e) =>
+                      setEditingForm({ ...editingForm, searchBoostWeight: e.target.value })
+                    }
+                    className="mt-1 min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink tabular-nums focus:border-brand focus:outline-none"
+                  />
+                </label>
+                <label className="text-xs font-semibold text-ink-secondary sm:col-span-2">
+                  Short Description
+                  <input
+                    value={editingForm.descriptionEn}
+                    onChange={(e) =>
+                      setEditingForm({ ...editingForm, descriptionEn: e.target.value })
+                    }
+                    placeholder="Summary shown on Seller Plans page"
+                    className="mt-1 min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none"
+                  />
+                </label>
+                <label className="text-xs font-semibold text-ink-secondary sm:col-span-2">
+                  Features / Highlights (one per line)
+                  <textarea
+                    rows={5}
+                    value={editingForm.featuresText}
+                    onChange={(e) =>
+                      setEditingForm({ ...editingForm, featuresText: e.target.value })
+                    }
+                    placeholder={'Up to 350 shelf SKUs\n2x customer search boost\nFlash Local Deals access'}
+                    className="mt-1 w-full rounded-xl border border-line bg-surface p-3 text-sm leading-[1.6] text-ink placeholder:text-muted focus:border-brand focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-semibold text-ink">
+                <label className="flex min-h-[44px] cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={editingForm.isActive}
+                    onChange={(e) => setEditingForm({ ...editingForm, isActive: e.target.checked })}
+                    className="h-4 w-4 accent-brand"
+                  />
+                  <span>Active plan</span>
+                </label>
+                <label className="flex min-h-[44px] cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={editingForm.isDefault}
+                    onChange={(e) => setEditingForm({ ...editingForm, isDefault: e.target.checked })}
+                    className="h-4 w-4 accent-brand"
+                  />
+                  <span>Default plan for new stores</span>
+                </label>
+              </div>
+            </form>
+          )}
+        </ActionBottomSheet>
       </div>
       )}
 

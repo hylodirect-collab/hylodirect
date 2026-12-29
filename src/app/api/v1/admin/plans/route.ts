@@ -9,6 +9,7 @@ import {
   PLANS_CONFIG_COLLECTION,
   PLANS_CONFIG_DOC_ID,
 } from '@/lib/platform/plans.server';
+import { autoTranslateToKannada } from '@/lib/i18n/autoTranslateKn';
 import { bumpPublicConfigVersion } from '@/lib/platform/settings.server';
 
 function failure(error: unknown) {
@@ -56,11 +57,21 @@ export async function PUT(req: NextRequest) {
     }
 
     const nowIso = new Date().toISOString();
-    const normalized = normalizePlanList(body.plans).map((plan, index) => ({
-      ...plan,
-      displayOrder: index + 1,
-      updatedAt: nowIso,
-    }));
+    const rawNormalized = normalizePlanList(body.plans);
+    const normalized = await Promise.all(
+      rawNormalized.map(async (plan, index) => {
+        const nameKn =
+          plan.nameKn && plan.nameKn.trim() && plan.nameKn.trim() !== plan.nameEn.trim()
+            ? plan.nameKn.trim()
+            : await autoTranslateToKannada(plan.nameEn);
+        return {
+          ...plan,
+          nameKn,
+          displayOrder: index + 1,
+          updatedAt: nowIso,
+        };
+      })
+    );
 
     await adminDb
       .collection(PLANS_CONFIG_COLLECTION)

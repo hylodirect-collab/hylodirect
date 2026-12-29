@@ -111,8 +111,10 @@ export const DEFAULT_VERTICAL_TEMPLATE_MAP: Record<
   kirana_groceries: 'bazaar_grid',
   dairy_bakery: 'bazaar_grid',
   farm_fresh: 'bazaar_grid',
+  gifts_novelty: 'classic_card',
   pharmacy_health: 'ledger_list',
   hardware_electricals: 'ledger_list',
+  electronics_accessories: 'classic_card',
   stationery_books: 'ledger_list',
   home_general: 'classic_card',
 };

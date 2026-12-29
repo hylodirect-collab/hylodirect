@@ -12,7 +12,9 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
+  Cpu,
   Flame,
+  Gift,
   HeartPulse,
   Home,
   LayoutGrid,
@@ -20,6 +22,7 @@ import {
   MapPin,
   Megaphone,
   Milk,
+  NotebookPen,
   ReceiptText,
   RefreshCw,
   ShoppingBag,
@@ -1204,31 +1207,36 @@ export function HomeStorefrontClient({
               );
             })()}
 
-            {/* Compact 4x2 soft-tinted flat tile grid */}
+            {/* Smooth horizontal scrollable category strip (compact height, expanded categories) */}
             <section aria-label={isKn ? 'ತ್ವರಿತ ವಿಭಾಗಗಳು' : 'Quick categories'}>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="flex gap-2.5 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {([
                   { key: 'all', label: hd('tileAll'), icon: LayoutGrid, href: null },
                   { key: 'kirana_groceries', label: hd('tileKirana'), icon: ShoppingBasket, href: null },
+                  { key: 'farm_fresh', label: hd('tileFruits'), icon: Sprout, href: null },
+                  { key: 'dairy_bakery', label: hd('tileBakerySweets'), icon: Milk, href: null },
                   { key: 'hotels_tiffins', label: hd('tileHotels'), icon: UtensilsCrossed, href: null },
-                  { key: 'dairy_bakery', label: hd('tileDairy'), icon: Milk, href: null },
-                  { key: 'farm_fresh', label: hd('tileFresh'), icon: Sprout, href: null },
+                  { key: 'gifts_novelty', label: hd('tileGifts'), icon: Gift, href: null },
+                  { key: 'stationery_books', label: hd('tileStationery'), icon: NotebookPen, href: null },
+                  { key: 'books', label: hd('tileBooks'), icon: BookOpen, href: null, vertical: 'stationery_books' },
                   { key: 'pharmacy_health', label: hd('tilePharmacy'), icon: HeartPulse, href: null },
                   { key: 'hardware_electricals', label: hd('tileHardware'), icon: Wrench, href: null },
+                  { key: 'electronics_accessories', label: hd('tileElectronics'), icon: Cpu, href: null },
                   { key: 'town_hub', label: hd('tileTownHub'), icon: Megaphone, href: `/${locale}/town-hub` },
                 ] as const).map((tile) => {
                   const TileIcon = tile.icon;
-                  const active = tile.href === null && selectedVertical === tile.key;
-                  const tileCls = `flex min-h-[68px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl px-1.5 py-2 text-center transition duration-150 ease-out active:scale-[0.98] ${
+                  const targetVertical = 'vertical' in tile ? tile.vertical : tile.key;
+                  const active = tile.href === null && tile.key !== 'books' && selectedVertical === targetVertical;
+                  const tileCls = `flex min-h-[72px] w-[78px] min-w-[78px] shrink-0 snap-start flex-col items-center justify-center gap-1.5 rounded-2xl px-1.5 py-2 text-center transition duration-150 ease-out active:scale-[0.96] ${
                     active
-                      ? 'bg-info-surface text-brand dark:text-info'
-                      : 'bg-surface-subtle text-ink hover:bg-info-surface/60'
+                      ? 'bg-brand text-white'
+                      : 'bg-surface-subtle text-ink hover:bg-info-surface/70'
                   }`;
                   if (tile.href) {
                     return (
                       <Link key={tile.key} href={tile.href} className={tileCls}>
                         <TileIcon className="h-5 w-5 shrink-0 text-brand dark:text-info" strokeWidth={1.75} aria-hidden="true" />
-                        <span className="max-w-full truncate text-xs font-medium leading-[1.5]">
+                        <span className="line-clamp-2 w-full text-xs font-medium leading-[1.35]">
                           {tile.label}
                         </span>
                       </Link>
@@ -1239,17 +1247,17 @@ export function HomeStorefrontClient({
                       key={tile.key}
                       type="button"
                       onClick={() => {
-                        setSelectedVertical(tile.key as StoreVerticalId);
+                        setSelectedVertical(targetVertical as StoreVerticalId);
                         setVisibleStoreCount(12);
                       }}
                       className={tileCls}
                     >
                       <TileIcon
-                        className={`h-5 w-5 shrink-0 ${active ? 'text-brand dark:text-info' : 'text-ink-secondary'}`}
+                        className={`h-5 w-5 shrink-0 ${active ? 'text-white' : 'text-ink-secondary'}`}
                         strokeWidth={active ? 2 : 1.75}
                         aria-hidden="true"
                       />
-                      <span className={`max-w-full truncate text-xs leading-[1.5] ${active ? 'font-bold' : 'font-medium'}`}>
+                      <span className={`line-clamp-2 w-full text-xs leading-[1.35] ${active ? 'font-bold' : 'font-medium'}`}>
                         {tile.label}
                       </span>
                     </button>

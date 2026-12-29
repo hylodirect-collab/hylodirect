@@ -19,6 +19,7 @@ import {
   revalidateCacheTags,
 } from '@/lib/cache/firestore-cache.server';
 import { markCityCatalogSummaryDirty } from '@/lib/cache/catalog-summaries.server';
+import { autoTranslateToKannada } from '@/lib/i18n/autoTranslateKn';
 import { bumpPublicConfigVersion } from '@/lib/platform/settings.server';
 import { softDeleteEntity } from '@/lib/trash/soft-delete.server';
 
@@ -262,6 +263,14 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'A valid document ID is required.' }, { status: 400 });
     }
     const data = getAllowedData(resource, body.data);
+    if (resource === 'categories' && data.name && typeof data.name === 'object') {
+      const nameObj = data.name as { en?: unknown; kn?: unknown };
+      const en = typeof nameObj.en === 'string' ? nameObj.en.trim() : '';
+      const kn = typeof nameObj.kn === 'string' ? nameObj.kn.trim() : '';
+      if (en && (!kn || kn === en)) {
+        data.name = { en, kn: await autoTranslateToKannada(en) };
+      }
+    }
     await adminDb.collection(resource).doc(body.id).set({ ...data, isDeleted: false }, { merge: true });
     await markCityCatalogSummaryDirty();
     revalidateCacheTags([

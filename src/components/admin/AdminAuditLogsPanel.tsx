@@ -75,13 +75,15 @@ export function AdminAuditLogsPanel() {
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs">
+    <div className="space-y-3 rounded-2xl border border-line bg-surface p-4">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <History className="h-4 w-4 text-[#1E3A8A] dark:text-blue-300" />
-          <div>
-            <h3 className="text-sm font-extrabold text-slate-950 dark:text-slate-50">Admin &amp; Store Audit Trail</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+        <div className="flex min-w-0 items-center gap-2">
+          <History className="h-4 w-4 shrink-0 text-brand dark:text-info" strokeWidth={1.75} aria-hidden="true" />
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold leading-[1.5] text-ink">
+              Admin &amp; Store Audit Trail
+            </h3>
+            <p className="text-xs leading-[1.5] text-muted">
               Human-resolved actors, stores, and platform events
             </p>
           </div>
@@ -89,107 +91,122 @@ export function AdminAuditLogsPanel() {
         <button
           type="button"
           onClick={() => void load(false)}
-          className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 px-3 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-semibold text-ink-secondary hover:bg-surface-subtle"
         >
-          <RefreshCw className="h-3.5 w-3.5" /> Refresh
+          <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          <span>Refresh</span>
         </button>
       </div>
 
       {copiedId && (
-        <div className="rounded-xl bg-blue-50 dark:bg-blue-950/45 px-3 py-1.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300">
+        <div className="rounded-xl bg-info-surface px-3 py-1.5 text-xs font-semibold text-brand dark:text-info">
           Copied ID: {copiedId}
         </div>
       )}
 
       {error && (
-        <p role="alert" className="rounded-xl bg-rose-50 dark:bg-rose-950/40 p-3 text-xs font-bold text-rose-800 dark:text-rose-300">
+        <p role="alert" className="rounded-xl bg-danger-surface p-3 text-xs font-semibold text-danger">
           {error}
         </p>
       )}
 
       {loading ? (
-        <div className="h-32 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />
+        <div className="h-32 animate-pulse rounded-xl bg-surface-subtle" />
       ) : logs.length === 0 ? (
-        <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">No audit entries recorded yet.</p>
+        <p className="py-6 text-center text-xs text-muted">No audit entries recorded yet.</p>
       ) : (
-        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+        <div className="divide-y divide-line">
           {logs.map((row) => {
             const actionName = row.action || (row.targetEmail ? 'ROLE_UPDATE' : 'STORE_EVENT');
-            const actorText =
-              row.actorLabel ||
+            const actorName =
               row.actorName ||
-              row.actorEmail ||
+              row.actorLabel ||
               (row.actorUid === 'system' ? 'System Automation' : '');
+            const actorEmail =
+              row.actorEmail && row.actorEmail !== actorName ? row.actorEmail : '';
             const targetText = row.targetLabel || row.targetEmail || '';
             const storeText = row.storeLabel || row.storeName || '';
 
             return (
-              <div key={`${row.source}_${row.id}`} className="space-y-1.5 py-3 text-xs">
+              <div key={`${row.source}_${row.id}`} className="space-y-2 py-3 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 dark:bg-blue-950/45 px-2.5 py-0.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
-                    <ShieldCheck className="h-3 w-3" />
-                    {actionName.replace(/_/g, ' ')}
+                  <span className="inline-flex items-center gap-1 rounded-full bg-info-surface px-2.5 py-0.5 text-xs font-semibold leading-[1.5] text-brand dark:text-info">
+                    <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                    <span>{actionName.replace(/_/g, ' ')}</span>
                   </span>
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  <span className="text-xs font-medium text-muted tabular-nums">
                     {row.createdAt ? new Date(row.createdAt).toLocaleString('en-IN') : ''}
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-700 dark:text-slate-300">
-                  <span className="inline-flex items-center gap-1 font-semibold text-slate-900 dark:text-slate-100">
-                    <User className="h-3 w-3 text-slate-500 dark:text-slate-400" />
-                    Actor:{' '}
-                    {actorText ? (
-                      <span>{actorText}</span>
-                    ) : row.actorUid ? (
-                      <button
-                        type="button"
-                        onClick={() => copyId(row.actorUid!)}
-                        className="inline-flex items-center gap-1 rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-slate-700 dark:text-slate-300"
-                      >
-                        {row.actorUid.slice(0, 8)}… <Copy className="h-2.5 w-2.5" />
-                      </button>
-                    ) : (
-                      'System Automation'
+                {/* Stacked actor display name above muted email for 360px safety */}
+                <div className="flex min-w-0 items-start gap-2 rounded-xl bg-surface-subtle px-3 py-2">
+                  <User className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <p className="text-xs font-semibold leading-[1.45] text-ink">
+                      {actorName ? (
+                        actorName
+                      ) : row.actorUid ? (
+                        <button
+                          type="button"
+                          onClick={() => copyId(row.actorUid!)}
+                          className="inline-flex items-center gap-1 rounded bg-surface px-1.5 py-0.5 font-mono text-xs text-ink-secondary"
+                        >
+                          {row.actorUid.slice(0, 8)}... <Copy className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      ) : (
+                        'System Automation'
+                      )}
+                    </p>
+                    {actorEmail && (
+                      <p className="break-all text-xs font-normal leading-[1.45] text-muted">
+                        {actorEmail}
+                      </p>
                     )}
-                  </span>
-
-                  {(targetText || row.targetUid) && (
-                    <span className="text-slate-600 dark:text-slate-300">
-                      Target:{' '}
-                      {targetText ? (
-                        <strong className="text-slate-800 dark:text-slate-200">{targetText}</strong>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => copyId(row.targetUid!)}
-                          className="inline-flex items-center gap-1 rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-slate-700 dark:text-slate-300"
-                        >
-                          {row.targetUid!.slice(0, 8)}… <Copy className="h-2.5 w-2.5" />
-                        </button>
-                      )}
-                    </span>
-                  )}
-
-                  {(storeText || row.storeId) && (
-                    <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300">
-                      <Store className="h-3 w-3 text-[#1E3A8A] dark:text-blue-300" />
-                      {storeText ? (
-                        <strong className="text-slate-800 dark:text-slate-200">{storeText}</strong>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => copyId(row.storeId!)}
-                          className="inline-flex items-center gap-1 rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-slate-700 dark:text-slate-300"
-                        >
-                          {row.storeId!.slice(0, 8)}… <Copy className="h-2.5 w-2.5" />
-                        </button>
-                      )}
-                    </span>
-                  )}
+                  </div>
                 </div>
 
-                {row.note && <p className="text-xs text-slate-500 dark:text-slate-400">{row.note}</p>}
+                {(targetText || row.targetUid || storeText || row.storeId) && (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-[1.5] text-ink-secondary">
+                    {(targetText || row.targetUid) && (
+                      <span className="min-w-0 break-all">
+                        Target:{' '}
+                        {targetText ? (
+                          <strong className="font-semibold text-ink">{targetText}</strong>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => copyId(row.targetUid!)}
+                            className="inline-flex items-center gap-1 rounded bg-surface-subtle px-1.5 py-0.5 font-mono text-xs text-ink-secondary"
+                          >
+                            {row.targetUid!.slice(0, 8)}... <Copy className="h-3 w-3" aria-hidden="true" />
+                          </button>
+                        )}
+                      </span>
+                    )}
+
+                    {(storeText || row.storeId) && (
+                      <span className="inline-flex min-w-0 items-center gap-1">
+                        <Store className="h-3.5 w-3.5 shrink-0 text-brand dark:text-info" strokeWidth={1.75} aria-hidden="true" />
+                        {storeText ? (
+                          <strong className="truncate font-semibold text-ink">{storeText}</strong>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => copyId(row.storeId!)}
+                            className="inline-flex items-center gap-1 rounded bg-surface-subtle px-1.5 py-0.5 font-mono text-xs text-ink-secondary"
+                          >
+                            {row.storeId!.slice(0, 8)}... <Copy className="h-3 w-3" aria-hidden="true" />
+                          </button>
+                        )}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {row.note && (
+                  <p className="text-xs leading-[1.55] text-muted">{row.note}</p>
+                )}
               </div>
             );
           })}
@@ -201,7 +218,7 @@ export function AdminAuditLogsPanel() {
           type="button"
           disabled={loadingMore}
           onClick={() => void load(true, roleCursor, storeCursor)}
-          className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50"
+          className="min-h-[44px] w-full rounded-xl border border-line bg-surface-subtle text-xs font-semibold text-brand hover:bg-canvas disabled:opacity-50 dark:text-info"
         >
           {loadingMore ? 'Loading more...' : 'Load More Audit Logs'}
         </button>

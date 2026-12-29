@@ -36,6 +36,7 @@ export function AdminTownUpdatesManager() {
   const [image, setImage] = useState<TownListingImage | null>(null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [noticeSheetOpen, setNoticeSheetOpen] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [clearingSeed, setClearingSeed] = useState(false);
   const [clearSheetOpen, setClearSheetOpen] = useState(false);
@@ -174,6 +175,7 @@ export function AdminTownUpdatesManager() {
         return;
       }
       resetForm();
+      setNoticeSheetOpen(false);
       setMsg(editingId ? 'Notice updated.' : 'Verified notice published.');
       await loadUpdates(selectedTownId);
     } finally {
@@ -306,19 +308,39 @@ export function AdminTownUpdatesManager() {
             Town Updates Manager
           </h2>
         </div>
-        <select
-          value={selectedTownId}
-          onChange={(e) => setSelectedTownId(e.target.value)}
-          aria-label="Select town"
-          className="min-h-[44px] rounded-xl border border-line bg-surface px-3 text-sm font-medium text-ink"
-        >
-          {cities.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name?.en || c.id}
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={selectedTownId}
+            onChange={(e) => setSelectedTownId(e.target.value)}
+            aria-label="Select town"
+            className="min-h-[44px] rounded-xl border border-line bg-surface px-3 text-sm font-medium text-ink"
+          >
+            {cities.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name?.en || c.id}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => {
+              resetForm();
+              setMsg(null);
+              setNoticeSheetOpen(true);
+            }}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-brand px-3.5 text-xs font-semibold text-white hover:bg-brand-hover"
+          >
+            <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            <span>Publish Notice</span>
+          </button>
+        </div>
       </div>
+
+      {msg && (
+        <p className="rounded-xl bg-info-surface px-3.5 py-2.5 text-xs font-semibold text-brand dark:text-info">
+          {msg}
+        </p>
+      )}
 
       <div className="rounded-2xl border border-dashed border-line-strong bg-surface-subtle p-3">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -367,143 +389,6 @@ export function AdminTownUpdatesManager() {
           </p>
         )}
       </div>
-
-      <form
-        onSubmit={(e) => void handleSubmit(e)}
-        className="space-y-3 rounded-2xl border border-line bg-surface p-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold leading-[1.5] text-ink">
-            {editingId ? 'Edit Verified Notice' : 'Publish Verified Notice'}
-          </h3>
-          {editingId && (
-            <button
-              type="button"
-              onClick={resetForm}
-              className="text-xs font-semibold text-brand underline dark:text-info"
-            >
-              Cancel edit
-            </button>
-          )}
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value as NoticeCategory)}
-            aria-label="Notice category"
-            className="min-h-[44px] rounded-xl border border-line bg-surface px-3 text-sm text-ink"
-          >
-            {VALID_NOTICE_CATEGORIES.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-
-          <input
-            type="text"
-            required
-            minLength={3}
-            value={sourceLabel}
-            onChange={(e) => setSourceLabel(e.target.value)}
-            placeholder="Source / Reference (required)"
-            className="min-h-[44px] rounded-xl border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted"
-          />
-        </div>
-
-        <input
-          type="text"
-          required
-          minLength={3}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Notice headline"
-          className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted"
-        />
-
-        <textarea
-          required
-          rows={3}
-          minLength={5}
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          placeholder="Short verified summary"
-          className="w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm leading-[1.6] text-ink placeholder:text-muted"
-        />
-
-        <div className="grid gap-3 sm:grid-cols-3">
-          <input
-            type="text"
-            value={windowText}
-            onChange={(e) => setWindowText(e.target.value)}
-            placeholder="Time / area window (optional)"
-            className="min-h-[44px] rounded-xl border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted"
-          />
-          <input
-            type="text"
-            value={partnerName}
-            onChange={(e) => setPartnerName(e.target.value)}
-            placeholder="Partner credit name (optional)"
-            className="min-h-[44px] rounded-xl border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted"
-          />
-          <input
-            type="text"
-            value={partnerNote}
-            onChange={(e) => setPartnerNote(e.target.value)}
-            placeholder="Partner disclosure note (optional)"
-            className="min-h-[44px] rounded-xl border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-xs font-medium text-ink">
-            <input
-              type="checkbox"
-              checked={isPinned}
-              onChange={(e) => setIsPinned(e.target.checked)}
-              className="h-4 w-4 accent-brand"
-            />
-            Pin to top
-          </label>
-
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            onChange={(e) => void handleUpload(e.target.files?.[0] || null)}
-            className="hidden"
-          />
-          <button
-            type="button"
-            disabled={uploading}
-            onClick={() => fileRef.current?.click()}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line-strong bg-surface px-3 text-xs font-semibold text-ink hover:bg-surface-subtle"
-          >
-            {uploading ? (
-              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
-            ) : (
-              <ImagePlus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            )}
-            <span>{image ? 'Replace photo' : 'Add photo (max 1 WebP)'}</span>
-          </button>
-
-          <button
-            type="submit"
-            disabled={saving || uploading}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
-          >
-            {saving ? (
-              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
-            ) : (
-              <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            )}
-            <span>{editingId ? 'Save Changes' : 'Publish Notice'}</span>
-          </button>
-        </div>
-
-        {msg && <p className="text-xs font-semibold text-brand dark:text-info">{msg}</p>}
-      </form>
 
       <div className="space-y-2 rounded-2xl border border-line bg-surface p-4">
         <div className="flex items-center justify-between gap-2">
@@ -732,6 +617,7 @@ export function AdminTownUpdatesManager() {
                       setPartnerNote(item.partnerCredit?.note || '');
                       setIsPinned(item.isPinned);
                       setImage(item.images[0] || null);
+                      setNoticeSheetOpen(true);
                     }}
                     className="flex h-11 w-11 items-center justify-center rounded-xl border border-line text-ink hover:bg-surface-subtle"
                   >
@@ -753,6 +639,149 @@ export function AdminTownUpdatesManager() {
           })
         )}
       </div>
+
+      <ActionBottomSheet
+        open={noticeSheetOpen}
+        onClose={() => {
+          if (!saving && !uploading) setNoticeSheetOpen(false);
+        }}
+        busy={saving || uploading}
+        title={editingId ? 'Edit Verified Notice' : 'Publish Verified Notice'}
+        subtitle={selectedTownName}
+        footer={
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={saving || uploading}
+              onClick={() => setNoticeSheetOpen(false)}
+              className="min-h-[44px] rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold text-ink hover:bg-surface-subtle"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="town-notice-form"
+              disabled={saving || uploading}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
+            >
+              {saving ? (
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              )}
+              <span>{editingId ? 'Save Changes' : 'Publish Notice'}</span>
+            </button>
+          </div>
+        }
+      >
+        <form
+          id="town-notice-form"
+          onSubmit={(e) => void handleSubmit(e)}
+          className="space-y-3"
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value as NoticeCategory)}
+              aria-label="Notice category"
+              className="min-h-[44px] rounded-xl border border-line bg-surface px-3 text-sm text-ink"
+            >
+              {VALID_NOTICE_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              required
+              minLength={3}
+              value={sourceLabel}
+              onChange={(e) => setSourceLabel(e.target.value)}
+              placeholder="Source / Reference (required)"
+              className="min-h-[44px] rounded-xl border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted"
+            />
+          </div>
+
+          <input
+            type="text"
+            required
+            minLength={3}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Notice headline"
+            className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted"
+          />
+
+          <textarea
+            required
+            rows={4}
+            minLength={5}
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            placeholder="Short verified summary"
+            className="w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm leading-[1.6] text-ink placeholder:text-muted"
+          />
+
+          <input
+            type="text"
+            value={windowText}
+            onChange={(e) => setWindowText(e.target.value)}
+            placeholder="Time / area window (optional)"
+            className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted"
+          />
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input
+              type="text"
+              value={partnerName}
+              onChange={(e) => setPartnerName(e.target.value)}
+              placeholder="Partner credit name (optional)"
+              className="min-h-[44px] rounded-xl border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted"
+            />
+            <input
+              type="text"
+              value={partnerNote}
+              onChange={(e) => setPartnerNote(e.target.value)}
+              placeholder="Partner disclosure note (optional)"
+              className="min-h-[44px] rounded-xl border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-xs font-medium text-ink">
+              <input
+                type="checkbox"
+                checked={isPinned}
+                onChange={(e) => setIsPinned(e.target.checked)}
+                className="h-4 w-4 accent-brand"
+              />
+              Pin to top
+            </label>
+
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              onChange={(e) => void handleUpload(e.target.files?.[0] || null)}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={uploading}
+              onClick={() => fileRef.current?.click()}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line-strong bg-surface px-3 text-xs font-semibold text-ink hover:bg-surface-subtle"
+            >
+              {uploading ? (
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <ImagePlus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              )}
+              <span>{image ? 'Replace photo' : 'Add photo (max 1 WebP)'}</span>
+            </button>
+          </div>
+        </form>
+      </ActionBottomSheet>
 
       <ActionBottomSheet
         open={clearSheetOpen}

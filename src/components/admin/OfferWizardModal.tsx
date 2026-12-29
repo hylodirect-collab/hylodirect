@@ -31,9 +31,11 @@ import { canCreateAudience, getPromoPermissions } from '@/lib/auth/promo-rbac';
 import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import {
+  CAMPAIGN_TEMPLATES,
+  type CampaignTemplateId,
+} from '@/lib/campaigns/templates';
+import {
   adaptCtaByVertical,
-  CAMPAIGN_GOAL_PRESETS,
-  type CampaignGoalPresetId,
   type CampaignVerticalChoice,
 } from '@/lib/offers/campaign-presets';
 
@@ -125,7 +127,7 @@ export function OfferWizardModal({
   const [showUnsavedModal, setShowUnsavedModal] = useState(false);
   const [attemptedSteps, setAttemptedSteps] = useState<Record<number, boolean>>({});
   const [imageLoadFailed, setImageLoadFailed] = useState(false);
-  const [selectedGoal, setSelectedGoal] = useState<CampaignGoalPresetId | ''>('');
+  const [selectedGoal, setSelectedGoal] = useState<CampaignTemplateId | ''>('');
   const [verticalChoice, setVerticalChoice] = useState<CampaignVerticalChoice>('general');
 
   // Step 1: Audience & Placement
@@ -263,10 +265,10 @@ export function OfferWizardModal({
     setSoStatuses((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
   };
 
-  const applyGoalPreset = (goalId: CampaignGoalPresetId | '') => {
+  const applyGoalPreset = (goalId: CampaignTemplateId | '') => {
     setSelectedGoal(goalId);
     if (!goalId) return;
-    const preset = CAMPAIGN_GOAL_PRESETS.find((g) => g.id === goalId);
+    const preset = CAMPAIGN_TEMPLATES.find((g) => g.id === goalId);
     if (!preset) return;
     const allowedAudience =
       canCreateAudience(subRole, preset.audience) || Boolean(existingOffer)
@@ -282,8 +284,7 @@ export function OfferWizardModal({
     setStartAt(toDatetimeLocal(undefined, 0));
     setEndAt(toDatetimeLocal(undefined, preset.durationDays));
     setUserSegment(preset.userSegment);
-    setPincodesRaw(preset.pincodes);
-    setSoStatuses(preset.soStatuses);
+    setSoStatuses([]);
     setCouponCode(preset.couponCode);
     setDiscountType(preset.discountType);
     setDiscountValue(String(preset.discountValue));
@@ -293,13 +294,13 @@ export function OfferWizardModal({
     setCtaDestinationValue(preset.ctaDestinationValue);
     setCampaignName(preset.campaignName);
     setTitleEn(preset.titleEn);
-    setTitleKn(preset.titleKn);
+    setTitleKn('');
     setSubtitleEn(preset.subtitleEn);
-    setSubtitleKn(preset.subtitleKn);
+    setSubtitleKn('');
     setBadgeEn(preset.badgeEn);
-    setBadgeKn(preset.badgeKn);
+    setBadgeKn('');
     setCtaLabelEn(preset.ctaLabelEn);
-    setCtaLabelKn(preset.ctaLabelKn);
+    setCtaLabelKn('');
     setAltText(preset.altText);
   };
 
@@ -876,28 +877,38 @@ export function OfferWizardModal({
               </div>
 
               {!isContentOnly && (
-                <div className="grid gap-2.5 rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/50 dark:bg-blue-950/50 p-3 sm:grid-cols-2">
+                <div className="space-y-3 rounded-xl border border-line bg-surface-subtle p-3">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-brand dark:text-blue-300">
-                      Campaign Goal Preset
-                    </label>
-                    <BrandedSelectField
-                      value={selectedGoal}
-                      title="Campaign Goal Preset"
-                      aria-label="Campaign Goal Preset"
-                      onChange={(val) => applyGoalPreset(val as CampaignGoalPresetId | '')}
-                      options={[
-                        { value: '', label: 'Custom Campaign (Manual)' },
-                        ...CAMPAIGN_GOAL_PRESETS.map((preset) => ({
-                          value: preset.id,
-                          label: preset.label,
-                        })),
-                      ]}
-                      className="min-h-[44px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-slate-900 dark:text-slate-100"
-                    />
+                    <p className="mb-2 text-xs font-bold text-brand dark:text-info">
+                      Quick Campaign Templates (1-Tap Fill)
+                    </p>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {CAMPAIGN_TEMPLATES.map((tpl) => {
+                        const active = selectedGoal === tpl.id;
+                        return (
+                          <button
+                            key={tpl.id}
+                            type="button"
+                            onClick={() => applyGoalPreset(tpl.id)}
+                            className={`flex min-h-[58px] min-w-0 flex-col items-start justify-center rounded-xl border px-3 py-2 text-left transition active:scale-[0.97] ${
+                              active
+                                ? 'border-brand bg-info-surface text-brand dark:border-info dark:text-info'
+                                : 'border-line bg-surface text-ink hover:border-line-strong'
+                            }`}
+                          >
+                            <span className="w-full truncate text-xs font-bold leading-[1.4]">
+                              {tpl.label}
+                            </span>
+                            <span className="w-full truncate text-xs leading-[1.4] text-muted">
+                              {tpl.tagline}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-brand dark:text-blue-300">
+                    <label className="mb-1 block text-xs font-bold text-brand dark:text-info">
                       Store Vertical CTA Adaptation
                     </label>
                     <BrandedSelectField
@@ -912,7 +923,7 @@ export function OfferWizardModal({
                         { value: 'kirana_groceries', label: 'Kirana & Dairy (View Catalogue)' },
                         { value: 'pharmacy_health', label: 'Pharmacy & Health (View Medicines)' },
                       ]}
-                      className="min-h-[44px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-slate-900 dark:text-slate-100 disabled:opacity-50"
+                      className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-2.5 text-xs font-semibold text-ink disabled:opacity-50"
                     />
                   </div>
                 </div>
@@ -987,13 +998,18 @@ export function OfferWizardModal({
 
           {/* STEP 2 */}
           {step === 2 && (
-            <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">2. Bilingual Offer Details</h3>
-              <div className="grid gap-2.5 sm:grid-cols-2">
+            <div className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-ink">2. Offer Details</h3>
+                <span className="rounded-full bg-info-surface px-2.5 py-0.5 text-xs font-semibold text-brand dark:text-info">
+                  Kannada auto-translates on save
+                </span>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="wizard-campaign-name"
-                    className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                    className="mb-1 block text-xs font-semibold text-ink-secondary"
                   >
                     Internal Campaign Name *
                   </label>
@@ -1002,113 +1018,71 @@ export function OfferWizardModal({
                     value={campaignName}
                     onChange={(e) => setCampaignName(e.target.value)}
                     placeholder="e.g. New User ₹50 Off"
-                    className={`w-full rounded-xl border px-3 py-2 text-xs ${
+                    className={`min-h-[44px] w-full rounded-xl border bg-surface px-3 py-2 text-sm text-ink ${
                       hasFieldError('campaignName')
-                        ? 'border-rose-500 bg-rose-50/40 dark:bg-rose-950/45'
-                        : 'border-slate-300 dark:border-slate-700'
+                        ? 'border-danger bg-danger-surface/40'
+                        : 'border-line'
                     }`}
                   />
                   {hasFieldError('campaignName') && (
-                    <p className="mt-1 text-xs font-semibold text-rose-600">
+                    <p className="mt-1 text-xs font-semibold text-danger">
                       Internal campaign name is required.
                     </p>
                   )}
                 </div>
-                <div>
+                <div className="sm:col-span-2">
                   <label
                     htmlFor="wizard-title-en"
-                    className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                    className="mb-1 block text-xs font-semibold text-ink-secondary"
                   >
-                    Card Title (English) *
+                    Card Title *
                   </label>
                   <input
                     id="wizard-title-en"
                     value={titleEn}
                     onChange={(e) => setTitleEn(e.target.value)}
                     placeholder="Flat ₹50 OFF"
-                    className={`w-full rounded-xl border px-3 py-2 text-xs ${
+                    className={`min-h-[44px] w-full rounded-xl border bg-surface px-3 py-2 text-sm text-ink ${
                       hasFieldError('titleEn')
-                        ? 'border-rose-500 bg-rose-50/40 dark:bg-rose-950/45'
-                        : 'border-slate-300 dark:border-slate-700'
+                        ? 'border-danger bg-danger-surface/40'
+                        : 'border-line'
                     }`}
                   />
                   {hasFieldError('titleEn') && (
-                    <p className="mt-1 text-xs font-semibold text-rose-600">
+                    <p className="mt-1 text-xs font-semibold text-danger">
                       English card title is required.
                     </p>
                   )}
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Card Title (ಕನ್ನಡ)
-                  </label>
-                  <input
-                    value={titleKn}
-                    onChange={(e) => setTitleKn(e.target.value)}
-                    placeholder="ಮೊದಲ ಆರ್ಡರ್‌ನಲ್ಲಿ ₹50 ರಿಯಾಯಿತಿ"
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Subtitle (English)
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold text-ink-secondary">
+                    Subtitle
                   </label>
                   <input
                     value={subtitleEn}
                     onChange={(e) => setSubtitleEn(e.target.value)}
                     placeholder="On your first order in your town"
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs"
+                    className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Subtitle (ಕನ್ನಡ)
-                  </label>
-                  <input
-                    value={subtitleKn}
-                    onChange={(e) => setSubtitleKn(e.target.value)}
-                    placeholder="ಶಿಗ್ಗಾಂವ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಮೊದಲ ಆರ್ಡರ್‌ಗೆ"
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Badge (EN)
+                  <label className="mb-1 block text-xs font-semibold text-ink-secondary">
+                    Badge Label
                   </label>
                   <input
                     value={badgeEn}
                     onChange={(e) => setBadgeEn(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs"
+                    className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Badge (ಕನ್ನಡ)
-                  </label>
-                  <input
-                    value={badgeKn}
-                    onChange={(e) => setBadgeKn(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    CTA Label (EN)
+                  <label className="mb-1 block text-xs font-semibold text-ink-secondary">
+                    CTA Label
                   </label>
                   <input
                     value={ctaLabelEn}
                     onChange={(e) => setCtaLabelEn(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    CTA Label (ಕನ್ನಡ)
-                  </label>
-                  <input
-                    value={ctaLabelKn}
-                    onChange={(e) => setCtaLabelKn(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs"
+                    className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink"
                   />
                 </div>
                 <div>

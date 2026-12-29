@@ -999,7 +999,13 @@
     "pulseLive": "ಇಂದು",
     "pulseUrgentSingular": "{town} ನಲ್ಲಿ 1 ತುರ್ತು ಎಚ್ಚರಿಕೆ ಸಕ್ರಿಯವಾಗಿದೆ",
     "pulseUrgentPlural": "{town} ನಲ್ಲಿ {count} ತುರ್ತು ಎಚ್ಚರಿಕೆಗಳು ಸಕ್ರಿಯವಾಗಿವೆ",
-    "pulseCountsSummary": "{updates} ಸೂಚನೆಗಳು · {deals} ಫ್ಲ್ಯಾಶ್ ಡೀಲ್ಸ್ ಲೈವ್"
+    "pulseCountsSummary": "{updates} ಸೂಚನೆಗಳು · {deals} ಫ್ಲ್ಯಾಶ್ ಡೀಲ್ಸ್ ಲೈವ್",
+    "tileFruits": "ಹಣ್ಣುಗಳು",
+    "tileBakerySweets": "ಬೇಕರಿ",
+    "tileGifts": "ಉಡುಗೊರೆ",
+    "tileStationery": "ಸ್ಟೇಷನರಿ",
+    "tileBooks": "ಪುಸ್ತಕಗಳು",
+    "tileElectronics": "ಗ್ಯಾಜೆಟ್ಸ್"
   },
   "townHubSeed": {
     "title": "QA ಪರೀಕ್ಷಾ ಡೇಟಾ",

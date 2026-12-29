@@ -488,10 +488,10 @@ export function PromotionalOffersManager({
               setSubTab('campaigns');
               setStatusFilter('live');
             }}
-            className="rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/60 dark:bg-emerald-950/35 px-3 py-2 text-left transition hover:bg-emerald-50 dark:hover:bg-emerald-900/35"
+            className="min-w-0 rounded-xl border border-success/25 bg-success-surface px-3 py-2 text-left transition hover:opacity-90"
           >
-            <span className="block text-xs font-bold uppercase text-emerald-800 dark:text-emerald-300">Active</span>
-            <span className="text-lg font-bold text-emerald-950 dark:text-emerald-200 tabular-nums">{counts.active}</span>
+            <span className="block truncate text-xs font-bold uppercase text-success">Active</span>
+            <span className="text-lg font-bold leading-[1.4] text-ink tabular-nums">{counts.active}</span>
           </button>
           <button
             type="button"
@@ -499,10 +499,10 @@ export function PromotionalOffersManager({
               setSubTab('campaigns');
               setStatusFilter('scheduled');
             }}
-            className="rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 bg-indigo-50/60 dark:bg-indigo-950/50 px-3 py-2 text-left transition hover:bg-indigo-50 dark:hover:bg-indigo-900/50"
+            className="min-w-0 rounded-xl border border-info/25 bg-info-surface px-3 py-2 text-left transition hover:opacity-90"
           >
-            <span className="block text-xs font-bold uppercase text-indigo-800 dark:text-indigo-300">Scheduled</span>
-            <span className="text-lg font-bold text-indigo-950 tabular-nums">{counts.scheduled}</span>
+            <span className="block truncate text-xs font-bold uppercase text-brand dark:text-info">Scheduled</span>
+            <span className="text-lg font-bold leading-[1.4] text-ink tabular-nums">{counts.scheduled}</span>
           </button>
           <button
             type="button"
@@ -510,20 +510,20 @@ export function PromotionalOffersManager({
               setSubTab('campaigns');
               setStatusFilter('paused');
             }}
-            className="rounded-xl border border-amber-200/80 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/35 px-3 py-2 text-left transition hover:bg-amber-50 dark:hover:bg-amber-900/35"
+            className="min-w-0 rounded-xl border border-accent/35 bg-accent-surface px-3 py-2 text-left transition hover:opacity-90"
           >
-            <span className="block text-xs font-bold uppercase text-amber-900 dark:text-amber-200">Paused / Draft</span>
-            <span className="text-lg font-bold text-amber-950 dark:text-amber-200 tabular-nums">{counts.pausedOrDraft}</span>
+            <span className="block truncate text-xs font-bold uppercase text-accent-ink">Paused</span>
+            <span className="text-lg font-bold leading-[1.4] text-ink tabular-nums">{counts.pausedOrDraft}</span>
           </button>
         </div>
 
         {totalGuardrailWarnings > 0 && (
-          <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs font-bold text-amber-950 dark:text-amber-200">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-300" />
+          <p className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-accent-ink tabular-nums">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>
-              {totalGuardrailWarnings} guardrail alert(s) detected across campaigns (schedule overlap, duplicates, or caps).
+              {totalGuardrailWarnings} overlap / cap alert{totalGuardrailWarnings === 1 ? '' : 's'}
             </span>
-          </div>
+          </p>
         )}
       </div>
 
@@ -701,19 +701,20 @@ export function PromotionalOffersManager({
                     </div>
 
                     {cardGuardrails.length > 0 && (
-                      <div className="mt-2 space-y-1">
+                      <div className="mt-2 flex flex-wrap gap-1.5">
                         {cardGuardrails.map((gw) => (
-                          <p
+                          <span
                             key={gw.code}
-                            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold ${
+                            title={gw.message}
+                            className={`inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                               gw.severity === 'error'
-                                ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300'
-                                : 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200'
+                                ? 'bg-danger-surface text-danger'
+                                : 'bg-accent-surface text-accent-ink'
                             }`}
                           >
-                            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                            <span>{gw.message}</span>
-                          </p>
+                            <AlertTriangle className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                            <span className="truncate">{gw.message}</span>
+                          </span>
                         ))}
                       </div>
                     )}

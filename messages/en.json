@@ -999,7 +999,13 @@
     "pulseLive": "Today",
     "pulseUrgentSingular": "1 urgent alert active in {town}",
     "pulseUrgentPlural": "{count} urgent alerts active in {town}",
-    "pulseCountsSummary": "{updates} notices · {deals} flash deals live"
+    "pulseCountsSummary": "{updates} notices · {deals} flash deals live",
+    "tileFruits": "Fruits",
+    "tileBakerySweets": "Bakery",
+    "tileGifts": "Gifts",
+    "tileStationery": "Stationery",
+    "tileBooks": "Books",
+    "tileElectronics": "Gadgets"
   },
   "townHubSeed": {
     "title": "QA Test Data",

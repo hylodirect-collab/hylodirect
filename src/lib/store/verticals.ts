@@ -6,8 +6,10 @@ export type StoreVerticalId =
   | 'kirana_groceries'
   | 'dairy_bakery'
   | 'farm_fresh'
+  | 'gifts_novelty'
   | 'pharmacy_health'
   | 'hardware_electricals'
+  | 'electronics_accessories'
   | 'stationery_books'
   | 'home_general';
 
@@ -22,8 +24,10 @@ export interface StoreVerticalMeta {
     | 'shopping_basket'
     | 'milk'
     | 'sprout'
+    | 'gift'
     | 'heart_pulse'
     | 'wrench'
+    | 'cpu'
     | 'book_open'
     | 'home';
   accentBg: string;
@@ -69,12 +73,21 @@ export const STORE_VERTICALS: StoreVerticalMeta[] = [
   },
   {
     id: 'farm_fresh',
-    labelEn: 'Farm Fresh Produce',
-    labelKn: 'ತಾಜಾ ಹಣ್ಣು & ತರಕಾರಿ',
+    labelEn: 'Fruits & Produce',
+    labelKn: 'ಹಣ್ಣು & ತರಕಾರಿ',
     subtitleEn: 'Fruits & veggies',
     iconKey: 'sprout',
-    accentBg: 'bg-emerald-100',
-    accentText: 'text-emerald-800',
+    accentBg: 'bg-success-surface',
+    accentText: 'text-success',
+  },
+  {
+    id: 'gifts_novelty',
+    labelEn: 'Gifts & Novelty',
+    labelKn: 'ಉಡುಗೊರೆಗಳು',
+    subtitleEn: 'Gifts & occasions',
+    iconKey: 'gift',
+    accentBg: 'bg-accent-surface',
+    accentText: 'text-accent-ink',
   },
   {
     id: 'pharmacy_health',
@@ -82,8 +95,8 @@ export const STORE_VERTICALS: StoreVerticalMeta[] = [
     labelKn: 'ಮೆಡಿಕಲ್ & ಆರೋಗ್ಯ',
     subtitleEn: 'Medicines & wellness',
     iconKey: 'heart_pulse',
-    accentBg: 'bg-rose-100',
-    accentText: 'text-rose-700',
+    accentBg: 'bg-danger-surface',
+    accentText: 'text-danger',
   },
   {
     id: 'hardware_electricals',
@@ -91,8 +104,17 @@ export const STORE_VERTICALS: StoreVerticalMeta[] = [
     labelKn: 'ಹಾರ್ಡ್‌ವೇರ್ & ಎಲೆಕ್ಟ್ರಿಕಲ್',
     subtitleEn: 'Tools & plumbing',
     iconKey: 'wrench',
-    accentBg: 'bg-slate-200',
-    accentText: 'text-slate-800',
+    accentBg: 'bg-surface-subtle',
+    accentText: 'text-ink-secondary',
+  },
+  {
+    id: 'electronics_accessories',
+    labelEn: 'Electronics & Accessories',
+    labelKn: 'ಎಲೆಕ್ಟ್ರಾನಿಕ್ಸ್',
+    subtitleEn: 'Cables, chargers & gadgets',
+    iconKey: 'cpu',
+    accentBg: 'bg-info-surface',
+    accentText: 'text-brand',
   },
   {
     id: 'stationery_books',
@@ -140,7 +162,13 @@ export function matchVerticalFromText(rawText: string): StoreVerticalId | null {
   if (/kirana|grocer|provision|supermarket|mart|staple|rice|atta|dal|oil|spice/.test(s)) {
     return 'kirana_groceries';
   }
-  if (/home|kitchen|general|pooja|utensil|utility|cleaning|gift/.test(s)) {
+  if (/gift|novelty|flower|bouquet|toy|party|decor/.test(s)) {
+    return 'gifts_novelty';
+  }
+  if (/electronic|mobile|charger|cable|earphone|gadget|accessor|laptop|computer/.test(s)) {
+    return 'electronics_accessories';
+  }
+  if (/home|kitchen|general|pooja|utensil|utility|cleaning/.test(s)) {
     return 'home_general';
   }
   return null;
@@ -170,9 +198,11 @@ const STORE_SECTION_HEADINGS: Record<StoreVerticalId, { en: string; kn: string }
   hotels_tiffins: { en: 'Menu', kn: 'ಮೆನು' },
   kirana_groceries: { en: 'Catalogue', kn: 'ಕಿರಾಣಿ & ಉತ್ಪನ್ನ ಪಟ್ಟಿ' },
   dairy_bakery: { en: 'Fresh Bakes & Dairy', kn: 'ತಾಜಾ ಹಾಲು & ಬೇಕರಿ' },
-  farm_fresh: { en: 'Fresh Produce', kn: 'ತಾಜಾ ಹಣ್ಣು & ತರಕಾರಿ' },
+  farm_fresh: { en: 'Fruits & Fresh Produce', kn: 'ತಾಜಾ ಹಣ್ಣು & ತರಕಾರಿ' },
+  gifts_novelty: { en: 'Gifts & Occasions', kn: 'ಉಡುಗೊರೆಗಳು' },
   pharmacy_health: { en: 'Medicines & Wellness', kn: 'ಔಷಧಿ & ಆರೋಗ್ಯ' },
   hardware_electricals: { en: 'Hardware & Supplies', kn: 'ಹಾರ್ಡ್‌ವೇರ್ & ಸಾಮಗ್ರಿ' },
+  electronics_accessories: { en: 'Electronics & Accessories', kn: 'ಎಲೆಕ್ಟ್ರಾನಿಕ್ಸ್ & ಸಾಮಗ್ರಿ' },
   stationery_books: { en: 'Books & Stationery', kn: 'ಪುಸ್ತಕ & ಸ್ಟೇಷನರಿ' },
   home_general: { en: 'Products & Essentials', kn: 'ಗೃಹೋಪಯೋಗಿ ಉತ್ಪನ್ನಗಳು' },
 };
