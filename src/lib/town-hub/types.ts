@@ -2,21 +2,47 @@ import type { NoticeCategory } from '@/lib/design-config';
 
 export const TOWN_LISTINGS_COLLECTION = 'town_listings';
 export const TOWN_LISTING_REPORTS_COLLECTION = 'town_listing_reports';
+export const TOWN_EVENT_RSVPS_COLLECTION = 'town_event_rsvps';
+export const TOWN_PIN_REQUESTS_COLLECTION = 'town_pin_requests';
 export const TOWN_HUB_MAX_PAGE_SIZE = 15;
 export const TOWN_HUB_MAX_RENT_IMAGES = 3;
 export const TOWN_HUB_MAX_UPDATE_IMAGES = 1;
 export const TOWN_HUB_MAX_FLASH_DEAL_IMAGES = 3;
 export const TOWN_HUB_MAX_JOB_IMAGES = 1;
+export const TOWN_HUB_MAX_BUY_SELL_IMAGES = 3;
+export const TOWN_HUB_MAX_EVENT_IMAGES = 1;
+export const TOWN_HUB_MAX_ALERT_IMAGES = 1;
 export const TOWN_HUB_MAX_IMAGE_BYTES = 150 * 1024;
 export const TOWN_HUB_REPORT_AUTO_HIDE_THRESHOLD = 3;
 export const TOWN_HUB_MEDIA_GRACE_DAYS = 14;
+export const TOWN_HUB_DEFAULT_PIN_FEE_INR = 49;
+export const TOWN_HUB_MIN_PIN_FEE_INR = 49;
+export const TOWN_HUB_MAX_PIN_FEE_INR = 99;
+export const TOWN_HUB_PIN_DAYS = 7;
 
-export type TownListingType = 'update' | 'rent' | 'flash_deal' | 'job';
-export type TownListingStatus = 'active' | 'inactive' | 'expired' | 'under_review';
+export type TownListingType =
+  | 'update'
+  | 'rent'
+  | 'flash_deal'
+  | 'job'
+  | 'buy_sell'
+  | 'event'
+  | 'alert';
+
+export type TownListingStatus =
+  | 'active'
+  | 'inactive'
+  | 'expired'
+  | 'under_review'
+  | 'pending_approval';
+
 export type RentCategory = 'Home' | 'Shop' | 'Room';
 export type SalaryPeriod = 'monthly' | 'daily';
 export type FlashDealPlanId = 'growth' | 'power';
 export type CanonicalPlanKey = 'starter' | 'growth' | 'power';
+export type BuySellCategory = 'Bike' | 'Phone' | 'Furniture' | 'Shop Gear' | 'Other';
+export type ItemCondition = 'Like New' | 'Good' | 'Fair';
+export type AlertTag = 'Lost' | 'Found' | 'Blood Donor';
 
 export type TownReportReason =
   | 'already_sold_or_rented'
@@ -31,6 +57,9 @@ export type TownListingPatchAction =
   | 'renew_30d'
   | 'mark_filled'
   | 'renew_15d'
+  | 'mark_sold'
+  | 'approve_alert'
+  | 'reject_alert'
   | 'restore_active'
   | 'archive';
 
@@ -52,6 +81,7 @@ interface TownListingBase {
   type: TownListingType;
   status: TownListingStatus;
   isPinned: boolean;
+  pinnedUntil?: string;
   createdAt: string;
   updatedAt: string;
   expiresAt: string;
@@ -117,31 +147,102 @@ export interface TownJobListing extends TownListingBase {
   isUrgentHiring: boolean;
 }
 
+export interface TownBuySellListing extends TownListingBase {
+  type: 'buy_sell';
+  itemCategory: BuySellCategory;
+  title: string;
+  description: string;
+  priceAmount: number;
+  condition: ItemCondition;
+  area: string;
+  contactPhone: string;
+  whatsappNumber?: string;
+  pickupOnly: true;
+}
+
+export interface TownEventListing extends TownListingBase {
+  type: 'event';
+  title: string;
+  description: string;
+  eventDateTime: string;
+  venue: string;
+  area: string;
+  organizerName: string;
+  contactPhone?: string;
+  partnerCredit?: TownUpdatePartnerCredit;
+  rsvpCount: number;
+}
+
+export interface TownAlertListing extends TownListingBase {
+  type: 'alert';
+  alertTag: AlertTag;
+  title: string;
+  description: string;
+  area: string;
+  contactPhone: string;
+  whatsappNumber?: string;
+}
+
 export type TownListing =
   | TownUpdateListing
   | TownRentListing
   | TownFlashDealListing
-  | TownJobListing;
+  | TownJobListing
+  | TownBuySellListing
+  | TownEventListing
+  | TownAlertListing;
 
 type PublicListingMeta = {
   isInactive?: boolean;
   phoneHref?: string;
   whatsappHref?: string;
   canManage?: boolean;
+  hasRsvped?: boolean;
+  myRsvpPassCode?: string;
 };
 
 export type PublicTownListing =
   | (Omit<TownUpdateListing, 'ownerUid'> & PublicListingMeta)
   | (Omit<TownRentListing, 'ownerUid'> & PublicListingMeta)
   | (Omit<TownFlashDealListing, 'ownerUid'> & PublicListingMeta)
-  | (Omit<TownJobListing, 'ownerUid'> & PublicListingMeta);
+  | (Omit<TownJobListing, 'ownerUid'> & PublicListingMeta)
+  | (Omit<TownBuySellListing, 'ownerUid'> & PublicListingMeta)
+  | (Omit<TownEventListing, 'ownerUid'> & PublicListingMeta)
+  | (Omit<TownAlertListing, 'ownerUid'> & PublicListingMeta);
 
 export interface TownPulseSummary {
   townId: string;
   activeUpdatesCount: number;
   activeFlashDealsCount: number;
   activeJobsCount?: number;
+  activeEventsCount?: number;
+  activeUrgentAlertsCount?: number;
   urgentUpdatesCount: number;
   advisoryUpdatesCount: number;
   latestUpdatedAt: string | null;
+}
+
+export interface TownPinRequest {
+  id: string;
+  listingId: string;
+  listingTitle: string;
+  listingType: 'rent' | 'buy_sell';
+  townId: string;
+  townName: string;
+  ownerUid: string;
+  amount: number;
+  utr: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: string;
+  updatedAt: string;
+  reviewedBy?: string;
+}
+
+export interface TownPinPaymentInfo {
+  isConfigured: boolean;
+  upiId: string;
+  upiName: string;
+  qrImageUrl?: string;
+  feeInr: number;
+  pinDays: number;
 }

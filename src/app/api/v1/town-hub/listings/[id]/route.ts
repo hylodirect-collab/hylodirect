@@ -7,7 +7,11 @@ import {
 } from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
 import { toPublicTownListing } from '@/lib/town-hub/store.server';
-import { TOWN_LISTINGS_COLLECTION, type TownListing } from '@/lib/town-hub/types';
+import {
+  TOWN_EVENT_RSVPS_COLLECTION,
+  TOWN_LISTINGS_COLLECTION,
+  type TownListing,
+} from '@/lib/town-hub/types';
 import {
   validatePatchAction,
   validateUpdateEditFields,
@@ -51,10 +55,22 @@ export async function GET(
       );
     }
 
+    let rsvpPassCode: string | null = null;
+    if (listing.type === 'event' && identity) {
+      const rsvpSnap = await adminDb
+        .collection(TOWN_EVENT_RSVPS_COLLECTION)
+        .doc(`${listing.id}_${identity.uid}`)
+        .get();
+      if (rsvpSnap.exists) {
+        rsvpPassCode = String(rsvpSnap.get('passCode') || '') || null;
+      }
+    }
+
     return NextResponse.json({
       item: toPublicTownListing(listing, {
         viewerUid: identity?.uid ?? null,
         viewerIsAdmin,
+        rsvpPassCode,
       }),
     });
   } catch (error) {
@@ -126,15 +142,53 @@ export async function PATCH(
       patch.status = 'inactive';
       patch.remainingCount = 0;
     } else if (action === 'renew_30d') {
-      if (current.type !== 'rent') {
+      if (current.type !== 'rent' && current.type !== 'buy_sell') {
         return NextResponse.json(
-          { error: 'Only rental listings can be renewed for 30 days.', code: 'INVALID_ACTION' },
+          { error: 'Only rental or buy & sell listings can be renewed for 30 days.', code: 'INVALID_ACTION' },
           { status: 400 }
         );
       }
       patch.status = 'active';
       patch.expiresAt = new Date(now.getTime() + 30 * DAY_MS).toISOString();
       patch.ttlDeleteAt = new Date(now.getTime() + 60 * DAY_MS).toISOString();
+    } else if (action === 'mark_sold') {
+      if (current.type !== 'buy_sell') {
+        return NextResponse.json(
+          { error: 'Only buy & sell listings can be marked sold.', code: 'INVALID_ACTION' },
+          { status: 400 }
+        );
+      }
+      patch.status = 'inactive';
+    } else if (action === 'approve_alert') {
+      if (!isAdmin) {
+        return NextResponse.json(
+          { error: 'Only admins can approve alerts.', code: 'FORBIDDEN' },
+          { status: 403 }
+        );
+      }
+      if (current.type !== 'alert') {
+        return NextResponse.json(
+          { error: 'Only alerts can be approved here.', code: 'INVALID_ACTION' },
+          { status: 400 }
+        );
+      }
+      patch.status = 'active';
+      patch.expiresAt = new Date(now.getTime() + 15 * DAY_MS).toISOString();
+      patch.ttlDeleteAt = new Date(now.getTime() + 45 * DAY_MS).toISOString();
+    } else if (action === 'reject_alert') {
+      if (!isAdmin) {
+        return NextResponse.json(
+          { error: 'Only admins can reject alerts.', code: 'FORBIDDEN' },
+          { status: 403 }
+        );
+      }
+      if (current.type !== 'alert') {
+        return NextResponse.json(
+          { error: 'Only alerts can be rejected here.', code: 'INVALID_ACTION' },
+          { status: 400 }
+        );
+      }
+      patch.status = 'inactive';
     } else if (action === 'mark_filled') {
       if (current.type !== 'job') {
         return NextResponse.json(

@@ -71,6 +71,9 @@ export async function compressToTownHubWebp(
 export type TownHubUploadFolder =
   | 'hylodirect/town-hub/rent'
   | 'hylodirect/town-hub/jobs'
+  | 'hylodirect/town-hub/buy-sell'
+  | 'hylodirect/town-hub/events'
+  | 'hylodirect/town-hub/alerts'
   | 'hylodirect/town-hub/flash-deals'
   | 'hylodirect/town-hub/updates';
 

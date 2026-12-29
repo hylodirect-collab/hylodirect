@@ -101,6 +101,14 @@ export async function POST(req: NextRequest) {
     const rentTtlIso = new Date(nowMs + 60 * DAY_MS).toISOString();
     const jobExpiresIso = new Date(nowMs + 15 * DAY_MS).toISOString();
     const jobTtlIso = new Date(nowMs + 45 * DAY_MS).toISOString();
+    const alertExpiresIso = new Date(nowMs + 15 * DAY_MS).toISOString();
+    const alertTtlIso = new Date(nowMs + 45 * DAY_MS).toISOString();
+    const event1StartIso = new Date(nowMs + 2 * DAY_MS).toISOString();
+    const event1ExpiresIso = new Date(nowMs + 2 * DAY_MS + 6 * HOUR_MS).toISOString();
+    const event1TtlIso = new Date(nowMs + 32 * DAY_MS).toISOString();
+    const event2StartIso = new Date(nowMs + 5 * DAY_MS).toISOString();
+    const event2ExpiresIso = new Date(nowMs + 5 * DAY_MS + 6 * HOUR_MS).toISOString();
+    const event2TtlIso = new Date(nowMs + 35 * DAY_MS).toISOString();
     const dealTtlIso = new Date(nowMs + 14 * DAY_MS).toISOString();
 
     const eligibleStores = await resolveEligibleStores(townId, townName);
@@ -433,6 +441,128 @@ export async function POST(req: NextRequest) {
         ttlDeleteAt: jobTtlIso,
         isSeedData: true,
       },
+
+      // 2 Buy & Sell Pre-Owned (US-41) — dynamic townName, test phone 0000000000
+      {
+        id: `seed_${townId}_bs_1`,
+        townId,
+        townName,
+        type: 'buy_sell',
+        status: 'active',
+        isPinned: false,
+        itemCategory: 'Bike',
+        title: 'Gently used commuter bicycle (21-speed)',
+        description: 'Well-maintained alloy frame bicycle with front suspension and bell. Face-to-face inspection and pickup only. QA demo listing.',
+        priceAmount: 6500,
+        condition: 'Good',
+        area: 'College Circle',
+        contactPhone: '0000000000',
+        pickupOnly: true,
+        images: [],
+        ownerUid: identity.uid,
+        createdAt: new Date(nowMs - 35 * 60 * 1000).toISOString(),
+        updatedAt: nowIso,
+        expiresAt: rentExpiresIso,
+        ttlDeleteAt: rentTtlIso,
+        isSeedData: true,
+      },
+      {
+        id: `seed_${townId}_bs_2`,
+        townId,
+        townName,
+        type: 'buy_sell',
+        status: 'active',
+        isPinned: false,
+        itemCategory: 'Shop Gear',
+        title: 'Countertop glass display rack (3-tier)',
+        description: 'Clean stainless and glass bakery/kirana counter rack. Pickup near Market Road. QA demo listing.',
+        priceAmount: 3200,
+        condition: 'Like New',
+        area: 'Main Market Road',
+        contactPhone: '0000000000',
+        pickupOnly: true,
+        images: [],
+        ownerUid: identity.uid,
+        createdAt: new Date(nowMs - 75 * 60 * 1000).toISOString(),
+        updatedAt: nowIso,
+        expiresAt: rentExpiresIso,
+        ttlDeleteAt: rentTtlIso,
+        isSeedData: true,
+      },
+
+      // 2 Town Events (US-42) — RSVP-ready
+      {
+        id: `seed_${townId}_evt_1`,
+        townId,
+        townName,
+        type: 'event',
+        status: 'active',
+        isPinned: false,
+        title: `${townName} Weekend Cleanliness & Tree Drive`,
+        description: 'Morning community volunteer meetup near the town park entrance. Gloves and saplings provided. QA demo event.',
+        eventDateTime: event1StartIso,
+        venue: 'Town Park Main Gate',
+        area: 'Park Road',
+        organizerName: `${townName} Civic Volunteers`,
+        contactPhone: '0000000000',
+        partnerCredit: {
+          name: `${townName} Youth Forum`,
+          note: 'QA test attribution for community event organizer.',
+        },
+        rsvpCount: 14,
+        images: [],
+        ownerUid: identity.uid,
+        createdAt: new Date(nowMs - 40 * 60 * 1000).toISOString(),
+        updatedAt: nowIso,
+        expiresAt: event1ExpiresIso,
+        ttlDeleteAt: event1TtlIso,
+        isSeedData: true,
+      },
+      {
+        id: `seed_${townId}_evt_2`,
+        townId,
+        townName,
+        type: 'event',
+        status: 'active',
+        isPinned: false,
+        title: 'Free Health & Eye Checkup Camp',
+        description: 'Open morning screening camp with visiting doctors. Bring previous prescriptions if any. QA demo event.',
+        eventDateTime: event2StartIso,
+        venue: 'Community Hall',
+        area: 'Station Road',
+        organizerName: 'Lions Community Desk',
+        contactPhone: '0000000000',
+        rsvpCount: 23,
+        images: [],
+        ownerUid: identity.uid,
+        createdAt: new Date(nowMs - 110 * 60 * 1000).toISOString(),
+        updatedAt: nowIso,
+        expiresAt: event2ExpiresIso,
+        ttlDeleteAt: event2TtlIso,
+        isSeedData: true,
+      },
+
+      // 1 Approved Urgent Alert (US-43) — dynamic townName, test phone 0000000000
+      {
+        id: `seed_${townId}_alert_1`,
+        townId,
+        townName,
+        type: 'alert',
+        status: 'active',
+        isPinned: false,
+        alertTag: 'Blood Donor',
+        title: 'O+ Blood Donor Needed Today (QA Demo)',
+        description: `QA test urgent alert verifying danger badge and Today in ${townName} strip surfacing. No real emergency.`,
+        area: 'Taluk Hospital Road',
+        contactPhone: '0000000000',
+        images: [],
+        ownerUid: identity.uid,
+        createdAt: new Date(nowMs - 12 * 60 * 1000).toISOString(),
+        updatedAt: nowIso,
+        expiresAt: alertExpiresIso,
+        ttlDeleteAt: alertTtlIso,
+        isSeedData: true,
+      },
     ];
 
     const batch = adminDb.batch();
@@ -449,6 +579,9 @@ export async function POST(req: NextRequest) {
         rentals: 4,
         flashDeals: 3,
         jobs: 3,
+        buySell: 2,
+        events: 2,
+        alerts: 1,
         total: docs.length,
       },
     });

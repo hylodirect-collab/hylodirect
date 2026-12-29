@@ -6,13 +6,19 @@ import { useTranslations } from 'next-intl';
 import {
   BadgeCheck,
   Briefcase,
+  Calendar,
   CheckCircle2,
   ChevronLeft,
   Clock,
+  Copy,
   Flag,
+  Loader2,
   MapPin,
+  Pin,
   Share2,
   Store,
+  Ticket,
+  Users,
 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
@@ -31,6 +37,7 @@ import { NOTICE_CATEGORY_STYLES, PLAN_BADGE_STYLES } from '@/lib/design-config';
 import type {
   PublicTownListing,
   TownListingPatchAction,
+  TownPinPaymentInfo,
   TownReportReason,
 } from '@/lib/town-hub/types';
 import { formatInrAmount, formatSalaryRange, VALID_REPORT_REASONS } from '@/lib/town-hub/validation';
@@ -39,6 +46,16 @@ interface TownHubDetailClientProps {
   locale: 'en' | 'kn';
   category: string;
   id: string;
+}
+
+function formatEventDateTime(iso: string, locale: 'en' | 'kn'): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString(locale === 'kn' ? 'kn-IN' : 'en-IN', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Kolkata',
+  });
 }
 
 export function TownHubDetailClient({
@@ -56,7 +73,15 @@ export function TownHubDetailClient({
   const [shareOpen, setShareOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [guestSheetOpen, setGuestSheetOpen] = useState(false);
+  const [guestReason, setGuestReason] = useState<'report' | 'rsvp'>('report');
   const [reportingBusy, setReportingBusy] = useState(false);
+  const [rsvpSheetOpen, setRsvpSheetOpen] = useState(false);
+  const [rsvpBusy, setRsvpBusy] = useState(false);
+  const [pinConfig, setPinConfig] = useState<TownPinPaymentInfo | null>(null);
+  const [pinSheetOpen, setPinSheetOpen] = useState(false);
+  const [pinUtr, setPinUtr] = useState('');
+  const [pinBusy, setPinBusy] = useState(false);
+  const [pinError, setPinError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [nowMs] = useState<number>(() => Date.now());
 
@@ -69,7 +94,8 @@ export function TownHubDetailClient({
 
   useEffect(() => {
     let active = true;
-    void fetch(`/api/v1/town-hub/listings/${encodeURIComponent(id)}`, {
+    const fetcher = user ? apiFetch : fetch;
+    void fetcher(`/api/v1/town-hub/listings/${encodeURIComponent(id)}`, {
       cache: 'no-store',
     })
       .then((res) => {
@@ -90,7 +116,24 @@ export function TownHubDetailClient({
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, user]);
+
+  useEffect(() => {
+    if (!item || !item.canManage || (item.type !== 'rent' && item.type !== 'buy_sell')) return;
+    if (item.isInactive || item.status !== 'active' || item.isPinned) return;
+    let active = true;
+    void fetch(`/api/v1/town-hub/listings/${encodeURIComponent(item.id)}/pin-request`, {
+      cache: 'no-store',
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { pinConfig?: TownPinPaymentInfo } | null) => {
+        if (active && data?.pinConfig) setPinConfig(data.pinConfig);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [item]);
 
   const handleAction = async (action: TownListingPatchAction) => {
     if (!item || actionBusy) return;
@@ -112,6 +155,110 @@ export function TownHubDetailClient({
       showToast(t('actionError'));
     } finally {
       setActionBusy(false);
+    }
+  };
+
+  const handleRsvp = async () => {
+    if (!item || item.type !== 'event') return;
+    if (!user) {
+      setGuestReason('rsvp');
+      setGuestSheetOpen(true);
+      return;
+    }
+    if (item.hasRsvped && item.myRsvpPassCode) {
+      setRsvpSheetOpen(true);
+      return;
+    }
+    setRsvpBusy(true);
+    try {
+      const res = await apiFetch(
+        `/api/v1/town-hub/listings/${encodeURIComponent(item.id)}/rsvp`,
+        { method: 'POST' }
+      );
+      const json = (await res.json()) as {
+        passCode?: string;
+        rsvpCount?: number;
+        error?: string;
+      };
+      if (!res.ok || !json.passCode) {
+        showToast(json.error || t('rsvpError'));
+        return;
+      }
+      setItem({
+        ...item,
+        hasRsvped: true,
+        myRsvpPassCode: json.passCode,
+        rsvpCount: typeof json.rsvpCount === 'number' ? json.rsvpCount : item.rsvpCount + 1,
+      });
+      setRsvpSheetOpen(true);
+    } catch {
+      showToast(t('rsvpError'));
+    } finally {
+      setRsvpBusy(false);
+    }
+  };
+
+  const handleCancelRsvp = async () => {
+    if (!item || item.type !== 'event') return;
+    setRsvpBusy(true);
+    try {
+      const res = await apiFetch(
+        `/api/v1/town-hub/listings/${encodeURIComponent(item.id)}/rsvp`,
+        { method: 'DELETE' }
+      );
+      const json = (await res.json()) as { rsvpCount?: number; error?: string };
+      if (!res.ok) {
+        showToast(json.error || t('rsvpError'));
+        return;
+      }
+      setItem({
+        ...item,
+        hasRsvped: false,
+        myRsvpPassCode: undefined,
+        rsvpCount:
+          typeof json.rsvpCount === 'number'
+            ? json.rsvpCount
+            : Math.max(0, item.rsvpCount - 1),
+      });
+      setRsvpSheetOpen(false);
+      showToast(t('rsvpCancelled'));
+    } catch {
+      showToast(t('rsvpError'));
+    } finally {
+      setRsvpBusy(false);
+    }
+  };
+
+  const handleSubmitPinRequest = async () => {
+    if (!item || pinBusy) return;
+    const cleanUtr = pinUtr.replace(/\D/g, '').slice(0, 12);
+    if (cleanUtr.length !== 12) {
+      setPinError(t('pinUtrInvalid'));
+      return;
+    }
+    setPinBusy(true);
+    setPinError(null);
+    try {
+      const res = await apiFetch(
+        `/api/v1/town-hub/listings/${encodeURIComponent(item.id)}/pin-request`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ utr: cleanUtr }),
+        }
+      );
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setPinError(json.error || t('pinSubmitError'));
+        return;
+      }
+      setPinSheetOpen(false);
+      setPinUtr('');
+      showToast(t('pinSubmitted'));
+    } catch {
+      setPinError(t('pinSubmitError'));
+    } finally {
+      setPinBusy(false);
     }
   };
 
@@ -191,6 +338,13 @@ export function TownHubDetailClient({
       ? Math.round(((item.mrpAmount - item.priceAmount) / item.mrpAmount) * 100)
       : 0;
   const returnPath = `/${locale}/town-hub/${category}/${id}`;
+  const canShowPinCta = Boolean(
+    item.canManage &&
+      !isInactive &&
+      !item.isPinned &&
+      (item.type === 'rent' || item.type === 'buy_sell') &&
+      pinConfig?.isConfigured
+  );
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
@@ -219,7 +373,7 @@ export function TownHubDetailClient({
 
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-4 px-3.5 py-4">
         <div className="overflow-hidden rounded-2xl border border-line bg-surface">
-          {(item.type !== 'job' || item.images.length > 0) && (
+          {((item.type !== 'job' && item.type !== 'alert') || item.images.length > 0) && (
             <MediaCarousel
               images={item.images}
               fallbackLabel={t('noPhoto')}
@@ -230,6 +384,13 @@ export function TownHubDetailClient({
 
           <div className="space-y-3 p-4">
             <div className="flex flex-wrap items-center gap-2">
+              {item.isPinned && (
+                <StatusPill tone="accent" className="leading-[1.5]">
+                  <Pin className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <span>{t('pinnedBadge')}</span>
+                </StatusPill>
+              )}
+
               {item.type === 'update' ? (
                 <>
                   <span
@@ -245,6 +406,37 @@ export function TownHubDetailClient({
               ) : item.type === 'rent' ? (
                 <StatusPill tone={isInactive ? 'neutral' : 'info'} className="leading-[1.5]">
                   <span>{isInactive ? t('inactiveBadge') : t(`categories.${item.category}`)}</span>
+                </StatusPill>
+              ) : item.type === 'buy_sell' ? (
+                <>
+                  <StatusPill tone={isInactive ? 'neutral' : 'info'} className="leading-[1.5]">
+                    <span>{isInactive ? t('soldBadge') : t(`buySellCategories.${item.itemCategory}`)}</span>
+                  </StatusPill>
+                  {!isInactive && (
+                    <StatusPill tone="neutral" className="leading-[1.5]">
+                      <span>{t(`itemConditions.${item.condition}`)}</span>
+                    </StatusPill>
+                  )}
+                </>
+              ) : item.type === 'event' ? (
+                <StatusPill tone={isInactive ? 'neutral' : 'success'} className="leading-[1.5]">
+                  <Calendar className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="tabular-nums">{formatEventDateTime(item.eventDateTime, locale)}</span>
+                </StatusPill>
+              ) : item.type === 'alert' ? (
+                <StatusPill
+                  tone={
+                    isInactive
+                      ? 'neutral'
+                      : item.alertTag === 'Blood Donor'
+                        ? 'danger'
+                        : item.alertTag === 'Lost'
+                          ? 'accent'
+                          : 'info'
+                  }
+                  className="leading-[1.5]"
+                >
+                  <span>{t(`alertTags.${item.alertTag}`)}</span>
                 </StatusPill>
               ) : item.type === 'job' ? (
                 <>
@@ -294,6 +486,17 @@ export function TownHubDetailClient({
               </div>
             )}
 
+            {item.type === 'buy_sell' && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xl font-bold leading-[1.45] text-ink tabular-nums">
+                  {formatInrAmount(item.priceAmount)}
+                </span>
+                <StatusPill tone="success" className="leading-[1.5]">
+                  <span>{t('trustFaceToFacePickup')}</span>
+                </StatusPill>
+              </div>
+            )}
+
             {item.type === 'job' && (
               <div className="space-y-1">
                 <p className="text-sm font-semibold leading-[1.5] text-brand dark:text-info">
@@ -334,14 +537,30 @@ export function TownHubDetailClient({
             {item.type === 'update' && (
               <p className="text-sm leading-[1.6] text-ink-secondary">{item.body}</p>
             )}
-            {(item.type === 'rent' || item.type === 'job') && item.description && (
-              <p className="text-sm leading-[1.6] text-ink-secondary">{item.description}</p>
-            )}
+            {(item.type === 'rent' ||
+              item.type === 'job' ||
+              item.type === 'buy_sell' ||
+              item.type === 'event' ||
+              item.type === 'alert') &&
+              item.description && (
+                <p className="text-sm leading-[1.6] text-ink-secondary">{item.description}</p>
+              )}
 
             {item.type === 'update' && item.windowText && (
               <p className="rounded-xl border border-line bg-surface-subtle px-3 py-2 text-xs font-semibold leading-[1.5] text-ink tabular-nums">
                 {item.windowText}
               </p>
+            )}
+
+            {item.type === 'event' && (
+              <div className="space-y-2 rounded-xl border border-line bg-surface-subtle p-3 text-xs leading-[1.5] text-ink-secondary">
+                <p className="font-semibold text-ink">{item.venue}</p>
+                <p>{item.organizerName}</p>
+                <div className="flex items-center gap-1.5 font-semibold text-brand dark:text-info tabular-nums">
+                  <Users className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  <span>{t('goingCount', { count: item.rsvpCount })}</span>
+                </div>
+              </div>
             )}
 
             {item.type === 'update' ? (
@@ -374,7 +593,39 @@ export function TownHubDetailClient({
                   <MapPin className="h-4 w-4 text-muted" strokeWidth={1.75} aria-hidden="true" />
                   <span>{item.area}</span>
                 </span>
+                {item.type === 'event' && item.partnerCredit && (
+                  <button
+                    type="button"
+                    onClick={() => setDisclosureOpen(true)}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-medium leading-[1.5] text-ink-secondary underline underline-offset-2"
+                  >
+                    <CheckCircle2 className="h-4 w-4 text-success" strokeWidth={1.75} aria-hidden="true" />
+                    <span>
+                      {t('partnerCreditLabel')}: {item.partnerCredit.name}
+                    </span>
+                  </button>
+                )}
               </div>
+            )}
+
+            {item.type === 'event' && !isInactive && (
+              <button
+                type="button"
+                disabled={rsvpBusy}
+                onClick={() => void handleRsvp()}
+                className={`flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold leading-[1.5] transition duration-150 ease-out active:scale-[0.98] disabled:opacity-50 ${
+                  item.hasRsvped
+                    ? 'border border-success/40 bg-success-surface text-success'
+                    : 'bg-brand text-white hover:bg-brand-hover'
+                }`}
+              >
+                {rsvpBusy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <Ticket className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                )}
+                <span>{item.hasRsvped ? t('viewPassBtn') : t('rsvpBtn')}</span>
+              </button>
             )}
 
             {item.type === 'flash_deal' && (
@@ -401,8 +652,12 @@ export function TownHubDetailClient({
               <button
                 type="button"
                 onClick={() => {
-                  if (!user) setGuestSheetOpen(true);
-                  else setReportOpen(true);
+                  if (!user) {
+                    setGuestReason('report');
+                    setGuestSheetOpen(true);
+                  } else {
+                    setReportOpen(true);
+                  }
                 }}
                 className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-semibold leading-[1.5] text-ink-secondary transition duration-150 ease-out hover:bg-surface-subtle active:scale-[0.98]"
               >
@@ -415,6 +670,16 @@ export function TownHubDetailClient({
 
         {item.canManage && (
           <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-surface p-3">
+            {canShowPinCta && (
+              <button
+                type="button"
+                onClick={() => setPinSheetOpen(true)}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent-surface px-3 text-xs font-semibold leading-[1.5] text-accent-ink hover:opacity-90"
+              >
+                <Pin className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>{t('pinToTopBtn', { fee: pinConfig?.feeInr ?? 49 })}</span>
+              </button>
+            )}
             {item.type === 'rent' && !isInactive && (
               <button
                 type="button"
@@ -425,7 +690,7 @@ export function TownHubDetailClient({
                 {t('markRentedBtn')}
               </button>
             )}
-            {item.type === 'rent' && (
+            {(item.type === 'rent' || item.type === 'buy_sell') && (
               <button
                 type="button"
                 disabled={actionBusy}
@@ -433,6 +698,16 @@ export function TownHubDetailClient({
                 className="min-h-[44px] flex-1 rounded-xl bg-brand px-3 text-xs font-semibold leading-[1.5] text-white hover:bg-brand-hover disabled:opacity-50"
               >
                 {t('renew30dBtn')}
+              </button>
+            )}
+            {item.type === 'buy_sell' && !isInactive && (
+              <button
+                type="button"
+                disabled={actionBusy}
+                onClick={() => void handleAction('mark_sold')}
+                className="min-h-[44px] flex-1 rounded-xl border border-line-strong bg-surface px-3 text-xs font-semibold leading-[1.5] text-ink hover:bg-surface-subtle disabled:opacity-50"
+              >
+                {t('markSoldBtn')}
               </button>
             )}
             {item.type === 'job' && !isInactive && (
@@ -479,14 +754,24 @@ export function TownHubDetailClient({
         )}
       </main>
 
-      {(item.type === 'rent' || item.type === 'flash_deal' || item.type === 'job') && (
+      {(item.type === 'rent' ||
+        item.type === 'flash_deal' ||
+        item.type === 'job' ||
+        item.type === 'buy_sell' ||
+        item.type === 'alert') && (
         <ContactActionBar
           callLabel={t('callLabel')}
           whatsappLabel={item.type === 'job' ? t('applyWhatsappLabel') : t('whatsappLabel')}
           phoneHref={item.phoneHref}
           whatsappHref={item.whatsappHref}
           disabled={isInactive || (!item.phoneHref && !item.whatsappHref)}
-          inactiveLabel={item.type === 'job' ? t('jobFilledNote') : t('inactiveContactNote')}
+          inactiveLabel={
+            item.type === 'job'
+              ? t('jobFilledNote')
+              : item.type === 'buy_sell'
+                ? t('soldNote')
+                : t('inactiveContactNote')
+          }
         />
       )}
 
@@ -497,6 +782,130 @@ export function TownHubDetailClient({
         onClose={() => setShareOpen(false)}
         onFeedback={showToast}
       />
+
+      {item.type === 'event' && (
+        <ActionBottomSheet
+          open={rsvpSheetOpen}
+          onClose={() => setRsvpSheetOpen(false)}
+          title={t('rsvpPassTitle')}
+          subtitle={item.title}
+          footer={
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                disabled={rsvpBusy}
+                onClick={() => void handleCancelRsvp()}
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-danger/30 bg-surface px-4 text-xs font-semibold leading-[1.5] text-danger hover:bg-danger-surface disabled:opacity-50 sm:w-auto"
+              >
+                {t('cancelRsvpBtn')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRsvpSheetOpen(false);
+                  setShareOpen(true);
+                }}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-semibold leading-[1.5] text-white hover:bg-brand-hover sm:w-auto"
+              >
+                <Share2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>{t('shareLabel')}</span>
+              </button>
+            </div>
+          }
+        >
+          <div className="space-y-3 rounded-2xl border border-dashed border-brand/40 bg-info-surface p-5 text-center dark:border-info/40">
+            <p className="text-xs font-semibold uppercase tracking-wide text-brand dark:text-info">
+              {t('rsvpPassCodeLabel')}
+            </p>
+            <p className="text-3xl font-bold tracking-[0.25em] text-ink tabular-nums">
+              {item.myRsvpPassCode || '----'}
+            </p>
+            <p className="text-xs leading-[1.5] text-ink-secondary tabular-nums">
+              {formatEventDateTime(item.eventDateTime, locale)} · {item.venue}
+            </p>
+            <p className="text-xs leading-[1.5] text-muted">{t('rsvpPassHint')}</p>
+          </div>
+        </ActionBottomSheet>
+      )}
+
+      {pinConfig && (
+        <ActionBottomSheet
+          open={pinSheetOpen}
+          onClose={() => {
+            if (!pinBusy) setPinSheetOpen(false);
+          }}
+          busy={pinBusy}
+          title={t('pinSheetTitle')}
+          subtitle={t('pinSheetSubtitle', { fee: pinConfig.feeInr, days: pinConfig.pinDays })}
+          footer={
+            <button
+              type="button"
+              disabled={pinBusy}
+              onClick={() => void handleSubmitPinRequest()}
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold leading-[1.5] text-white hover:bg-brand-hover disabled:opacity-50"
+            >
+              {pinBusy && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />}
+              <span>{t('pinSubmitBtn')}</span>
+            </button>
+          }
+        >
+          <div className="space-y-3">
+            <div className="rounded-xl border border-line bg-surface-subtle p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-muted">{t('pinUpiLabel')}</p>
+                  <p className="truncate text-sm font-bold leading-[1.5] text-ink">
+                    {pinConfig.upiId}
+                  </p>
+                  <p className="text-xs text-ink-secondary">{pinConfig.upiName}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(pinConfig.upiId);
+                    showToast(t('pinUpiCopied'));
+                  }}
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl border border-line-strong bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
+                >
+                  <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <span>{t('copyLabel')}</span>
+                </button>
+              </div>
+              {pinConfig.qrImageUrl && (
+                <div className="mx-auto flex h-44 w-44 items-center justify-center overflow-hidden rounded-xl border border-line bg-surface p-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={pinConfig.qrImageUrl}
+                    alt={pinConfig.upiName}
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+              )}
+            </div>
+
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
+                {t('pinUtrLabel')}
+              </span>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={12}
+                value={pinUtr}
+                onChange={(e) => setPinUtr(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                placeholder="123456789012"
+                className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base font-semibold tracking-widest text-ink tabular-nums placeholder:text-muted focus:border-brand focus:outline-none"
+              />
+            </label>
+
+            {pinError && (
+              <p role="alert" className="text-xs font-semibold leading-[1.5] text-danger">
+                {pinError}
+              </p>
+            )}
+          </div>
+        </ActionBottomSheet>
+      )}
 
       <ActionBottomSheet
         open={reportOpen}
@@ -526,7 +935,7 @@ export function TownHubDetailClient({
         open={guestSheetOpen}
         onClose={() => setGuestSheetOpen(false)}
         title={t('guestPostTitle', { town: item.townName })}
-        subtitle={t('guestReportDesc')}
+        subtitle={guestReason === 'rsvp' ? t('guestRsvpDesc') : t('guestReportDesc')}
         footer={
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Link
@@ -549,7 +958,7 @@ export function TownHubDetailClient({
         <p className="text-xs leading-[1.55] text-ink-secondary">{t('pageSubtitle')}</p>
       </ActionBottomSheet>
 
-      {item.type === 'update' && item.partnerCredit && (
+      {(item.type === 'update' || item.type === 'event') && item.partnerCredit && (
         <ActionBottomSheet
           open={disclosureOpen}
           onClose={() => setDisclosureOpen(false)}
@@ -557,7 +966,7 @@ export function TownHubDetailClient({
           subtitle={item.partnerCredit.name}
         >
           <p className="text-sm leading-[1.6] text-ink-secondary">
-            {item.partnerCredit.note || item.sourceLabel}
+            {item.partnerCredit.note || (item.type === 'update' ? item.sourceLabel : item.organizerName)}
           </p>
         </ActionBottomSheet>
       )}

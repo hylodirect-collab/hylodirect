@@ -560,5 +560,15 @@ service cloud.firestore {
       // All reads and writes go strictly through Firebase Admin SDK API routes.
       allow read, write: if false;
     }
+
+    match /town_event_rsvps/{rsvpId} {
+      // All reads and writes go strictly through Firebase Admin SDK API routes.
+      allow read, write: if false;
+    }
+
+    match /town_pin_requests/{requestId} {
+      // All reads and writes go strictly through Firebase Admin SDK API routes.
+      allow read, write: if false;
+    }
   }
 }

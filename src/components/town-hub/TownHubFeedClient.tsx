@@ -7,15 +7,21 @@ import { useTranslations } from 'next-intl';
 import {
   AlertTriangle,
   Briefcase,
+  Calendar,
   ChevronLeft,
   Clock,
   Flag,
   Home,
+  Loader2,
   MapPin,
   Megaphone,
+  Pin,
   Plus,
   Share2,
+  ShoppingBag,
   Tag,
+  Ticket,
+  Users,
 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
@@ -37,6 +43,7 @@ import { apiFetch } from '@/lib/api/client';
 import { createSignInHref } from '@/lib/auth/return-to';
 import type {
   PublicTownListing,
+  TownEventListing,
   TownListingType,
   TownPulseSummary,
   TownReportReason,
@@ -47,6 +54,8 @@ interface TownHubFeedClientProps {
   locale: 'en' | 'kn';
 }
 
+type PostMode = 'rent' | 'flash_deal' | 'job' | 'buy_sell' | 'event' | 'alert';
+
 function formatUpdatedClock(iso: string | null | undefined, locale: 'en' | 'kn'): string | null {
   if (!iso) return null;
   const d = new Date(iso);
@@ -54,6 +63,16 @@ function formatUpdatedClock(iso: string | null | undefined, locale: 'en' | 'kn')
   return d.toLocaleTimeString(locale === 'kn' ? 'kn-IN' : 'en-IN', {
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'Asia/Kolkata',
+  });
+}
+
+function formatEventDateTime(iso: string, locale: 'en' | 'kn'): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString(locale === 'kn' ? 'kn-IN' : 'en-IN', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
     timeZone: 'Asia/Kolkata',
   });
 }
@@ -73,13 +92,15 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   const [error, setError] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [wizardOpen, setWizardOpen] = useState(false);
-  const [wizardInitialMode, setWizardInitialMode] = useState<'rent' | 'flash_deal' | 'job' | null>(null);
+  const [wizardInitialMode, setWizardInitialMode] = useState<PostMode | null>(null);
   const [guestSheetOpen, setGuestSheetOpen] = useState(false);
-  const [guestIntent, setGuestIntent] = useState<'post' | 'report'>('post');
-  const [guestPostMode, setGuestPostMode] = useState<'rent' | 'flash_deal' | 'job'>('rent');
+  const [guestIntent, setGuestIntent] = useState<'post' | 'report' | 'rsvp'>('post');
+  const [guestPostMode, setGuestPostMode] = useState<PostMode>('rent');
   const [shareListing, setShareListing] = useState<PublicTownListing | null>(null);
   const [reportTargetId, setReportTargetId] = useState<string | null>(null);
   const [reportingBusy, setReportingBusy] = useState(false);
+  const [rsvpSheetEvent, setRsvpSheetEvent] = useState<(Omit<TownEventListing, 'ownerUid'> & { myRsvpPassCode?: string; hasRsvped?: boolean }) | null>(null);
+  const [rsvpBusyId, setRsvpBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [savedIds, setSavedIds] = useState<Record<string, true>>({});
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
@@ -125,7 +146,8 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
       }
     });
 
-    void fetch(
+    const fetcher = user ? apiFetch : fetch;
+    void fetcher(
       `/api/v1/town-hub/listings?townId=${encodeURIComponent(townId)}&type=${encodeURIComponent(activeTab)}&limit=15`,
       { cache: 'no-store' }
     )
@@ -151,11 +173,10 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
     return () => {
       active = false;
     };
-  }, [townId, activeTab, reloadNonce]);
+  }, [townId, activeTab, reloadNonce, user]);
 
-  const handleOpenPost = (mode: 'rent' | 'flash_deal' | 'job' | null = null) => {
-    const resolvedMode: 'rent' | 'flash_deal' | 'job' =
-      mode === 'flash_deal' || mode === 'job' ? mode : 'rent';
+  const handleOpenPost = (mode: PostMode | null = null) => {
+    const resolvedMode: PostMode = mode || 'rent';
     if (!user) {
       setGuestIntent('post');
       setGuestPostMode(resolvedMode);
@@ -173,6 +194,83 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
       return;
     }
     setReportTargetId(listingId);
+  };
+
+  const handleEventRsvp = async (ev: PublicTownListing) => {
+    if (ev.type !== 'event') return;
+    if (!user) {
+      setGuestIntent('rsvp');
+      setGuestSheetOpen(true);
+      return;
+    }
+    if (ev.hasRsvped && ev.myRsvpPassCode) {
+      setRsvpSheetEvent(ev);
+      return;
+    }
+    setRsvpBusyId(ev.id);
+    try {
+      const res = await apiFetch(
+        `/api/v1/town-hub/listings/${encodeURIComponent(ev.id)}/rsvp`,
+        { method: 'POST' }
+      );
+      const json = (await res.json()) as {
+        passCode?: string;
+        rsvpCount?: number;
+        error?: string;
+      };
+      if (!res.ok || !json.passCode) {
+        showToast(json.error || t('rsvpError'));
+        return;
+      }
+      const updated = {
+        ...ev,
+        hasRsvped: true,
+        myRsvpPassCode: json.passCode,
+        rsvpCount: typeof json.rsvpCount === 'number' ? json.rsvpCount : ev.rsvpCount + 1,
+      };
+      setItems((prev) => prev.map((entry) => (entry.id === ev.id ? updated : entry)));
+      setRsvpSheetEvent(updated);
+    } catch {
+      showToast(t('rsvpError'));
+    } finally {
+      setRsvpBusyId(null);
+    }
+  };
+
+  const handleCancelRsvp = async (eventId: string) => {
+    setRsvpBusyId(eventId);
+    try {
+      const res = await apiFetch(
+        `/api/v1/town-hub/listings/${encodeURIComponent(eventId)}/rsvp`,
+        { method: 'DELETE' }
+      );
+      const json = (await res.json()) as { rsvpCount?: number; error?: string };
+      if (!res.ok) {
+        showToast(json.error || t('rsvpError'));
+        return;
+      }
+      setItems((prev) =>
+        prev.map((entry) =>
+          entry.id === eventId && entry.type === 'event'
+            ? {
+                ...entry,
+                hasRsvped: false,
+                myRsvpPassCode: undefined,
+                rsvpCount:
+                  typeof json.rsvpCount === 'number'
+                    ? json.rsvpCount
+                    : Math.max(0, entry.rsvpCount - 1),
+              }
+            : entry
+        )
+      );
+      setRsvpSheetEvent(null);
+      showToast(t('rsvpCancelled'));
+    } catch {
+      showToast(t('rsvpError'));
+    } finally {
+      setRsvpBusyId(null);
+    }
   };
 
   const handleSubmitReport = async (reason: TownReportReason) => {
@@ -215,7 +313,14 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   useEffect(() => {
     if (!user || typeof window === 'undefined') return;
     const postParam = new URLSearchParams(window.location.search).get('post');
-    if (postParam === 'rent' || postParam === 'flash_deal' || postParam === 'job') {
+    if (
+      postParam === 'rent' ||
+      postParam === 'flash_deal' ||
+      postParam === 'job' ||
+      postParam === 'buy_sell' ||
+      postParam === 'event' ||
+      postParam === 'alert'
+    ) {
       queueMicrotask(() => {
         setWizardInitialMode(postParam);
         setWizardOpen(true);
@@ -223,8 +328,9 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
     }
   }, [user]);
 
+  const urgentAlertCount = summary?.activeUrgentAlertsCount ?? 0;
   const severity: TownStripSeverity =
-    summary && summary.urgentUpdatesCount > 0
+    summary && (summary.urgentUpdatesCount > 0 || urgentAlertCount > 0)
       ? 'urgent'
       : summary && summary.advisoryUpdatesCount > 0
         ? 'advisory'
@@ -233,18 +339,23 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   const updatedClock = formatUpdatedClock(summary?.latestUpdatedAt, locale);
 
   const pulseSummaryText =
-    summary && (summary.activeUpdatesCount > 0 || summary.activeFlashDealsCount > 0)
-      ? t('pulseSummary', {
-          updates: summary.activeUpdatesCount,
-          deals: summary.activeFlashDealsCount,
-        })
-      : t('pulseAllClear', { town: townName || '...' });
+    urgentAlertCount > 0
+      ? t('pulseUrgentAlertSummary', { count: urgentAlertCount, town: townName || '...' })
+      : summary && (summary.activeUpdatesCount > 0 || summary.activeFlashDealsCount > 0)
+        ? t('pulseSummary', {
+            updates: summary.activeUpdatesCount,
+            deals: summary.activeFlashDealsCount,
+          })
+        : t('pulseAllClear', { town: townName || '...' });
 
   const tabs: Array<{ id: TownListingType; label: string; icon: typeof Megaphone }> = [
     { id: 'update', label: t('tabUpdates'), icon: Megaphone },
     { id: 'rent', label: t('tabRentals'), icon: Home },
     { id: 'flash_deal', label: t('tabDeals'), icon: Tag },
     { id: 'job', label: t('tabJobs'), icon: Briefcase },
+    { id: 'buy_sell', label: t('tabBuySell'), icon: ShoppingBag },
+    { id: 'event', label: t('tabEvents'), icon: Calendar },
+    { id: 'alert', label: t('tabAlerts'), icon: AlertTriangle },
   ];
 
   const expiryLabels = {
@@ -260,8 +371,8 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
       ? `/${locale}/town-hub?post=${guestPostMode}`
       : `/${locale}/town-hub`;
 
-  const defaultPostMode: 'rent' | 'flash_deal' | 'job' =
-    activeTab === 'flash_deal' ? 'flash_deal' : activeTab === 'job' ? 'job' : 'rent';
+  const defaultPostMode: PostMode =
+    activeTab === 'update' ? 'rent' : activeTab;
 
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-clip bg-canvas pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-ink">
@@ -308,7 +419,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3.5 text-sm font-semibold leading-[1.5] transition duration-150 ease-out ${
+                className={`relative inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-sm font-semibold leading-[1.5] transition duration-150 ease-out ${
                   active
                     ? 'text-brand dark:text-info'
                     : 'text-ink-secondary hover:text-ink'
@@ -368,7 +479,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             </button>
           </div>
         ) : loading ? (
-          activeTab === 'update' ? (
+          activeTab === 'update' || activeTab === 'alert' ? (
             <ListingSkeleton variant="notice" count={3} />
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -398,13 +509,37 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
               ctaLabel={t('postDealCta')}
               onCta={() => handleOpenPost('flash_deal')}
             />
-          ) : (
+          ) : activeTab === 'job' ? (
             <EmptyState
               icon={Briefcase}
               title={t('emptyJobsTitle', { town: townName })}
               description={t('emptyJobsDesc')}
               ctaLabel={t('postJobCta')}
               onCta={() => handleOpenPost('job')}
+            />
+          ) : activeTab === 'buy_sell' ? (
+            <EmptyState
+              icon={ShoppingBag}
+              title={t('emptyBuySellTitle', { town: townName })}
+              description={t('emptyBuySellDesc')}
+              ctaLabel={t('postBuySellCta')}
+              onCta={() => handleOpenPost('buy_sell')}
+            />
+          ) : activeTab === 'event' ? (
+            <EmptyState
+              icon={Calendar}
+              title={t('emptyEventsTitle', { town: townName })}
+              description={t('emptyEventsDesc')}
+              ctaLabel={t('postEventCta')}
+              onCta={() => handleOpenPost('event')}
+            />
+          ) : (
+            <EmptyState
+              icon={AlertTriangle}
+              title={t('emptyAlertsTitle', { town: townName })}
+              description={t('emptyAlertsDesc')}
+              ctaLabel={t('postAlertCta')}
+              onCta={() => handleOpenPost('alert')}
             />
           )
         ) : activeTab === 'update' ? (
@@ -532,43 +667,216 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
               );
             })}
           </div>
+        ) : activeTab === 'event' ? (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {items.map((item) => {
+              if (item.type !== 'event') return null;
+              const isBusy = rsvpBusyId === item.id;
+              return (
+                <article
+                  key={item.id}
+                  className="flex flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-line bg-surface"
+                >
+                  <Link href={`/${locale}/town-hub/event/${item.id}`} className="block min-w-0">
+                    {item.images.length > 0 && (
+                      <div className="aspect-[4/3] w-full overflow-hidden bg-surface-subtle">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.images[0].src}
+                          alt={item.images[0].alt}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    )}
+                    <div className="space-y-2 p-4 pb-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <StatusPill tone="success" className="leading-[1.5]">
+                          <Calendar className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          <span className="tabular-nums">{formatEventDateTime(item.eventDateTime, locale)}</span>
+                        </StatusPill>
+                      </div>
+                      <h2 className="line-clamp-2 text-base font-bold leading-[1.5] text-ink">
+                        {item.title}
+                      </h2>
+                      <p className="line-clamp-2 text-xs leading-[1.55] text-ink-secondary">
+                        {item.venue} · {item.area}
+                      </p>
+                      <div className="flex items-center gap-1.5 text-xs font-semibold leading-[1.5] text-ink-secondary tabular-nums">
+                        <Users className="h-4 w-4 text-muted" strokeWidth={1.75} aria-hidden="true" />
+                        <span>{t('goingCount', { count: item.rsvpCount })}</span>
+                      </div>
+                    </div>
+                  </Link>
+                  <div className="flex items-center gap-2 border-t border-line px-4 py-3">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => void handleEventRsvp(item)}
+                      className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold leading-[1.5] transition duration-150 ease-out active:scale-[0.98] disabled:opacity-50 ${
+                        item.hasRsvped
+                          ? 'border border-success/40 bg-success-surface text-success'
+                          : 'bg-brand text-white hover:bg-brand-hover'
+                      }`}
+                    >
+                      {isBusy ? (
+                        <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+                      ) : (
+                        <Ticket className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      )}
+                      <span>{item.hasRsvped ? t('viewPassBtn') : t('rsvpBtn')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t('shareLabel')}
+                      onClick={() => setShareListing(item)}
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-subtle text-ink hover:border-line-strong"
+                    >
+                      <Share2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : activeTab === 'alert' ? (
+          <div className="space-y-3">
+            {items.map((item) => {
+              if (item.type !== 'alert') return null;
+              const tone =
+                item.alertTag === 'Blood Donor'
+                  ? 'danger'
+                  : item.alertTag === 'Lost'
+                    ? 'accent'
+                    : 'info';
+              return (
+                <article
+                  key={item.id}
+                  className="space-y-3 rounded-2xl border border-line bg-surface p-4"
+                >
+                  <Link href={`/${locale}/town-hub/alert/${item.id}`} className="block space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StatusPill tone={tone} className="leading-[1.5]">
+                        <span>{t(`alertTags.${item.alertTag}`)}</span>
+                      </StatusPill>
+                      <ExpiryBadge expiresAt={item.expiresAt} now={nowMs} labels={expiryLabels} />
+                    </div>
+                    <h2 className="text-base font-bold leading-[1.5] text-ink">
+                      {item.title}
+                    </h2>
+                    <p className="line-clamp-3 text-sm leading-[1.6] text-ink-secondary">
+                      {item.description}
+                    </p>
+                    <p className="inline-flex items-center gap-1.5 text-xs font-medium leading-[1.5] text-muted">
+                      <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <span>{item.area}</span>
+                    </p>
+                  </Link>
+                  <div className="flex items-center gap-2 border-t border-line pt-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setShareListing(item)}
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface-subtle px-3 text-xs font-semibold leading-[1.5] text-ink hover:border-line-strong"
+                    >
+                      <Share2 className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <span>{t('shareLabel')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenReport(item.id)}
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-semibold leading-[1.5] text-ink-secondary hover:bg-surface-subtle"
+                    >
+                      <Flag className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <span>{t('reportShortLabel')}</span>
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {items.map((item) => {
               if (item.type === 'rent') {
                 return (
-                  <ListingCard
-                    key={item.id}
-                    media={item.images}
-                    mediaFallbackLabel={t('noPhoto')}
-                    title={item.title}
-                    priceLabel={t('rentPerMonth', {
-                      amount: formatInrAmount(item.rentAmount),
-                    })}
-                    mrpLabel={
-                      item.depositAmount
-                        ? t('depositLabel', { amount: formatInrAmount(item.depositAmount) })
-                        : undefined
-                    }
-                    metaPills={[t(`categories.${item.category}`)]}
-                    trustChecks={[t('trustDirectOwner')]}
-                    area={item.area}
-                    expiresAt={item.expiresAt}
-                    expiryNow={nowMs}
-                    expiryLabels={expiryLabels}
-                    isSaved={Boolean(savedIds[item.id])}
-                    saveLabel={t('saveLabel')}
-                    isInactive={item.isInactive}
-                    onSave={() =>
-                      setSavedIds((prev) => {
-                        const next = { ...prev };
-                        if (next[item.id]) delete next[item.id];
-                        else next[item.id] = true;
-                        return next;
-                      })
-                    }
-                    onOpen={() => router.push(`/${locale}/town-hub/rent/${item.id}`)}
-                  />
+                  <div key={item.id} className="relative">
+                    {item.isPinned && (
+                      <div className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-accent-surface px-2.5 py-0.5 text-xs font-semibold leading-[1.5] text-accent-ink">
+                        <Pin className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        <span>{t('pinnedBadge')}</span>
+                      </div>
+                    )}
+                    <ListingCard
+                      media={item.images}
+                      mediaFallbackLabel={t('noPhoto')}
+                      title={item.title}
+                      priceLabel={t('rentPerMonth', {
+                        amount: formatInrAmount(item.rentAmount),
+                      })}
+                      mrpLabel={
+                        item.depositAmount
+                          ? t('depositLabel', { amount: formatInrAmount(item.depositAmount) })
+                          : undefined
+                      }
+                      metaPills={[t(`categories.${item.category}`)]}
+                      trustChecks={[t('trustDirectOwner')]}
+                      area={item.area}
+                      expiresAt={item.expiresAt}
+                      expiryNow={nowMs}
+                      expiryLabels={expiryLabels}
+                      isSaved={Boolean(savedIds[item.id])}
+                      saveLabel={t('saveLabel')}
+                      isInactive={item.isInactive}
+                      onSave={() =>
+                        setSavedIds((prev) => {
+                          const next = { ...prev };
+                          if (next[item.id]) delete next[item.id];
+                          else next[item.id] = true;
+                          return next;
+                        })
+                      }
+                      onOpen={() => router.push(`/${locale}/town-hub/rent/${item.id}`)}
+                    />
+                  </div>
+                );
+              }
+              if (item.type === 'buy_sell') {
+                return (
+                  <div key={item.id} className="relative">
+                    {item.isPinned && (
+                      <div className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-accent-surface px-2.5 py-0.5 text-xs font-semibold leading-[1.5] text-accent-ink">
+                        <Pin className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        <span>{t('pinnedBadge')}</span>
+                      </div>
+                    )}
+                    <ListingCard
+                      media={item.images}
+                      mediaFallbackLabel={t('noPhoto')}
+                      title={item.title}
+                      priceLabel={formatInrAmount(item.priceAmount)}
+                      metaPills={[
+                        t(`buySellCategories.${item.itemCategory}`),
+                        t(`itemConditions.${item.condition}`),
+                      ]}
+                      trustChecks={[t('trustFaceToFacePickup')]}
+                      area={item.area}
+                      expiresAt={item.expiresAt}
+                      expiryNow={nowMs}
+                      expiryLabels={expiryLabels}
+                      isSaved={Boolean(savedIds[item.id])}
+                      saveLabel={t('saveLabel')}
+                      isInactive={item.isInactive}
+                      onSave={() =>
+                        setSavedIds((prev) => {
+                          const next = { ...prev };
+                          if (next[item.id]) delete next[item.id];
+                          else next[item.id] = true;
+                          return next;
+                        })
+                      }
+                      onOpen={() => router.push(`/${locale}/town-hub/buy_sell/${item.id}`)}
+                    />
+                  </div>
                 );
               }
               if (item.type === 'flash_deal') {
@@ -637,13 +945,63 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
       />
 
       <ActionBottomSheet
+        open={Boolean(rsvpSheetEvent)}
+        onClose={() => setRsvpSheetEvent(null)}
+        title={t('rsvpPassTitle')}
+        subtitle={rsvpSheetEvent?.title}
+        footer={
+          rsvpSheetEvent ? (
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                disabled={rsvpBusyId === rsvpSheetEvent.id}
+                onClick={() => void handleCancelRsvp(rsvpSheetEvent.id)}
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-danger/30 bg-surface px-4 text-xs font-semibold leading-[1.5] text-danger hover:bg-danger-surface disabled:opacity-50 sm:w-auto"
+              >
+                {t('cancelRsvpBtn')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const current = rsvpSheetEvent;
+                  setRsvpSheetEvent(null);
+                  setShareListing(current);
+                }}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-semibold leading-[1.5] text-white hover:bg-brand-hover sm:w-auto"
+              >
+                <Share2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>{t('shareLabel')}</span>
+              </button>
+            </div>
+          ) : null
+        }
+      >
+        {rsvpSheetEvent && (
+          <div className="space-y-3 rounded-2xl border border-dashed border-brand/40 bg-info-surface p-5 text-center dark:border-info/40">
+            <p className="text-xs font-semibold uppercase tracking-wide text-brand dark:text-info">
+              {t('rsvpPassCodeLabel')}
+            </p>
+            <p className="text-3xl font-bold tracking-[0.25em] text-ink tabular-nums">
+              {rsvpSheetEvent.myRsvpPassCode || '----'}
+            </p>
+            <p className="text-xs leading-[1.5] text-ink-secondary tabular-nums">
+              {formatEventDateTime(rsvpSheetEvent.eventDateTime, locale)} · {rsvpSheetEvent.venue}
+            </p>
+            <p className="text-xs leading-[1.5] text-muted">{t('rsvpPassHint')}</p>
+          </div>
+        )}
+      </ActionBottomSheet>
+
+      <ActionBottomSheet
         open={guestSheetOpen}
         onClose={() => setGuestSheetOpen(false)}
         title={t('guestPostTitle', { town: townName || t('pageTitle') })}
         subtitle={
           guestIntent === 'report'
             ? t('guestReportDesc')
-            : t('guestPostDesc', { town: townName || t('pageTitle') })
+            : guestIntent === 'rsvp'
+              ? t('guestRsvpDesc')
+              : t('guestPostDesc', { town: townName || t('pageTitle') })
         }
         footer={
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

@@ -1,9 +1,15 @@
 import type { NoticeCategory } from '@/lib/design-config';
 import {
+  TOWN_HUB_MAX_ALERT_IMAGES,
+  TOWN_HUB_MAX_BUY_SELL_IMAGES,
+  TOWN_HUB_MAX_EVENT_IMAGES,
   TOWN_HUB_MAX_FLASH_DEAL_IMAGES,
   TOWN_HUB_MAX_JOB_IMAGES,
   TOWN_HUB_MAX_RENT_IMAGES,
   TOWN_HUB_MAX_UPDATE_IMAGES,
+  type AlertTag,
+  type BuySellCategory,
+  type ItemCondition,
   type RentCategory,
   type SalaryPeriod,
   type TownListingImage,
@@ -18,6 +24,29 @@ export const VALID_LISTING_TYPES: readonly TownListingType[] = [
   'rent',
   'flash_deal',
   'job',
+  'buy_sell',
+  'event',
+  'alert',
+] as const;
+
+export const VALID_BUY_SELL_CATEGORIES: readonly BuySellCategory[] = [
+  'Bike',
+  'Phone',
+  'Furniture',
+  'Shop Gear',
+  'Other',
+] as const;
+
+export const VALID_ITEM_CONDITIONS: readonly ItemCondition[] = [
+  'Like New',
+  'Good',
+  'Fair',
+] as const;
+
+export const VALID_ALERT_TAGS: readonly AlertTag[] = [
+  'Lost',
+  'Found',
+  'Blood Donor',
 ] as const;
 
 export const VALID_NOTICE_CATEGORIES: readonly NoticeCategory[] = [
@@ -53,9 +82,37 @@ export const VALID_PATCH_ACTIONS: readonly TownListingPatchAction[] = [
   'renew_30d',
   'mark_filled',
   'renew_15d',
+  'mark_sold',
+  'approve_alert',
+  'reject_alert',
   'restore_active',
   'archive',
 ] as const;
+
+export function isValidBuySellCategory(value: unknown): value is BuySellCategory {
+  return (
+    typeof value === 'string' &&
+    (VALID_BUY_SELL_CATEGORIES as readonly string[]).includes(value)
+  );
+}
+
+export function isValidItemCondition(value: unknown): value is ItemCondition {
+  return (
+    typeof value === 'string' &&
+    (VALID_ITEM_CONDITIONS as readonly string[]).includes(value)
+  );
+}
+
+export function isValidAlertTag(value: unknown): value is AlertTag {
+  return (
+    typeof value === 'string' &&
+    (VALID_ALERT_TAGS as readonly string[]).includes(value)
+  );
+}
+
+export function isValidUtr(value: unknown): value is string {
+  return typeof value === 'string' && /^\d{12}$/.test(value.trim());
+}
 
 export function isValidListingType(value: unknown): value is TownListingType {
   return typeof value === 'string' && (VALID_LISTING_TYPES as readonly string[]).includes(value);
@@ -242,6 +299,46 @@ export type ValidatedCreatePayload =
       whatsappNumber?: string;
       isUrgentHiring: boolean;
       images: TownListingImage[];
+    }
+  | {
+      type: 'buy_sell';
+      townId: string;
+      townName: string;
+      itemCategory: BuySellCategory;
+      title: string;
+      description: string;
+      priceAmount: number;
+      condition: ItemCondition;
+      area: string;
+      contactPhone: string;
+      whatsappNumber?: string;
+      images: TownListingImage[];
+    }
+  | {
+      type: 'event';
+      townId: string;
+      townName: string;
+      title: string;
+      description: string;
+      eventDateTime: string;
+      venue: string;
+      area: string;
+      organizerName: string;
+      contactPhone?: string;
+      partnerCredit?: TownUpdatePartnerCredit;
+      images: TownListingImage[];
+    }
+  | {
+      type: 'alert';
+      townId: string;
+      townName: string;
+      alertTag: AlertTag;
+      title: string;
+      description: string;
+      area: string;
+      contactPhone: string;
+      whatsappNumber?: string;
+      images: TownListingImage[];
     };
 
 export function validateCreateTownListing(
@@ -426,6 +523,140 @@ export function validateCreateTownListing(
         contactPhone,
         ...(whatsappDigits ? { whatsappNumber: whatsappDigits } : {}),
         isUrgentHiring: Boolean(src.isUrgentHiring),
+        images,
+      },
+    };
+  }
+
+  if (type === 'buy_sell') {
+    if (!isValidBuySellCategory(src.itemCategory)) {
+      return { ok: false, error: 'Valid item category is required.', code: 'INVALID_CATEGORY' };
+    }
+    if (!isValidItemCondition(src.condition)) {
+      return { ok: false, error: 'Valid item condition is required.', code: 'INVALID_CONDITION' };
+    }
+    const title = cleanText(src.title, 120);
+    const description = cleanMultilineText(src.description, 1000);
+    const area = cleanText(src.area, 100);
+    const priceAmount = Math.round(Number(src.priceAmount));
+    const contactPhone = normalizeIndianPhoneDigits(src.contactPhone);
+    const whatsappDigits = normalizeIndianPhoneDigits(src.whatsappNumber);
+    if (title.length < 3) {
+      return { ok: false, error: 'Item title must be at least 3 characters.', code: 'INVALID_TITLE' };
+    }
+    if (!Number.isFinite(priceAmount) || priceAmount < 1 || priceAmount > 50_000_000) {
+      return { ok: false, error: 'Enter a valid selling price.', code: 'INVALID_PRICE' };
+    }
+    if (area.length < 2) {
+      return { ok: false, error: 'Area or landmark is required.', code: 'INVALID_AREA' };
+    }
+    if (!contactPhone) {
+      return { ok: false, error: 'Enter a valid 10-digit Indian mobile number.', code: 'INVALID_PHONE' };
+    }
+    const images = sanitizeTownImages(src.images, TOWN_HUB_MAX_BUY_SELL_IMAGES, title);
+    return {
+      ok: true,
+      data: {
+        type: 'buy_sell',
+        townId,
+        townName,
+        itemCategory: src.itemCategory,
+        title,
+        description,
+        priceAmount,
+        condition: src.condition,
+        area,
+        contactPhone,
+        ...(whatsappDigits ? { whatsappNumber: whatsappDigits } : {}),
+        images,
+      },
+    };
+  }
+
+  if (type === 'event') {
+    const title = cleanText(src.title, 120);
+    const description = cleanMultilineText(src.description, 1000);
+    const venue = cleanText(src.venue, 120);
+    const area = cleanText(src.area, 100);
+    const organizerName = cleanText(src.organizerName, 100);
+    const contactPhone = normalizeIndianPhoneDigits(src.contactPhone);
+    const eventMs = typeof src.eventDateTime === 'string' ? Date.parse(src.eventDateTime) : NaN;
+    if (title.length < 3) {
+      return { ok: false, error: 'Event title must be at least 3 characters.', code: 'INVALID_TITLE' };
+    }
+    if (!Number.isFinite(eventMs) || eventMs < Date.now() - 60 * 60 * 1000) {
+      return { ok: false, error: 'Enter a valid upcoming event date and time.', code: 'INVALID_EVENT_DATE' };
+    }
+    if (venue.length < 2) {
+      return { ok: false, error: 'Venue is required.', code: 'INVALID_VENUE' };
+    }
+    if (area.length < 2) {
+      return { ok: false, error: 'Area or landmark is required.', code: 'INVALID_AREA' };
+    }
+    if (organizerName.length < 2) {
+      return { ok: false, error: 'Organizer name is required.', code: 'INVALID_ORGANIZER' };
+    }
+    let partnerCredit: TownUpdatePartnerCredit | undefined;
+    if (src.partnerCredit && typeof src.partnerCredit === 'object') {
+      const pc = src.partnerCredit as Record<string, unknown>;
+      const name = cleanText(pc.name, 80);
+      const note = cleanText(pc.note, 240) || undefined;
+      if (name) partnerCredit = { name, ...(note ? { note } : {}) };
+    }
+    const images = sanitizeTownImages(src.images, TOWN_HUB_MAX_EVENT_IMAGES, title);
+    return {
+      ok: true,
+      data: {
+        type: 'event',
+        townId,
+        townName,
+        title,
+        description,
+        eventDateTime: new Date(eventMs).toISOString(),
+        venue,
+        area,
+        organizerName,
+        ...(contactPhone ? { contactPhone } : {}),
+        ...(partnerCredit ? { partnerCredit } : {}),
+        images,
+      },
+    };
+  }
+
+  if (type === 'alert') {
+    if (!isValidAlertTag(src.alertTag)) {
+      return { ok: false, error: 'Valid alert tag is required.', code: 'INVALID_ALERT_TAG' };
+    }
+    const title = cleanText(src.title, 120);
+    const description = cleanMultilineText(src.description, 800);
+    const area = cleanText(src.area, 100);
+    const contactPhone = normalizeIndianPhoneDigits(src.contactPhone);
+    const whatsappDigits = normalizeIndianPhoneDigits(src.whatsappNumber);
+    if (title.length < 3) {
+      return { ok: false, error: 'Alert title must be at least 3 characters.', code: 'INVALID_TITLE' };
+    }
+    if (description.length < 5) {
+      return { ok: false, error: 'Provide brief helpful details.', code: 'INVALID_DESCRIPTION' };
+    }
+    if (area.length < 2) {
+      return { ok: false, error: 'Area or landmark is required.', code: 'INVALID_AREA' };
+    }
+    if (!contactPhone) {
+      return { ok: false, error: 'Enter a valid 10-digit Indian mobile number.', code: 'INVALID_PHONE' };
+    }
+    const images = sanitizeTownImages(src.images, TOWN_HUB_MAX_ALERT_IMAGES, title);
+    return {
+      ok: true,
+      data: {
+        type: 'alert',
+        townId,
+        townName,
+        alertTag: src.alertTag,
+        title,
+        description,
+        area,
+        contactPhone,
+        ...(whatsappDigits ? { whatsappNumber: whatsappDigits } : {}),
         images,
       },
     };

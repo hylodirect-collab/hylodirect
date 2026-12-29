@@ -136,6 +136,23 @@ export function buildShareTextSummary(
     lines.push(
       `${formatInrAmount(listing.priceAmount)}${pct > 0 ? ` (${pct}% ${labels.offSuffix})` : ''} · ${listing.storeName}`
     );
+  } else if (listing.type === 'buy_sell') {
+    lines.push(`${labels.categoryLabel} · ${listing.townName}`);
+    lines.push(listing.title);
+    lines.push(`${formatInrAmount(listing.priceAmount)} (${listing.condition}) · ${listing.area}`);
+  } else if (listing.type === 'event') {
+    lines.push(`${labels.categoryLabel} · ${listing.townName}`);
+    lines.push(listing.title);
+    const when = new Date(listing.eventDateTime).toLocaleString('en-IN', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'Asia/Kolkata',
+    });
+    lines.push(`${when} · ${listing.venue}`);
+  } else if (listing.type === 'alert') {
+    lines.push(`${listing.alertTag.toUpperCase()} · ${listing.townName}`);
+    lines.push(listing.title);
+    lines.push(`${listing.area} — ${listing.description.slice(0, 100)}`);
   } else {
     const salary = formatSalaryRange(listing.salaryMin, listing.salaryMax, listing.salaryPeriod, {
       perMonth: labels.perMonth,
@@ -229,6 +246,10 @@ export async function renderTownHubSharePoster(
     drawPill(ctx, labels.urgentHiring.toUpperCase(), pillX, pillY, '#FFFBEB', '#92400E', '#FDE68A');
   } else if (listing.type === 'flash_deal') {
     drawPill(ctx, labels.categoryLabel, pillX, pillY, '#FFFBEB', '#92400E', '#FDE68A');
+  } else if (listing.type === 'alert' && listing.alertTag === 'Blood Donor') {
+    drawPill(ctx, labels.categoryLabel.toUpperCase(), pillX, pillY, '#FEF2F2', '#DC2626', '#FECACA');
+  } else if (listing.type === 'event') {
+    drawPill(ctx, labels.categoryLabel, pillX, pillY, '#ECFDF5', '#047857', '#A7F3D0');
   } else {
     drawPill(ctx, labels.categoryLabel, pillX, pillY, '#EFF6FF', '#1D4ED8', '#BFDBFE');
   }
@@ -320,6 +341,60 @@ export async function renderTownHubSharePoster(
     ctx.font = `600 28px ${FONT_FAMILY}`;
     ctx.fillText(`${listing.storeName}  ·  ${listing.area}`, PADDING + 32, cursorY + 116);
     cursorY += 212;
+  } else if (listing.type === 'buy_sell') {
+    drawRoundedRect(ctx, PADDING, cursorY, contentWidth, 168, 24);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fill();
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#1E3A8A';
+    ctx.font = `700 56px ${FONT_FAMILY}`;
+    ctx.fillText(formatInrAmount(listing.priceAmount), PADDING + 32, cursorY + 32);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = `500 28px ${FONT_FAMILY}`;
+    ctx.fillText(`${listing.condition}  ·  ${listing.area}`, PADDING + 32, cursorY + 112);
+    cursorY += 204;
+  } else if (listing.type === 'event') {
+    const when = new Date(listing.eventDateTime).toLocaleString('en-IN', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'Asia/Kolkata',
+    });
+    drawRoundedRect(ctx, PADDING, cursorY, contentWidth, 176, 24);
+    ctx.fillStyle = '#ECFDF5';
+    ctx.fill();
+    ctx.strokeStyle = '#A7F3D0';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#047857';
+    ctx.font = `700 38px ${FONT_FAMILY}`;
+    ctx.fillText(when, PADDING + 32, cursorY + 32);
+
+    ctx.fillStyle = '#0F172A';
+    ctx.font = `600 28px ${FONT_FAMILY}`;
+    ctx.fillText(`${listing.venue}  ·  ${listing.area}`, PADDING + 32, cursorY + 108);
+    cursorY += 212;
+  } else if (listing.type === 'alert') {
+    ctx.fillStyle = '#475569';
+    ctx.font = `400 32px ${FONT_FAMILY}`;
+    const descLines = wrapLines(ctx, listing.description, contentWidth, 4);
+    for (const line of descLines) {
+      ctx.fillText(line, PADDING, cursorY);
+      cursorY += 48;
+    }
+    cursorY += 20;
+    drawRoundedRect(ctx, PADDING, cursorY, contentWidth, 84, 20);
+    ctx.fillStyle = listing.alertTag === 'Blood Donor' ? '#FEF2F2' : '#F1F5F9';
+    ctx.fill();
+    ctx.fillStyle = listing.alertTag === 'Blood Donor' ? '#DC2626' : '#0F172A';
+    ctx.font = `600 30px ${FONT_FAMILY}`;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${listing.alertTag}  ·  ${listing.area}`.slice(0, 56), PADDING + 28, cursorY + 42);
+    cursorY += 108;
   } else {
     const salaryText = formatSalaryRange(
       listing.salaryMin,
@@ -375,7 +450,10 @@ export async function renderTownHubSharePoster(
   ctx.lineTo(CANVAS_SIZE - PADDING, footerTop);
   ctx.stroke();
 
-  const partnerName = listing.type === 'update' ? listing.partnerCredit?.name : undefined;
+  const partnerName =
+    listing.type === 'update' || listing.type === 'event'
+      ? listing.partnerCredit?.name
+      : undefined;
   ctx.textBaseline = 'top';
   if (partnerName) {
     ctx.fillStyle = '#047857';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Archive, Database, Flag, ImagePlus, Loader2, Megaphone, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { AlertTriangle, Archive, Check, Database, Flag, ImagePlus, Loader2, Megaphone, Pencil, Pin, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
@@ -9,8 +9,8 @@ import { StatusPill } from '@/components/common/BrandUI';
 import { apiFetch } from '@/lib/api/client';
 import { NOTICE_CATEGORY_STYLES, type NoticeCategory } from '@/lib/design-config';
 import { uploadTownHubPhoto } from '@/lib/town-hub/compress-image';
-import type { PublicTownListing, TownListingImage } from '@/lib/town-hub/types';
-import { VALID_NOTICE_CATEGORIES } from '@/lib/town-hub/validation';
+import type { PublicTownListing, TownListingImage, TownPinRequest } from '@/lib/town-hub/types';
+import { formatInrAmount, VALID_NOTICE_CATEGORIES } from '@/lib/town-hub/validation';
 
 export function AdminTownUpdatesManager() {
   const tSeed = useTranslations('townHubSeed');
@@ -21,6 +21,8 @@ export function AdminTownUpdatesManager() {
   const [selectedTownId, setSelectedTownId] = useState<string>('');
   const [items, setItems] = useState<PublicTownListing[]>([]);
   const [flaggedItems, setFlaggedItems] = useState<PublicTownListing[]>([]);
+  const [pendingAlerts, setPendingAlerts] = useState<PublicTownListing[]>([]);
+  const [pinRequests, setPinRequests] = useState<TownPinRequest[]>([]);
   const [loading, setLoading] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [category, setCategory] = useState<NoticeCategory>('Power');
@@ -50,13 +52,21 @@ export function AdminTownUpdatesManager() {
     if (!townId) return;
     setLoading(true);
     try {
-      const [updatesRes, flaggedRes] = await Promise.all([
+      const [updatesRes, flaggedRes, alertsRes, pinRes] = await Promise.all([
         apiFetch(
           `/api/v1/town-hub/listings?townId=${encodeURIComponent(townId)}&type=update&includeAll=1&limit=15`,
           { cache: 'no-store' }
         ),
         apiFetch(
           `/api/v1/town-hub/listings?townId=${encodeURIComponent(townId)}&flagged=1`,
+          { cache: 'no-store' }
+        ),
+        apiFetch(
+          `/api/v1/town-hub/listings?townId=${encodeURIComponent(townId)}&pendingAlerts=1`,
+          { cache: 'no-store' }
+        ),
+        apiFetch(
+          `/api/v1/town-hub/listings?townId=${encodeURIComponent(townId)}&pinRequests=1`,
           { cache: 'no-store' }
         ),
       ]);
@@ -67,6 +77,14 @@ export function AdminTownUpdatesManager() {
       if (flaggedRes.ok) {
         const json = (await flaggedRes.json()) as { items?: PublicTownListing[] };
         setFlaggedItems(Array.isArray(json.items) ? json.items : []);
+      }
+      if (alertsRes.ok) {
+        const json = (await alertsRes.json()) as { items?: PublicTownListing[] };
+        setPendingAlerts(Array.isArray(json.items) ? json.items : []);
+      }
+      if (pinRes.ok) {
+        const json = (await pinRes.json()) as { items?: TownPinRequest[] };
+        setPinRequests(Array.isArray(json.items) ? json.items : []);
       }
     } finally {
       setLoading(false);
@@ -181,6 +199,27 @@ export function AdminTownUpdatesManager() {
     if (res.ok) await loadUpdates(selectedTownId);
   };
 
+  const handleAlertDecision = async (id: string, action: 'approve_alert' | 'reject_alert') => {
+    const res = await apiFetch(`/api/v1/town-hub/listings/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action }),
+    });
+    if (res.ok) await loadUpdates(selectedTownId);
+  };
+
+  const handlePinDecision = async (requestId: string, action: 'approve' | 'reject') => {
+    const res = await apiFetch(
+      `/api/v1/admin/town-hub/pin-requests/${encodeURIComponent(requestId)}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action }),
+      }
+    );
+    if (res.ok) await loadUpdates(selectedTownId);
+  };
+
   const selectedTownName =
     config.cities?.[selectedTownId]?.name?.en || selectedTownId;
 
@@ -199,7 +238,16 @@ export function AdminTownUpdatesManager() {
       });
       const json = (await res.json()) as {
         error?: string;
-        seeded?: { updates: number; rentals: number; flashDeals: number; jobs?: number; total: number };
+        seeded?: {
+          updates: number;
+          rentals: number;
+          flashDeals: number;
+          jobs?: number;
+          buySell?: number;
+          events?: number;
+          alerts?: number;
+          total: number;
+        };
       };
       if (!res.ok || !json.seeded) {
         setSeedFeedback(json.error || tSeed('errorSeed'));
@@ -212,6 +260,9 @@ export function AdminTownUpdatesManager() {
           rentals: json.seeded.rentals,
           deals: json.seeded.flashDeals,
           jobs: json.seeded.jobs ?? 0,
+          buySell: json.seeded.buySell ?? 0,
+          events: json.seeded.events ?? 0,
+          alerts: json.seeded.alerts ?? 0,
         })
       );
       await loadUpdates(selectedTownId);
@@ -453,6 +504,126 @@ export function AdminTownUpdatesManager() {
 
         {msg && <p className="text-xs font-semibold text-brand dark:text-info">{msg}</p>}
       </form>
+
+      <div className="space-y-2 rounded-2xl border border-line bg-surface p-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-danger" strokeWidth={1.75} aria-hidden="true" />
+            <h3 className="text-sm font-semibold leading-[1.5] text-ink">
+              {tSeed('pendingAlertsTitle')}
+            </h3>
+          </div>
+          <StatusPill tone={pendingAlerts.length > 0 ? 'danger' : 'neutral'}>
+            {pendingAlerts.length}
+          </StatusPill>
+        </div>
+        {pendingAlerts.length === 0 ? (
+          <p className="text-xs leading-[1.5] text-muted">{tSeed('pendingAlertsEmpty')}</p>
+        ) : (
+          <div className="space-y-2">
+            {pendingAlerts.map((alertItem) => {
+              if (alertItem.type !== 'alert') return null;
+              return (
+                <div
+                  key={alertItem.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-subtle p-3"
+                >
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <StatusPill tone={alertItem.alertTag === 'Blood Donor' ? 'danger' : 'accent'}>
+                        {alertItem.alertTag}
+                      </StatusPill>
+                      <span className="text-xs text-muted">{alertItem.area}</span>
+                    </div>
+                    <p className="truncate text-sm font-semibold leading-[1.5] text-ink">
+                      {alertItem.title}
+                    </p>
+                    <p className="line-clamp-2 text-xs leading-[1.5] text-ink-secondary">
+                      {alertItem.description}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => void handleAlertDecision(alertItem.id, 'approve_alert')}
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-brand px-3 text-xs font-semibold text-white hover:bg-brand-hover"
+                    >
+                      <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                      <span>{tSeed('approveLiveBtn')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={tSeed('rejectBtn')}
+                      onClick={() => void handleAlertDecision(alertItem.id, 'reject_alert')}
+                      className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-surface text-danger hover:bg-danger-surface"
+                    >
+                      <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-2 rounded-2xl border border-line bg-surface p-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Pin className="h-4 w-4 text-accent-ink" strokeWidth={1.75} aria-hidden="true" />
+            <h3 className="text-sm font-semibold leading-[1.5] text-ink">
+              {tSeed('pinRequestsTitle')}
+            </h3>
+          </div>
+          <StatusPill tone={pinRequests.length > 0 ? 'accent' : 'neutral'}>
+            {pinRequests.length}
+          </StatusPill>
+        </div>
+        {pinRequests.length === 0 ? (
+          <p className="text-xs leading-[1.5] text-muted">{tSeed('pinRequestsEmpty')}</p>
+        ) : (
+          <div className="space-y-2">
+            {pinRequests.map((req) => (
+              <div
+                key={req.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-subtle p-3"
+              >
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <StatusPill tone="accent">
+                      <span className="tabular-nums">{formatInrAmount(req.amount)}</span>
+                    </StatusPill>
+                    <span className="text-xs font-semibold text-ink tabular-nums">
+                      UTR: {req.utr}
+                    </span>
+                  </div>
+                  <p className="truncate text-sm font-semibold leading-[1.5] text-ink">
+                    {req.listingTitle}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => void handlePinDecision(req.id, 'approve')}
+                    className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-brand px-3 text-xs font-semibold text-white hover:bg-brand-hover"
+                  >
+                    <Pin className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    <span>{tSeed('approvePinBtn')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={tSeed('rejectBtn')}
+                    onClick={() => void handlePinDecision(req.id, 'reject')}
+                    className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-surface text-danger hover:bg-danger-surface"
+                  >
+                    <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="space-y-2 rounded-2xl border border-line bg-surface p-4">
         <div className="flex items-center justify-between gap-2">

@@ -96,9 +96,32 @@ export async function GET(req: NextRequest) {
       if (dirty > 0) await batch.commit();
     }
 
+    // 3. Unpin any listing where isPinned == true && pinnedUntil <= now
+    const unpinSnap = await adminDb
+      .collection(TOWN_LISTINGS_COLLECTION)
+      .where('isPinned', '==', true)
+      .where('pinnedUntil', '<=', nowIso)
+      .limit(200)
+      .get();
+
+    let unpinnedCount = 0;
+    if (!unpinSnap.empty) {
+      const batch = adminDb.batch();
+      for (const doc of unpinSnap.docs) {
+        batch.update(doc.ref, {
+          isPinned: false,
+          pinnedUntil: FieldValue.delete(),
+          updatedAt: nowIso,
+        });
+        unpinnedCount += 1;
+      }
+      await batch.commit();
+    }
+
     return NextResponse.json({
       ok: true,
       expiredCount,
+      unpinnedCount,
       queuedMediaCount,
       checkedAt: nowIso,
     });

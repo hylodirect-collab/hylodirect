@@ -50,7 +50,13 @@ export function TownHubShareSheet({
           ? t(`categories.${item.category}`)
           : item.type === 'flash_deal'
             ? t('tabDeals')
-            : t('tabJobs'),
+            : item.type === 'buy_sell'
+              ? t(`buySellCategories.${item.itemCategory}`)
+              : item.type === 'event'
+                ? t('tabEvents')
+                : item.type === 'alert'
+                  ? t(`alertTags.${item.alertTag}`)
+                  : t('tabJobs'),
   });
 
   useEffect(() => {
@@ -83,7 +89,13 @@ export function TownHubShareSheet({
             ? t(`categories.${listing.category}`)
             : listing.type === 'flash_deal'
               ? t('tabDeals')
-              : t('tabJobs'),
+              : listing.type === 'buy_sell'
+                ? t(`buySellCategories.${listing.itemCategory}`)
+                : listing.type === 'event'
+                  ? t('tabEvents')
+                  : listing.type === 'alert'
+                    ? t(`alertTags.${listing.alertTag}`)
+                    : t('tabJobs'),
     };
 
     void renderTownHubSharePoster(listing, canonicalUrl, labels)

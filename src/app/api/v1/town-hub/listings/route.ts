@@ -9,9 +9,12 @@ import {
 import { adminDb } from '@/lib/firebase/admin';
 import {
   findOwnedStoreContext,
+  getTownHubPinPaymentInfo,
   getTownPulseSummary,
   queryActiveTownListings,
   queryFlaggedTownListings,
+  queryPendingAlerts,
+  queryPendingPinRequests,
   toPublicTownListing,
 } from '@/lib/town-hub/store.server';
 import {
@@ -61,6 +64,34 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(
         { items: flagged },
         { headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
+    if (sp.get('pendingAlerts') === '1') {
+      const identity = await requireApiIdentity(req);
+      requireAdminRole(identity);
+      const alerts = await queryPendingAlerts(townId);
+      return NextResponse.json(
+        { items: alerts },
+        { headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
+    if (sp.get('pinRequests') === '1') {
+      const identity = await requireApiIdentity(req);
+      requireAdminRole(identity);
+      const pinRequests = await queryPendingPinRequests(townId);
+      return NextResponse.json(
+        { items: pinRequests },
+        { headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
+    if (sp.get('pinConfig') === '1') {
+      const pinConfig = await getTownHubPinPaymentInfo();
+      return NextResponse.json(
+        { pinConfig },
+        { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120' } }
       );
     }
 
@@ -247,6 +278,125 @@ export async function POST(req: NextRequest) {
             viewerUid: identity.uid,
             viewerIsAdmin: isAdmin,
           }),
+        },
+        { status: 201 }
+      );
+    }
+
+    if (data.type === 'buy_sell') {
+      const expiresAt = new Date(now.getTime() + 30 * DAY_MS).toISOString();
+      const ttlDeleteAt = new Date(now.getTime() + 60 * DAY_MS).toISOString();
+
+      const record: TownListing = {
+        id: docRef.id,
+        townId: data.townId,
+        townName: data.townName,
+        type: 'buy_sell',
+        status: 'active',
+        isPinned: false,
+        itemCategory: data.itemCategory,
+        title: data.title,
+        description: data.description,
+        priceAmount: data.priceAmount,
+        condition: data.condition,
+        area: data.area,
+        contactPhone: data.contactPhone,
+        ...(data.whatsappNumber ? { whatsappNumber: data.whatsappNumber } : {}),
+        pickupOnly: true,
+        images: data.images,
+        ownerUid: identity.uid,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        expiresAt,
+        ttlDeleteAt,
+      };
+      await docRef.set(record);
+      return NextResponse.json(
+        {
+          item: toPublicTownListing(record, {
+            nowMs: now.getTime(),
+            viewerUid: identity.uid,
+            viewerIsAdmin: isAdmin,
+          }),
+        },
+        { status: 201 }
+      );
+    }
+
+    if (data.type === 'event') {
+      const eventMs = Date.parse(data.eventDateTime);
+      const expiresAt = new Date(eventMs + 6 * 60 * 60 * 1000).toISOString();
+      const ttlDeleteAt = new Date(eventMs + 30 * DAY_MS).toISOString();
+
+      const record: TownListing = {
+        id: docRef.id,
+        townId: data.townId,
+        townName: data.townName,
+        type: 'event',
+        status: 'active',
+        isPinned: false,
+        title: data.title,
+        description: data.description,
+        eventDateTime: data.eventDateTime,
+        venue: data.venue,
+        area: data.area,
+        organizerName: data.organizerName,
+        ...(data.contactPhone ? { contactPhone: data.contactPhone } : {}),
+        ...(data.partnerCredit ? { partnerCredit: data.partnerCredit } : {}),
+        rsvpCount: 0,
+        images: data.images,
+        ownerUid: identity.uid,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        expiresAt,
+        ttlDeleteAt,
+      };
+      await docRef.set(record);
+      return NextResponse.json(
+        {
+          item: toPublicTownListing(record, {
+            nowMs: now.getTime(),
+            viewerUid: identity.uid,
+            viewerIsAdmin: isAdmin,
+          }),
+        },
+        { status: 201 }
+      );
+    }
+
+    if (data.type === 'alert') {
+      const expiresAt = new Date(now.getTime() + 15 * DAY_MS).toISOString();
+      const ttlDeleteAt = new Date(now.getTime() + 45 * DAY_MS).toISOString();
+
+      const record: TownListing = {
+        id: docRef.id,
+        townId: data.townId,
+        townName: data.townName,
+        type: 'alert',
+        status: isAdmin ? 'active' : 'pending_approval',
+        isPinned: false,
+        alertTag: data.alertTag,
+        title: data.title,
+        description: data.description,
+        area: data.area,
+        contactPhone: data.contactPhone,
+        ...(data.whatsappNumber ? { whatsappNumber: data.whatsappNumber } : {}),
+        images: data.images,
+        ownerUid: identity.uid,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        expiresAt,
+        ttlDeleteAt,
+      };
+      await docRef.set(record);
+      return NextResponse.json(
+        {
+          item: toPublicTownListing(record, {
+            nowMs: now.getTime(),
+            viewerUid: identity.uid,
+            viewerIsAdmin: isAdmin,
+          }),
+          requiresApproval: !isAdmin,
         },
         { status: 201 }
       );
