@@ -23,7 +23,8 @@ import { SmartBackButton } from '@/components/navigation/SmartBackButton';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
 import { HyloProductDetailSkeleton } from '@/components/common/HyloSkeletons';
-import { ProductImageGallery } from '@/components/storefront/ProductImageGallery';
+import { StatusPill } from '@/components/common/BrandUI';
+import { MediaCarousel } from '@/components/town-hub/ui/MediaCarousel';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import {
   StickyBar,
@@ -457,7 +458,7 @@ export default function ProductPage({
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center">
         <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{pageError || (isKn ? 'ಉತ್ಪನ್ನ ಕಂಡುಬಂದಿಲ್ಲ.' : 'Product not found.')}</p>
-        <Link href={`/${locale}`} className="text-sm font-bold text-[#1E3A8A] dark:text-blue-300 underline">{isKn ? 'ಮಾರುಕಟ್ಟೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to market'}</Link>
+        <Link href={`/${locale}`} className="text-sm font-semibold leading-[1.5] text-brand underline dark:text-info">{isKn ? 'ಮಾರುಕಟ್ಟೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to market'}</Link>
       </div>
     );
   }
@@ -504,7 +505,7 @@ export default function ProductPage({
           />
           <div className="flex items-center gap-2.5">
             {cartCount > 0 && (
-              <Link href={`/${locale}/cart`} className="hidden min-h-10 items-center gap-2 rounded-xl bg-[#1E3A8A] px-3 text-xs font-bold text-white sm:inline-flex">
+              <Link href={`/${locale}/cart`} className="hidden min-h-[44px] items-center gap-2 rounded-xl bg-brand px-3.5 text-xs font-semibold leading-[1.5] text-white tabular-nums sm:inline-flex">
                 <ShoppingBag className="h-4 w-4" />
                 {isKn ? `ಬುಟ್ಟಿ (${cartCount}) · ₹${cartTotal}` : `Cart (${cartCount}) · ₹${cartTotal}`}
               </Link>
@@ -522,15 +523,15 @@ export default function ProductPage({
       >
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-xs font-extrabold text-slate-900 dark:text-slate-100">{productName}</p>
-            <p className="text-xs font-bold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
+            <p className="truncate text-xs font-bold leading-[1.5] text-ink">{productName}</p>
+            <p className="text-xs font-semibold leading-[1.5] text-brand tabular-nums dark:text-info">
               ₹{item.sellingPrice} · {item.unit} · {canOrder ? (isKn ? 'ಲಭ್ಯವಿದೆ' : 'In stock') : (isKn ? 'ಲಭ್ಯವಿಲ್ಲ' : 'Unavailable')}
             </p>
           </div>
           <div className="hidden items-center gap-2 sm:flex">
             <WishlistButton itemId={item.id} locale={locale} className="h-10 w-10" />
             {inCartQty > 0 ? (
-              <div className="inline-flex h-11 items-center rounded-xl bg-[#1E3A8A] text-white shadow-sm">
+              <div className="inline-flex h-11 items-center rounded-xl bg-brand text-white">
                 <button
                   type="button"
                   aria-label="Decrease cart quantity"
@@ -539,7 +540,7 @@ export default function ProductPage({
                 >
                   <Minus className="h-3.5 w-3.5" />
                 </button>
-                <span className="min-w-8 text-center text-xs font-extrabold tabular-nums">
+                <span className="min-w-8 text-center text-xs font-bold leading-[1.5] tabular-nums">
                   {inCartQty}
                 </span>
                 <button
@@ -549,7 +550,7 @@ export default function ProductPage({
                   onClick={() => updateCartQty(item.id, 1)}
                   className="flex h-full w-10 items-center justify-center rounded-r-xl hover:bg-white/10 disabled:opacity-45"
                 >
-                  <Plus className="h-3.5 w-3.5 text-[#F59E0B]" />
+                  <Plus className="h-3.5 w-3.5 text-accent" strokeWidth={2} />
                 </button>
               </div>
             ) : (
@@ -577,11 +578,19 @@ export default function ProductPage({
         {pageError && <p role="alert" className="rounded-xl bg-rose-50 dark:bg-rose-950/40 p-3 text-sm text-rose-700 dark:text-rose-300">{pageError}</p>}
 
         <section className="grid gap-5 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
-          <div className="relative overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-            <ProductImageGallery
-              imageUrl={item.imageUrl}
-              images={item.images}
-              alt={productName}
+          <div className="relative overflow-hidden rounded-2xl border border-line bg-surface">
+            <MediaCarousel
+              images={
+                (Array.isArray(item.images) && item.images.length > 0
+                  ? item.images.filter((img) => typeof img === 'string' && img.trim().length > 0)
+                  : item.imageUrl
+                    ? [item.imageUrl]
+                    : []
+                ).map((src) => ({ src: resolveProductImage(src, 'detail'), alt: productName }))
+              }
+              fallbackLabel={productName}
+              priority
+              imageClassName="object-contain bg-surface-subtle p-2"
             />
             <div className="absolute right-4 top-4 z-10 flex flex-col gap-2">
               <WishlistButton itemId={item.id} locale={locale} className="h-10 w-10 border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 shadow-sm" />
@@ -599,14 +608,14 @@ export default function ProductPage({
           <div className="space-y-5">
             <div>
               <p className="hd-eyebrow">{storeName}</p>
-              <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 dark:text-slate-50 sm:text-3xl">{productName}</h1>
+              <h1 className="mt-2 text-xl font-bold leading-[1.45] text-ink sm:text-2xl">{productName}</h1>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
                 {productName} · {item.unit}
               </p>
               <div className="mt-3 flex items-center gap-2 text-sm">
                 {hasDisplayableRating(averageRating, reviews.length) ? (
                   <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 font-bold text-amber-900 dark:text-amber-200 tabular-nums">
-                    <Star className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]" aria-hidden="true" />
+                    <Star className="h-4 w-4 fill-accent text-accent" strokeWidth={1.75} aria-hidden="true" />
                     {averageRating.toFixed(1)}
                   </span>
                 ) : (
@@ -622,11 +631,11 @@ export default function ProductPage({
 
             <div className="rounded-2xl border border-line bg-surface p-4">
               <div className="flex flex-wrap items-baseline gap-2">
-                <span className="text-2xl font-extrabold text-[#1E3A8A] dark:text-blue-300">₹{item.sellingPrice}</span>
+                <span className="text-2xl font-bold leading-[1.45] text-brand tabular-nums dark:text-info">₹{item.sellingPrice}</span>
                 {item.mrp > item.sellingPrice && (
                   <>
-                    <span className="text-sm text-slate-400 line-through">₹{item.mrp}</span>
-                    <span className="rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                    <span className="text-sm leading-[1.5] text-muted line-through tabular-nums">₹{item.mrp}</span>
+                    <span className="rounded-full bg-success-surface px-2.5 py-0.5 text-xs font-semibold leading-[1.5] text-success tabular-nums">
                       Save ₹{item.mrp - item.sellingPrice}
                     </span>
                   </>
@@ -651,8 +660,11 @@ export default function ProductPage({
             </div>
 
             {variants.length > 1 && (
-              <section aria-label={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆಗಳು' : 'Product variants'}>
-                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">{isKn ? 'ಗಾತ್ರ / ಆಯ್ಕೆ' : 'Size / option'}</h2>
+              <section aria-label={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆಗಳು' : 'Product variants'} className="border-t border-line pt-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-semibold leading-[1.5] text-ink">{isKn ? 'ಗಾತ್ರ / ಆಯ್ಕೆ' : 'Size / option'}</h2>
+                  <StatusPill tone="neutral">{isKn ? '1 ಆಯ್ಕೆಮಾಡಿ' : 'Pick 1'}</StatusPill>
+                </div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {variants.map((variant) => {
                     const label = (isKn ? variant.variantLabel?.kn : variant.variantLabel?.en) || variant.unit;
@@ -663,8 +675,8 @@ export default function ProductPage({
                         aria-current={variant.id === item.id ? 'true' : undefined}
                         className={`rounded-xl border px-3 py-2 text-sm font-bold ${
                           variant.id === item.id
-                            ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-white'
-                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-[#1E3A8A] dark:hover:border-blue-400'
+                            ? 'border-brand bg-brand text-white dark:border-info dark:bg-info dark:text-canvas'
+                            : 'border-line bg-surface text-ink-secondary hover:border-line-strong'
                         }`}
                       >
                         {label}
@@ -684,7 +696,7 @@ export default function ProductPage({
 
             <div className="space-y-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
               <p className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300">
-                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
+                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-brand dark:text-info" strokeWidth={1.75} />
                 <span>
                   {store.hasOwnDelivery
                     ? isKn ? `ಅಂಗಡಿ ಡೆಲಿವರಿ ₹${store.deliveryFee}${store.freeDeliveryMinCart ? ` · ₹${store.freeDeliveryMinCart} ಮೇಲ್ಪಟ್ಟರೆ ಉಚಿತ` : ''}` : `Store delivery ₹${store.deliveryFee}${store.freeDeliveryMinCart ? ` · free above ₹${store.freeDeliveryMinCart}` : ''}`
@@ -709,7 +721,7 @@ export default function ProductPage({
                   >
                     <Minus className="h-3.5 w-3.5" />
                   </button>
-                  <span className="min-w-6 text-center text-sm font-extrabold tabular-nums">{qtyToAdd}</span>
+                  <span className="min-w-6 text-center text-sm font-bold leading-[1.5] tabular-nums">{qtyToAdd}</span>
                   <button
                     type="button"
                     aria-label="Increase quantity"
@@ -722,7 +734,7 @@ export default function ProductPage({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {inCartQty > 0 ? (
-                  <div className="flex min-h-11 items-center justify-between rounded-xl bg-[#1E3A8A] px-2 text-white shadow-sm">
+                  <div className="flex min-h-[48px] items-center justify-between rounded-xl bg-brand px-2 text-white">
                     <button
                       type="button"
                       aria-label="Decrease cart quantity"
@@ -731,7 +743,7 @@ export default function ProductPage({
                     >
                       <Minus className="h-4 w-4" />
                     </button>
-                    <span className="text-xs font-extrabold tabular-nums">
+                    <span className="text-xs font-bold leading-[1.5] tabular-nums">
                       {isKn ? `ಬುಟ್ಟಿಯಲ್ಲಿ (${inCartQty})` : `In Cart (${inCartQty})`}
                     </span>
                     <button
@@ -741,7 +753,7 @@ export default function ProductPage({
                       onClick={() => updateCartQty(item.id, 1)}
                       className="flex h-9 w-10 items-center justify-center rounded-lg hover:bg-white/10 disabled:opacity-45"
                     >
-                      <Plus className="h-4 w-4 text-[#F59E0B]" />
+                      <Plus className="h-4 w-4 text-accent" strokeWidth={2} />
                     </button>
                   </div>
                 ) : (
@@ -787,7 +799,7 @@ export default function ProductPage({
         <section id="reviews" className="space-y-4">
           <div>
             <p className="hd-eyebrow">{isKn ? 'ಗ್ರಾಹಕರ ಅಭಿಪ್ರಾಯ' : 'Customer feedback'}</p>
-            <h2 className="mt-1 text-xl font-extrabold text-slate-950 dark:text-slate-50">{isKn ? 'ವಿಮರ್ಶೆಗಳು' : 'Reviews'}</h2>
+            <h2 className="mt-1 text-xl font-bold leading-[1.45] text-ink">{isKn ? 'ವಿಮರ್ಶೆಗಳು' : 'Reviews'}</h2>
           </div>
           {reviewError && <p role="alert" className="rounded-xl bg-rose-50 dark:bg-rose-950/40 p-3 text-sm text-rose-700 dark:text-rose-300">{reviewError}</p>}
           {reviewNotice && <p role="status" className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 p-3 text-sm text-emerald-800 dark:text-emerald-300">{reviewNotice}</p>}
@@ -833,7 +845,7 @@ export default function ProductPage({
                 type="submit"
                 disabled={reviewLoading}
                 aria-busy={reviewLoading}
-                className="min-h-11 rounded-xl bg-[#1E3A8A] px-4 text-sm font-bold text-white disabled:opacity-50"
+                className="min-h-[44px] rounded-xl bg-brand px-4 text-sm font-semibold leading-[1.5] text-white hover:bg-brand-hover disabled:opacity-50"
               >
                 {reviewLoading
                   ? <HyloButtonLoader label={isKn ? 'ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...' : 'Submitting...'} />
@@ -886,7 +898,7 @@ export default function ProductPage({
               <p className="hd-eyebrow">
                 {isKn ? 'ಈ ಅಂಗಡಿಯಿಂದ ಇನ್ನಷ್ಟು' : 'Frequently Bought & Similar'}
               </p>
-              <h2 className="mt-1 text-lg font-extrabold text-slate-950 dark:text-slate-50">
+              <h2 className="mt-1 text-lg font-semibold leading-[1.5] text-ink">
                 {isKn ? 'ನಿಮಗೆ ಇಷ್ಟವಾಗಬಹುದಾದ ಇತರ ಉತ್ಪನ್ನಗಳು' : 'You May Also Like'}
               </h2>
             </div>
@@ -901,7 +913,7 @@ export default function ProductPage({
                 return (
                   <article
                     key={rel.id}
-                    className="flex flex-col justify-between rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs transition hover:border-[#F59E0B]"
+                    className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-3 transition hover:border-line-strong"
                   >
                     <Link
                       href={`/${locale}/store/${encodeURIComponent(store.id)}/product/${encodeURIComponent(rel.id)}?returnTo=${encodeURIComponent(returnTo)}`}
@@ -919,19 +931,19 @@ export default function ProductPage({
                           }}
                         />
                         {relDiscount > 0 && (
-                          <span className="absolute bottom-1.5 left-1.5 rounded bg-[#10B981] px-1.5 py-0.5 text-xs font-extrabold text-white">
+                          <span className="absolute bottom-1.5 left-1.5 rounded bg-success px-1.5 py-0.5 text-xs font-semibold leading-[1.5] text-white tabular-nums dark:text-canvas">
                             {relDiscount}% OFF
                           </span>
                         )}
                       </div>
-                      <h3 className="mt-2 line-clamp-2 text-xs font-extrabold text-slate-900 dark:text-slate-100">
+                      <h3 className="mt-2 line-clamp-2 text-xs font-semibold leading-[1.5] text-ink">
                         {relName}
                       </h3>
                       <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{rel.unit}</p>
                     </Link>
 
                     <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-2">
-                      <span className="text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
+                      <span className="text-sm font-bold leading-[1.5] text-brand tabular-nums dark:text-info">
                         ₹{rel.sellingPrice}
                       </span>
                       <button
@@ -952,7 +964,7 @@ export default function ProductPage({
                             sellingPrice: rel.sellingPrice,
                           })
                         }
-                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1E3A8A]/8 dark:bg-blue-500/15 px-2.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-[#1E3A8A] hover:text-[#F59E0B] disabled:opacity-45"
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-info-surface px-2.5 text-xs font-semibold leading-[1.5] text-brand hover:bg-brand hover:text-white disabled:opacity-45 dark:text-info"
                       >
                         <Plus className="h-3.5 w-3.5" />
                         {isKn ? 'ಸೇರಿಸಿ' : 'Add'}
@@ -985,7 +997,7 @@ export default function ProductPage({
                 >
                   <Minus className="h-3.5 w-3.5" />
                 </button>
-                <span className="min-w-6 text-center text-sm font-extrabold tabular-nums">{qtyToAdd}</span>
+                <span className="min-w-6 text-center text-sm font-bold leading-[1.5] tabular-nums">{qtyToAdd}</span>
                 <button
                   type="button"
                   aria-label="Increase quantity"
@@ -1007,7 +1019,7 @@ export default function ProductPage({
                 </button>
                 <Link
                   href={`/${locale}/store/${store.id}`}
-                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300"
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-line bg-surface px-2.5 text-xs font-semibold leading-[1.5] text-brand dark:text-info"
                 >
                   <Store className="h-3.5 w-3.5" />
                   <span>{isKn ? 'ಅಂಗಡಿ' : 'Store'}</span>
@@ -1017,7 +1029,7 @@ export default function ProductPage({
           )}
 
           {cartCount > 0 && (
-            <Link href={`/${locale}/cart`} className="flex min-h-9 items-center justify-center gap-2 rounded-xl border border-[#1E3A8A]/15 dark:border-blue-800/50 bg-[#1E3A8A]/5 dark:bg-blue-500/10 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
+            <Link href={`/${locale}/cart`} className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-line bg-info-surface text-xs font-semibold leading-[1.5] text-brand tabular-nums dark:text-info">
               <ShoppingBag className="h-3.5 w-3.5" />
               {isKn ? `ಬುಟ್ಟಿಗೆ ಹೋಗಿ (${cartCount}) · ₹${cartTotal}` : `View cart (${cartCount}) · ₹${cartTotal}`}
             </Link>
@@ -1040,7 +1052,7 @@ export default function ProductPage({
               {mobileTrayOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
             </button>
             {inCartQty > 0 ? (
-              <div className="flex h-11 flex-1 items-center justify-between rounded-xl bg-[#1E3A8A] px-1 text-white shadow-sm">
+              <div className="flex min-h-[48px] flex-1 items-center justify-between rounded-xl bg-brand px-1 text-white">
                 <button
                   type="button"
                   aria-label="Decrease cart quantity"
@@ -1049,7 +1061,7 @@ export default function ProductPage({
                 >
                   <Minus className="h-4 w-4" />
                 </button>
-                <span className="text-xs font-extrabold tabular-nums">{inCartQty}</span>
+                <span className="text-xs font-bold leading-[1.5] tabular-nums">{inCartQty}</span>
                 <button
                   type="button"
                   disabled={inCartQty >= maxStock}
@@ -1057,7 +1069,7 @@ export default function ProductPage({
                   onClick={() => updateCartQty(item.id, 1)}
                   className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-white/10 disabled:opacity-45"
                 >
-                  <Plus className="h-4 w-4 text-[#F59E0B]" />
+                  <Plus className="h-4 w-4 text-accent" strokeWidth={2} />
                 </button>
               </div>
             ) : (

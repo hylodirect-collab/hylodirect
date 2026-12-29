@@ -921,11 +921,11 @@ blockquote,
 }
 
 .hd-accent-text {
-  color: var(--hd-accent, #1e3a8a);
+  color: var(--hd-store-accent, #1e3a8a);
 }
 
 .dark .hd-accent-text {
-  color: color-mix(in srgb, var(--hd-accent, #1e3a8a) 45%, #f8fafc);
+  color: color-mix(in srgb, var(--hd-store-accent, #1e3a8a) 45%, #f8fafc);
 }
 
 .hd-soft-surface {

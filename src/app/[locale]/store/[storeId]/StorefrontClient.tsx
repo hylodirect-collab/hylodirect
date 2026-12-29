@@ -500,7 +500,7 @@ export default function StorefrontPage({
           <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-4">
             <Link
               href={`/${locale}/stores`}
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300"
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold leading-[1.5] text-brand dark:text-info"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>HyloDirect</span>
@@ -509,15 +509,15 @@ export default function StorefrontPage({
         </header>
 
         <main className="mx-auto flex max-w-md flex-col items-center justify-center px-4 py-12 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#1E3A8A]/10 dark:bg-blue-500/15 text-[#1E3A8A] dark:text-blue-300">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-info-surface text-brand dark:text-info">
             <StoreIcon className="h-8 w-8" aria-hidden="true" />
           </div>
-          <h1 className="mt-4 text-lg font-extrabold text-slate-950 dark:text-slate-50">{unavailableTitle}</h1>
+          <h1 className="mt-4 text-lg font-bold leading-[1.45] text-ink">{unavailableTitle}</h1>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{unavailableCopy}</p>
           <div className="mt-5 flex w-full max-w-xs gap-2">
             <Link
               href={`/${locale}/stores`}
-              className="inline-flex min-h-[44px] flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-[#1E3A8A] px-3 text-xs font-extrabold text-[#F59E0B] shadow-2xs hover:bg-[#14295F]"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-brand px-3 text-xs font-semibold leading-[1.5] text-white hover:bg-brand-hover"
             >
               {isKn ? 'ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ' : 'Browse Stores'}
             </Link>
@@ -665,7 +665,7 @@ export default function StorefrontPage({
     <div
       style={
         {
-          '--hd-accent': themeAccent,
+          '--hd-store-accent': themeAccent,
           '--hd-soft-surface': themeSoftSurface,
         } as React.CSSProperties
       }
@@ -678,7 +678,7 @@ export default function StorefrontPage({
       {isAuthorizedPreview && (
         <div
           role="status"
-          className="border-b border-amber-300 dark:border-amber-700/60 bg-amber-100 dark:bg-amber-900/45 px-3.5 py-2 text-xs font-extrabold text-amber-950 dark:text-amber-200"
+          className="border-b border-accent/40 bg-accent-surface px-3.5 py-2 text-xs font-semibold leading-[1.5] text-accent-ink"
         >
           <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 sm:px-2.5">
             <span className="inline-flex items-center gap-1.5">
@@ -707,7 +707,7 @@ export default function StorefrontPage({
           <div className="flex items-center justify-between gap-2">
             <Link
               href={`/${locale}`}
-              className="hd-hit-expand hd-accent-text inline-flex h-9 items-center gap-1 whitespace-nowrap text-xs font-extrabold hover:underline"
+              className="hd-hit-expand hd-accent-text inline-flex h-9 items-center gap-1 whitespace-nowrap text-xs font-semibold leading-[1.5] hover:underline"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" />
               {isKn ? 'ಎಲ್ಲಾ ಮಳಿಗೆಗಳು' : 'All Stores'}
@@ -726,12 +726,12 @@ export default function StorefrontPage({
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
-                    className={`whitespace-nowrap rounded-md px-1.5 py-0.5 text-[10px] font-extrabold leading-tight ${verticalMeta.accentBg} ${verticalMeta.accentText}`}
+                    className={`whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold leading-[1.5] ${verticalMeta.accentBg} ${verticalMeta.accentText}`}
                   >
                     {isKn ? verticalMeta.labelKn : verticalMeta.labelEn}
                   </span>
                   <span
-                    className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-extrabold leading-tight ${
+                    className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold leading-[1.5] ${
                       storeAvailability.isOpen
                         ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300'
                         : 'bg-rose-100 dark:bg-rose-900/45 text-rose-800 dark:text-rose-300'
@@ -748,21 +748,21 @@ export default function StorefrontPage({
                   {(() => {
                     const orderRatingCount = resolveOrderRatingCount(displayStore);
                     return hasDisplayableRating(displayStore.averageRating, orderRatingCount) ? (
-                      <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 text-[10px] font-extrabold leading-tight text-amber-900 dark:text-amber-200 tabular-nums">
-                        <Star className="h-2.5 w-2.5 fill-[#F59E0B] text-[#F59E0B]" aria-hidden="true" />
+                      <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full bg-accent-surface px-2.5 py-0.5 text-xs font-semibold leading-[1.5] text-accent-ink tabular-nums">
+                        <Star className="h-3 w-3 fill-accent text-accent" strokeWidth={1.75} aria-hidden="true" />
                         {displayStore.averageRating!.toFixed(1)} ({orderRatingCount})
                       </span>
                     ) : (
-                      <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold leading-tight text-slate-600 dark:text-slate-300">
+                      <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-surface-subtle px-2.5 py-0.5 text-xs font-semibold leading-[1.5] text-ink-secondary">
                         {isKn ? 'ಹೊಸದು' : 'New'}
                       </span>
                     );
                   })()}
                 </div>
-                <h1 className="mt-0.5 truncate text-base font-extrabold leading-snug text-slate-950 dark:text-slate-50 sm:text-xl">
+                <h1 className="mt-0.5 truncate text-base font-bold leading-[1.45] text-ink sm:text-xl">
                   {storeDisplayName}
                 </h1>
-                <p className="truncate text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                <p className="truncate text-xs font-medium leading-[1.5] text-ink-secondary">
                   {activeTheme.tagline || displayStore.place?.addressLine}
                 </p>
               </div>
@@ -794,7 +794,7 @@ export default function StorefrontPage({
           {/* Single Compact Horizontal Metadata Rail */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs font-semibold whitespace-nowrap text-slate-700 dark:text-slate-300 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {displayStore.hasOwnDelivery ? (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-1 text-[#1E3A8A] dark:text-blue-300">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-surface-subtle px-2 py-1 text-brand dark:text-info">
                 <Truck className="h-3.5 w-3.5" />
                 {displayStore.freeDeliveryMinCart > 0
                   ? isKn
@@ -840,16 +840,16 @@ export default function StorefrontPage({
                 <Link
                   href={`/${locale}`}
                   aria-label={isKn ? 'ಎಲ್ಲಾ ಮಳಿಗೆಗಳು' : 'All Stores'}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800 text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-subtle text-brand hover:bg-info-surface dark:text-info"
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </Link>
-                <span className="truncate text-xs font-extrabold text-slate-950 dark:text-slate-50">
+                <span className="truncate text-xs font-semibold leading-[1.5] text-ink">
                   {storeDisplayName}
                 </span>
               </div>
               <span
-                className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold ${
+                className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold leading-[1.5] ${
                   storeAvailability.isOpen
                     ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300'
                     : 'bg-rose-100 dark:bg-rose-900/45 text-rose-800 dark:text-rose-300'
@@ -897,7 +897,7 @@ export default function StorefrontPage({
               <button
                 type="button"
                 onClick={() => setSelectedCategoryId('all')}
-                className={`min-h-[36px] shrink-0 rounded-full px-3 py-1 text-xs font-extrabold transition ${
+                className={`min-h-[36px] shrink-0 rounded-full px-3 py-1 text-xs font-semibold leading-[1.5] transition ${
                   selectedCategoryId === 'all'
                     ? 'shadow-2xs'
                     : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
@@ -914,7 +914,7 @@ export default function StorefrontPage({
                 <button
                   type="button"
                   onClick={() => setSelectedCategoryId('__bestsellers')}
-                  className={`min-h-[36px] shrink-0 rounded-full px-3 py-1 text-xs font-extrabold transition ${
+                  className={`min-h-[36px] shrink-0 rounded-full px-3 py-1 text-xs font-semibold leading-[1.5] transition ${
                     selectedCategoryId === '__bestsellers'
                       ? 'shadow-2xs'
                       : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
@@ -932,7 +932,7 @@ export default function StorefrontPage({
                 <button
                   type="button"
                   onClick={() => setSelectedCategoryId('__combos')}
-                  className={`min-h-[36px] shrink-0 rounded-full px-3 py-1 text-xs font-extrabold transition ${
+                  className={`min-h-[36px] shrink-0 rounded-full px-3 py-1 text-xs font-semibold leading-[1.5] transition ${
                     selectedCategoryId === '__combos'
                       ? 'shadow-2xs'
                       : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
@@ -951,7 +951,7 @@ export default function StorefrontPage({
                   key={cid}
                   type="button"
                   onClick={() => setSelectedCategoryId(cid)}
-                  className={`min-h-[36px] shrink-0 rounded-full px-3 py-1 text-xs font-extrabold capitalize transition ${
+                  className={`min-h-[36px] shrink-0 rounded-full px-3 py-1 text-xs font-semibold leading-[1.5] capitalize transition ${
                     selectedCategoryId === cid
                       ? 'shadow-2xs'
                       : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
@@ -984,7 +984,7 @@ export default function StorefrontPage({
                     {activeTheme.highlightBadges.map((badge) => (
                       <span
                         key={badge}
-                        className="whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold"
+                        className="whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold leading-[1.5]"
                         style={{ backgroundColor: themeAccent, color: themeAccentFg }}
                       >
                         {badge}
@@ -1024,10 +1024,10 @@ export default function StorefrontPage({
         )}
 
         {visibleBundles.length > 0 && (
-          <section className="space-y-2.5 rounded-2xl border border-amber-200/70 dark:border-amber-800/60 bg-[#FEF9EC] dark:bg-amber-950/35 p-3 sm:rounded-3xl sm:p-4">
+          <section className="space-y-2.5 rounded-2xl border border-accent/30 bg-accent-surface p-3 sm:p-4">
             <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-1.5 text-base font-extrabold text-slate-950 dark:text-slate-50">
-                <Sparkles className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
+              <h2 className="flex items-center gap-1.5 text-base font-semibold leading-[1.5] text-ink">
+                <Sparkles className="h-4 w-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
                 {isKn ? 'ವಿಶೇಷ ಕಾಂಬೊ & ಬಂಡಲ್‌ಗಳು' : 'Combos & Value Bundles'}
               </h2>
               <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
@@ -1061,7 +1061,7 @@ export default function StorefrontPage({
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span
-                          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-extrabold"
+                          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold leading-[1.5]"
                           style={{ backgroundColor: themeAccent, color: themeAccentFg }}
                         >
                           <Tag className="h-2.5 w-2.5" aria-hidden="true" />
@@ -1070,13 +1070,13 @@ export default function StorefrontPage({
                             : `Combo · ${bundle.constituents.length} ${bundle.constituents.length === 1 ? 'item' : 'items'}`}
                         </span>
                         {disc > 0 && (
-                          <span className="rounded-md bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+                          <span className="rounded-md bg-success-surface px-1.5 py-0.5 text-xs font-semibold leading-[1.5] text-success tabular-nums">
                             {disc}% OFF
                           </span>
                         )}
                       </div>
 
-                      <h3 className="line-clamp-2 text-sm font-extrabold text-slate-950 dark:text-slate-50 sm:text-base">
+                      <h3 className="line-clamp-2 text-sm font-semibold leading-[1.5] text-ink sm:text-base">
                         {getBundleDisplayName(bundle.name)}
                       </h3>
 
@@ -1085,7 +1085,7 @@ export default function StorefrontPage({
                       )}
 
                       <div className="flex items-baseline gap-2">
-                        <span className="hd-accent-text text-base font-extrabold tabular-nums">
+                        <span className="hd-accent-text text-base font-bold leading-[1.5] tabular-nums">
                           ₹{bundle.bundlePrice}
                         </span>
                         {bundle.mrp > bundle.bundlePrice && (
@@ -1156,7 +1156,7 @@ export default function StorefrontPage({
                               bundleConstituents: bundle.constituents,
                             })
                           }
-                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl text-xs font-extrabold shadow-xs active:scale-95"
+                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl text-xs font-semibold leading-[1.5] active:scale-[0.98]"
                           style={{ backgroundColor: themeAccent, color: themeAccentFg }}
                         >
                           <Plus className="h-3.5 w-3.5" />
@@ -1175,7 +1175,7 @@ export default function StorefrontPage({
                           >
                             <Minus className="h-3.5 w-3.5" />
                           </button>
-                          <span className="text-xs font-extrabold tabular-nums">{bQty}</span>
+                          <span className="text-xs font-bold leading-[1.5] tabular-nums">{bQty}</span>
                           <button
                             type="button"
                             onClick={() => updateQty(bundle.id, 1)}
@@ -1203,7 +1203,7 @@ export default function StorefrontPage({
           <section aria-label={getStoreCatalogueHeading({ storeCategory: displayStore.storeCategory, name: displayStore.name, topCategoryIds: storeCategories }, locale)} className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-baseline gap-2 min-w-0">
-                <h2 className="truncate text-base font-extrabold text-slate-950 dark:text-slate-50">
+                <h2 className="truncate text-base font-semibold leading-[1.5] text-ink">
                   {getStoreCatalogueHeading(
                     { storeCategory: displayStore.storeCategory, name: displayStore.name, topCategoryIds: storeCategories },
                     locale
@@ -1229,7 +1229,7 @@ export default function StorefrontPage({
                       ? { backgroundColor: themeAccent, color: themeAccentFg }
                       : undefined
                   }
-                  className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-extrabold transition ${
+                  className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold leading-[1.5] transition ${
                     viewModeOverride === 'list'
                       ? 'shadow-2xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-950'
@@ -1247,7 +1247,7 @@ export default function StorefrontPage({
                       ? { backgroundColor: themeAccent, color: themeAccentFg }
                       : undefined
                   }
-                  className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-extrabold transition ${
+                  className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold leading-[1.5] transition ${
                     viewModeOverride === 'grid'
                       ? 'shadow-2xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-950'
@@ -1291,7 +1291,7 @@ export default function StorefrontPage({
                 type="button"
                 disabled={loadingMore}
                 onClick={() => void loadMoreItems()}
-                className="w-full min-h-[44px] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+                className="w-full min-h-[44px] rounded-2xl border border-line bg-surface text-xs font-semibold leading-[1.5] text-brand hover:bg-surface-subtle disabled:opacity-50 dark:text-info"
               >
                 {loadingMore
                   ? isKn
@@ -1311,7 +1311,7 @@ export default function StorefrontPage({
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-x-4 bottom-5 z-50 mx-auto max-w-sm rounded-2xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-4 py-2.5 text-center text-xs font-extrabold text-amber-950 dark:text-amber-200 shadow-lg"
+          className="fixed inset-x-4 bottom-5 z-50 mx-auto max-w-sm rounded-2xl border border-accent/40 bg-accent-surface px-4 py-2.5 text-center text-xs font-semibold leading-[1.5] text-accent-ink shadow-md"
         >
           {previewNotice}
         </div>
