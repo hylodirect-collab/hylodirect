@@ -1672,9 +1672,9 @@ const HomeCategoryStrip = memo(function HomeCategoryStrip({
     const isTownHub = Boolean(tile.pinned);
     const active = tile.href === null && tile.verticalId !== null && selectedVertical === tile.verticalId;
     const widthCls = isPinned
-      ? 'w-[56px] shrink-0 md:w-[88px] md:max-w-[92px]'
-      : 'w-[calc((100%-16px)/5)] shrink-0 snap-start md:w-[calc((100%-56px)/8)] md:max-w-[92px]';
-    const tileCls = `group relative flex h-[64px] ${widthCls} flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:focus-visible:outline-accent md:h-[66px] md:px-1.5 ${
+      ? 'w-auto min-w-[66px] shrink-0 px-1.5 md:min-w-[88px] md:max-w-[96px]'
+      : 'w-auto min-w-[60px] max-w-[88px] shrink-0 snap-start px-1.5 md:w-[calc((100%-56px)/8)] md:min-w-[76px] md:max-w-[92px]';
+    const tileCls = `group relative flex h-auto min-h-[74px] ${widthCls} flex-col items-center justify-center gap-1 rounded-xl pt-1.5 pb-1.5 text-center transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:focus-visible:outline-accent md:min-h-[76px] ${
       active
         ? 'bg-brand text-white dark:bg-indigo-700 dark:text-white'
         : 'bg-transparent text-ink-secondary hover:bg-surface-subtle hover:text-ink'
@@ -1707,7 +1707,9 @@ const HomeCategoryStrip = memo(function HomeCategoryStrip({
           )}
         </span>
         <span
-          className={`block w-full truncate text-xs leading-[1.45] ${
+          className={`block max-w-full pb-0.5 text-xs leading-[1.35] ${
+            isPinned ? 'whitespace-nowrap' : 'truncate'
+          } ${
             active ? 'font-bold text-white' : 'font-medium text-ink-secondary group-hover:text-ink'
           }`}
         >
@@ -1813,7 +1815,7 @@ const HomeCategoryStrip = memo(function HomeCategoryStrip({
       <section
         aria-label={ariaLabel}
         aria-hidden={collapsed}
-        className={`hd-cat-strip-transition h-[76px] rounded-2xl bg-surface p-1.5 shadow-2xs will-change-transform motion-reduce:transform-none motion-reduce:transition-none md:h-[82px] md:p-2 ${
+        className={`hd-cat-strip-transition min-h-[88px] rounded-2xl bg-surface p-1.5 shadow-2xs will-change-transform motion-reduce:transform-none motion-reduce:transition-none md:min-h-[92px] md:p-2 ${
           collapsed ? 'pointer-events-none -translate-y-2 opacity-0' : 'translate-y-0 opacity-100'
         }`}
       >
