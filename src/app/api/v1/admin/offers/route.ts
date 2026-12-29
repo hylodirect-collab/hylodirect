@@ -130,6 +130,7 @@ function getPublicProjection(offer: PromotionalOffer): Record<string, unknown> |
     media: offer.media,
     couponCode: offer.coupon?.code || null,
     pincodes: offer.targeting?.pincodes || [],
+    targetCategoryIds: offer.targeting?.targetCategoryIds || [],
     storeOwnerStatuses: offer.targeting?.storeOwnerStatuses || [],
     dailyImpressionCap: offer.targeting?.dailyImpressionCap || null,
     startAt: offer.schedule.startAt,

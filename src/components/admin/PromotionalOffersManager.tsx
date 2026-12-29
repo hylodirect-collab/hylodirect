@@ -37,7 +37,6 @@ import {
   Trash2,
 } from 'lucide-react';
 import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
-import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { apiFetch } from '@/lib/api/client';
 import type {
@@ -115,24 +114,51 @@ export function PromotionalOffersManager({
   const [previewDevice, setPreviewDevice] = useState<'mobile' | 'tablet' | 'desktop'>('mobile');
   const [previewLinkCopied, setPreviewLinkCopied] = useState(false);
   const [deleteOfferTarget, setDeleteOfferTarget] = useState<PromotionalOffer | null>(null);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [deletingOffer, setDeletingOffer] = useState(false);
 
-  const confirmDeleteOffer = async (extra?: { reason?: string }) => {
+  const confirmDeleteOffer = async () => {
     if (!deleteOfferTarget) return;
     setDeletingOffer(true);
     setErrorMsg(null);
     try {
       const qs = new URLSearchParams({ id: deleteOfferTarget.id });
-      if (extra?.reason) qs.set('reason', extra.reason);
       const res = await apiFetch(`/api/v1/admin/offers?${qs.toString()}`, { method: 'DELETE' });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) throw new Error(data.error || 'Could not move offer to Trash.');
-      setToast(`Moved "${deleteOfferTarget.campaignName}" to Admin Trash.`);
+      if (!res.ok) throw new Error(data.error || 'Could not delete campaign.');
+      setToast(`Deleted "${deleteOfferTarget.campaignName}" (moved to Trash).`);
       setDeleteOfferTarget(null);
       await loadAll();
       onDataChanged?.();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Delete failed.');
+    } finally {
+      setDeletingOffer(false);
+    }
+  };
+
+  const confirmBulkDeleteOffers = async () => {
+    if (selectedIds.length === 0) return;
+    setDeletingOffer(true);
+    setErrorMsg(null);
+    try {
+      for (const id of selectedIds) {
+        const res = await apiFetch(`/api/v1/admin/offers?id=${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+        });
+        if (!res.ok) {
+          const data = (await res.json().catch(() => ({}))) as { error?: string };
+          throw new Error(data.error || 'Could not delete one or more campaigns.');
+        }
+      }
+      const deletedCount = selectedIds.length;
+      setToast(`Deleted ${deletedCount} campaign${deletedCount === 1 ? '' : 's'} (moved to Trash).`);
+      setSelectedIds([]);
+      setBulkDeleteOpen(false);
+      await loadAll();
+      onDataChanged?.();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Bulk delete failed.');
     } finally {
       setDeletingOffer(false);
     }
@@ -154,12 +180,15 @@ export function PromotionalOffersManager({
       setSubRole(result.subRole || 'super_admin');
       const nowMs = Date.now();
       const list = (result.offers || []).map((offer) => {
-        const computedStatus =
-          (offer.status === 'live' || offer.status === 'scheduled') &&
-          offer.schedule?.endAt &&
-          Date.parse(offer.schedule.endAt) < nowMs
-            ? 'expired'
-            : offer.status;
+        if (offer.status === 'archived') return offer;
+        const startMs = offer.schedule?.startAt ? Date.parse(offer.schedule.startAt) : NaN;
+        const endMs = offer.schedule?.endAt ? Date.parse(offer.schedule.endAt) : NaN;
+        let computedStatus = offer.status;
+        if (offer.status === 'live' || offer.status === 'scheduled') {
+          if (Number.isFinite(endMs) && endMs < nowMs) computedStatus = 'expired';
+          else if (Number.isFinite(startMs) && startMs > nowMs) computedStatus = 'scheduled';
+          else computedStatus = 'live';
+        }
         return { ...offer, status: computedStatus };
       });
       setOffers(list.sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0)));
@@ -1028,35 +1057,35 @@ export function PromotionalOffersManager({
         </div>
       )}
 
-      {/* Sticky Bulk Action Bar for Selected Offers */}
+      {/* Sticky Bulk Action Bar for Selected Offers (360px safe) */}
       {perms.canPauseOrResume && (
         <StickyBulkActionBar
           selectedCount={selectedIds.length}
-          itemLabel="offers selected"
+          itemLabel="selected"
           aboveDock
           onClear={() => setSelectedIds([])}
         >
           <StickyButton
             variant="accent"
             onClick={() => void handleBulkAction('pause')}
-            className="min-h-9 px-3 py-1.5 text-xs"
+            className="min-h-9 px-2.5 py-1.5 text-xs"
           >
-            Pause Selected
+            Pause
           </StickyButton>
           <StickyButton
             variant="success"
             onClick={() => void handleBulkAction('resume')}
-            className="min-h-9 px-3 py-1.5 text-xs"
+            className="min-h-9 px-2.5 py-1.5 text-xs"
           >
-            Resume Selected
+            Resume
           </StickyButton>
           {perms.canArchive && (
             <StickyButton
               variant="danger"
-              onClick={() => void handleBulkAction('archive')}
-              className="min-h-9 px-3 py-1.5 text-xs"
+              onClick={() => setBulkDeleteOpen(true)}
+              className="min-h-9 px-2.5 py-1.5 text-xs"
             >
-              Archive Selected
+              Delete
             </StickyButton>
           )}
         </StickyBulkActionBar>
@@ -1224,23 +1253,80 @@ export function PromotionalOffersManager({
         />
       )}
 
-      <ConfirmModal
+      <ActionBottomSheet
         open={Boolean(deleteOfferTarget)}
-        onClose={() => setDeleteOfferTarget(null)}
-        onConfirm={confirmDeleteOffer}
+        onClose={() => {
+          if (!deletingOffer) setDeleteOfferTarget(null);
+        }}
         busy={deletingOffer}
-        severity="danger"
-        title={`Move offer "${deleteOfferTarget?.campaignName || ''}" to Trash?`}
-        entityName={
-          deleteOfferTarget?.coupon?.code
-            ? `Coupon: ${deleteOfferTarget.coupon.code}`
-            : deleteOfferTarget?.audience
+        title="Delete campaign?"
+        subtitle={deleteOfferTarget?.campaignName}
+        footer={
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              disabled={deletingOffer}
+              onClick={() => setDeleteOfferTarget(null)}
+              className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-4 text-xs font-semibold text-ink-secondary hover:bg-surface-subtle disabled:opacity-50 sm:w-auto"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={deletingOffer}
+              onClick={() => void confirmDeleteOffer()}
+              className="min-h-[44px] w-full rounded-xl bg-danger px-4 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50 sm:w-auto"
+            >
+              {deletingOffer ? 'Deleting...' : 'Delete Campaign'}
+            </button>
+          </div>
         }
-        description="Soft-deleting removes this promotional campaign and any linked coupon from live customer & seller surfaces."
-        recoveryHint="Recoverable from Admin Trash within your retention window."
-        showReasonInput
-        confirmLabel="Move to Trash"
-      />
+      >
+        <p className="text-xs leading-[1.6] text-ink-secondary">
+          Removes <strong className="text-ink">{deleteOfferTarget?.campaignName}</strong>
+          {deleteOfferTarget?.coupon?.code ? ` (code ${deleteOfferTarget.coupon.code})` : ''} from live customer and seller surfaces immediately. Recoverable from Admin Trash.
+        </p>
+      </ActionBottomSheet>
+
+      <ActionBottomSheet
+        open={bulkDeleteOpen}
+        onClose={() => {
+          if (!deletingOffer) setBulkDeleteOpen(false);
+        }}
+        busy={deletingOffer}
+        title={`Delete ${selectedIds.length} campaign${selectedIds.length === 1 ? '' : 's'}?`}
+        subtitle="Selected campaigns will be removed from live surfaces immediately."
+        footer={
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              disabled={deletingOffer}
+              onClick={() => setBulkDeleteOpen(false)}
+              className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-4 text-xs font-semibold text-ink-secondary hover:bg-surface-subtle disabled:opacity-50 sm:w-auto"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={deletingOffer}
+              onClick={() => void confirmBulkDeleteOffers()}
+              className="min-h-[44px] w-full rounded-xl bg-danger px-4 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50 sm:w-auto"
+            >
+              {deletingOffer ? 'Deleting...' : `Delete (${selectedIds.length})`}
+            </button>
+          </div>
+        }
+      >
+        <ul className="space-y-1 text-xs leading-[1.5] text-ink-secondary">
+          {offers
+            .filter((o) => selectedIds.includes(o.id))
+            .map((o) => (
+              <li key={o.id} className="truncate rounded-lg bg-surface-subtle px-2.5 py-1.5 font-semibold text-ink">
+                {o.campaignName}
+              </li>
+            ))}
+        </ul>
+      </ActionBottomSheet>
     </div>
   );
 }

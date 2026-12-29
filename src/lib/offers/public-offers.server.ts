@@ -36,6 +36,7 @@ interface PublicOfferProjectionDoc {
   };
   couponCode?: string | null;
   pincodes?: string[];
+  targetCategoryIds?: string[];
   storeOwnerStatuses?: string[];
   dailyImpressionCap?: number | null;
   startAt: string;
@@ -159,12 +160,14 @@ export async function getCachedPublicOfferCards({
   audience = 'customer',
   placement = 'customer_landing_carousel',
   pincode = '',
+  categoryId = '',
   storeStatus = '',
   locale = 'en',
 }: {
   audience?: 'customer' | 'store_owner';
   placement?: OfferPlacement;
   pincode?: string;
+  categoryId?: string;
   storeStatus?: string;
   locale?: 'en' | 'kn';
 }): Promise<PublicOfferCard[]> {
@@ -193,6 +196,14 @@ export async function getCachedPublicOfferCards({
 
     if (pincode && Array.isArray(item.pincodes) && item.pincodes.length > 0) {
       if (!item.pincodes.includes(pincode)) continue;
+    }
+
+    if (
+      categoryId &&
+      Array.isArray(item.targetCategoryIds) &&
+      item.targetCategoryIds.length > 0
+    ) {
+      if (!item.targetCategoryIds.includes(categoryId)) continue;
     }
 
     if (

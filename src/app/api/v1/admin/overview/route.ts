@@ -219,22 +219,37 @@ const getCachedOverviewBase = unstable_cache(
     const totalCustomers = Number(customersAgg.data().count || 0) || Number(usersCountAgg.data().count || 0);
     const liveVendors = Number(vendorsAgg.data().count || 0);
     const totalOffers = offersSnap?.size ?? 0;
-    const offerDocs = offersSnap?.docs.filter((d) => d.get('isDeleted') !== true) ?? [];
-    const liveOffersList = offerDocs.filter((offer) => offer.get('status') === 'live');
+    const offerDocs =
+      offersSnap?.docs.filter(
+        (d) => d.get('isDeleted') !== true && String(d.get('status') || '') !== 'archived'
+      ) ?? [];
+    const deriveOfferWindowStatus = (offer: FirebaseFirestore.QueryDocumentSnapshot): string => {
+      const raw = String(offer.get('status') || '');
+      if (raw !== 'live' && raw !== 'scheduled') return raw;
+      const sched = offer.get('schedule') as { startAt?: string; endAt?: string } | undefined;
+      const startMs = sched?.startAt ? Date.parse(sched.startAt) : NaN;
+      const endMs = sched?.endAt ? Date.parse(sched.endAt) : NaN;
+      if (Number.isFinite(endMs) && endMs < nowMs) return 'expired';
+      if (Number.isFinite(startMs) && startMs > nowMs) return 'scheduled';
+      return 'live';
+    };
+    const liveOffersList = offerDocs.filter((offer) => deriveOfferWindowStatus(offer) === 'live');
     const liveOffers = liveOffersList.length;
-    const scheduledOffers = offerDocs.filter((offer) => offer.get('status') === 'scheduled').length;
+    const scheduledOffers = offerDocs.filter(
+      (offer) => deriveOfferWindowStatus(offer) === 'scheduled'
+    ).length;
     const pausedOrDraftOffers = offerDocs.filter((offer) => {
-      const st = String(offer.get('status') || '');
+      const st = deriveOfferWindowStatus(offer);
       return st === 'paused' || st === 'draft' || st === 'pending_approval';
     }).length;
     const topOfferDoc = [...offerDocs]
       .filter((d) => {
-        const st = String(d.get('status') || '');
+        const st = deriveOfferWindowStatus(d);
         return st === 'live' || st === 'scheduled';
       })
       .sort((a, b) => {
-        const aLive = a.get('status') === 'live' ? 1 : 0;
-        const bLive = b.get('status') === 'live' ? 1 : 0;
+        const aLive = deriveOfferWindowStatus(a) === 'live' ? 1 : 0;
+        const bLive = deriveOfferWindowStatus(b) === 'live' ? 1 : 0;
         if (aLive !== bLive) return bLive - aLive;
         return Number(b.get('priority') || 0) - Number(a.get('priority') || 0);
       })[0];

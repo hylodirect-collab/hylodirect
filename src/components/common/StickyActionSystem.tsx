@@ -485,26 +485,25 @@ export function StickyBulkActionBar({
       aboveDock={aboveDock}
       ariaLabel="Bulk selection actions"
     >
-      <div className="flex min-w-0 flex-nowrap items-center justify-between gap-2">
-        <div className="flex shrink-0 items-center gap-1.5">
-          <span
-            role="status"
-            aria-live="polite"
-            className="inline-flex min-h-8 items-center rounded-lg bg-[#1E3A8A] px-2.5 text-xs font-extrabold text-white tabular-nums whitespace-nowrap"
-          >
-            {selectedCount} {itemLabel}
-          </span>
-        </div>
+      <div className="flex min-w-0 flex-nowrap items-center justify-between gap-1.5">
+        <span
+          role="status"
+          aria-live="polite"
+          className="inline-flex min-h-8 shrink-0 items-center whitespace-nowrap rounded-lg bg-brand px-2 text-xs font-bold text-white tabular-nums"
+        >
+          {selectedCount} {itemLabel}
+        </span>
 
-        <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {children}
           <button
             type="button"
             onClick={onClear}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+            aria-label="Clear selection"
+            title="Clear"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink-secondary hover:bg-surface-subtle"
           >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Clear</span>
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </div>

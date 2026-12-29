@@ -3,6 +3,7 @@ import { ApiAuthenticationError, requireApiIdentity, requireStoreOwnerRole } fro
 import { CACHE_TAGS, cityCatalogTag, clampPageSize, queryCollectionCursorPage, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
 import { CACHE_TAGS_P4, storeBannersTag } from '@/lib/cache/phase4-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
+import { autoTranslateToKannada } from '@/lib/i18n/autoTranslateKn';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 import { sanitizeSafeImageUrl, sanitizeSafeText } from '@/lib/store/theme-guardrails';
 import type { SellerBannerDestination, SellerBannerPlacement, SellerBannerStatus, SellerOfferBanner } from '@/types/phase4';
@@ -151,15 +152,23 @@ export async function POST(req: NextRequest) {
 
     const nowIso = new Date().toISOString();
     const existingData = existingSnap.exists ? existingSnap.data()! : null;
+    const [titleKn, offerCopyKn, badgeTextKn] = await Promise.all([
+      autoTranslateToKannada(title),
+      autoTranslateToKannada(offerCopy),
+      badgeText ? autoTranslateToKannada(badgeText) : Promise.resolve(''),
+    ]);
     const bannerPayload: SellerOfferBanner = {
       id: bannerId,
       storeId: store.id,
       ownerUid: identity.uid,
-      cityId: String(store.cityId || 'shiggaon').toLowerCase(),
+      cityId: String(store.cityId || '').toLowerCase(),
       storeNameEn: String(store.name?.en || store.id),
       title,
+      ...(titleKn ? { titleKn } : {}),
       offerCopy,
+      ...(offerCopyKn ? { offerCopyKn } : {}),
       ...(badgeText ? { badgeText } : {}),
+      ...(badgeTextKn ? { badgeTextKn } : {}),
       imageUrl,
       galleryImages,
       destination: normalizeDestination(body.destination),
@@ -266,14 +275,49 @@ export async function PATCH(req: NextRequest) {
       createdAt: nowIso,
     });
 
+    const targetCityId = String(current.cityId || store.cityId || '').trim();
     revalidateCacheTags([
       CACHE_TAGS_P4.SELLER_BANNERS,
       storeBannersTag(store.id),
       CACHE_TAGS.STORES,
-      cityCatalogTag(current.cityId || 'shiggaon'),
+      ...(targetCityId ? [cityCatalogTag(targetCityId)] : []),
     ]);
 
     return NextResponse.json({ ok: true, bannerId, ...update });
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const { identity, store } = await getOwnerStore(req);
+    const bannerId = (req.nextUrl.searchParams.get('id') || '').trim();
+    if (!bannerId || bannerId.includes('/')) {
+      return NextResponse.json({ error: 'Invalid banner ID.' }, { status: 400 });
+    }
+    const ref = adminDb.collection('seller_banners').doc(bannerId);
+    const snap = await ref.get();
+    if (!snap.exists || String(snap.data()?.storeId || '') !== store.id) {
+      return NextResponse.json({ error: 'Offer banner not found.' }, { status: 404 });
+    }
+    const current = snap.data() as SellerOfferBanner;
+    await ref.delete();
+    await adminDb.collection('store_audit_logs').add({
+      storeId: store.id,
+      actorUid: identity.uid,
+      actorRole: identity.role,
+      action: 'BANNER_DELETED',
+      bannerId,
+      createdAt: new Date().toISOString(),
+    });
+    revalidateCacheTags([
+      CACHE_TAGS_P4.SELLER_BANNERS,
+      storeBannersTag(store.id),
+      CACHE_TAGS.STORES,
+      ...(current.cityId ? [cityCatalogTag(current.cityId)] : []),
+    ]);
+    return NextResponse.json({ ok: true, deletedId: bannerId });
   } catch (error) {
     return failure(error);
   }

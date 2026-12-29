@@ -26,8 +26,11 @@ export interface SellerOfferBanner {
   cityId: string;
   storeNameEn: string;
   title: string;
+  titleKn?: string;
   offerCopy: string;
+  offerCopyKn?: string;
   badgeText?: string;
+  badgeTextKn?: string;
   imageUrl: string;
   galleryImages?: string[];
   destination: SellerBannerDestination;

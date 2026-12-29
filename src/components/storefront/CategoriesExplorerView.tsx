@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
@@ -92,6 +92,7 @@ export function CategoriesExplorerView({
   const [loadingMore, setLoadingMore] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [previewItem, setPreviewItem] = useState<CatalogSearchItem | null>(null);
+  const rightPaneRef = useRef<HTMLDivElement | null>(null);
 
   const slug = (initialSlug || 'all').trim().toLowerCase();
 
@@ -204,10 +205,11 @@ export function CategoriesExplorerView({
   const navigateToCategory = (nextSlug: string) => {
     setFilterSheetOpen(false);
     if (nextSlug === 'all') {
-      router.push(`/${locale}/categories`);
+      router.push(`/${locale}/categories`, { scroll: false });
     } else {
-      router.push(`/${locale}/categories/${encodeURIComponent(nextSlug)}`);
+      router.push(`/${locale}/categories/${encodeURIComponent(nextSlug)}`, { scroll: false });
     }
+    rightPaneRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const displayedItems = useMemo(() => {
@@ -483,7 +485,7 @@ export function CategoriesExplorerView({
                 aria-current={slug === 'all' ? 'page' : undefined}
                 className={`relative flex min-h-[64px] w-full flex-col items-center justify-center gap-1 border-l-[3px] px-1.5 py-2 text-center transition sm:min-h-[48px] sm:flex-row sm:justify-start sm:gap-2.5 sm:rounded-r-xl sm:px-2.5 sm:text-left ${
                   slug === 'all'
-                    ? 'border-brand bg-surface text-brand dark:border-accent dark:text-info'
+                    ? 'border-brand bg-brand/10 text-brand dark:border-accent dark:bg-indigo-500/20 dark:text-white'
                     : 'border-transparent text-ink-secondary hover:bg-surface/60 hover:text-ink'
                 }`}
               >
@@ -507,7 +509,7 @@ export function CategoriesExplorerView({
                     aria-current={active ? 'page' : undefined}
                     className={`relative flex min-h-[68px] w-full flex-col items-center justify-center gap-1 border-l-[3px] px-1 py-2 text-center transition sm:min-h-[50px] sm:flex-row sm:justify-between sm:gap-2 sm:rounded-r-xl sm:px-2.5 sm:text-left ${
                       active
-                        ? 'border-brand bg-surface text-brand dark:border-accent dark:text-info'
+                        ? 'border-brand bg-brand/10 text-brand dark:border-accent dark:bg-indigo-500/20 dark:text-white'
                         : 'border-transparent text-ink-secondary hover:bg-surface/60 hover:text-ink'
                     }`}
                   >
@@ -539,7 +541,10 @@ export function CategoriesExplorerView({
           </aside>
 
           {/* Right Content Pane (75% width, section title + 3-col tonal grid + product shelf) */}
-          <div className="min-w-0 flex-1 space-y-3 bg-surface px-2.5 py-3 sm:rounded-2xl sm:p-4 sm:shadow-2xs">
+          <div
+            ref={rightPaneRef}
+            className="min-w-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-surface px-2.5 py-3 sm:max-h-[calc(100svh-8rem)] sm:rounded-2xl sm:p-4 sm:shadow-2xs"
+          >
             <div className="flex min-w-0 items-center justify-between gap-2">
               <h2 className="truncate text-sm font-bold leading-[1.45] text-ink sm:text-base">
                 {slug === 'all' ? (isKn ? 'ಎಲ್ಲಾ ವರ್ಗಗಳು' : 'All Categories') : activeTitle}

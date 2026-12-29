@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBackDismiss } from '@/components/navigation/BackNavigationProvider';
 import {
   AlertTriangle,
@@ -30,6 +30,10 @@ import type {
 import { canCreateAudience, getPromoPermissions } from '@/lib/auth/promo-rbac';
 import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
+import { FieldInfoTooltip } from '@/components/common/FieldInfoTooltip';
+import { usePublicConfig } from '@/components/common/PublicConfigProvider';
+import { listAdminData } from '@/lib/api/admin-client';
+import type { CategoryConfig } from '@/types/admin';
 import {
   CAMPAIGN_TEMPLATES,
   type CampaignTemplateId,
@@ -186,12 +190,60 @@ export function OfferWizardModal({
   );
 
   // Step 4: Targeting & Eligibility
+  const { config: publicConfig } = usePublicConfig();
+  const activeTowns = useMemo(
+    () => Object.values(publicConfig.cities || {}).filter((c) => c.isActive !== false),
+    [publicConfig.cities]
+  );
+  const [activeCategories, setActiveCategories] = useState<CategoryConfig[]>([]);
+  useEffect(() => {
+    let mounted = true;
+    void listAdminData<CategoryConfig>('categories')
+      .then((list) => {
+        if (!mounted) return;
+        setActiveCategories(
+          list
+            .filter((c) => c.isActive !== false)
+            .sort((a, b) => Number(a.sortOrder ?? 99) - Number(b.sortOrder ?? 99))
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const [userSegment, setUserSegment] = useState<'all' | 'new' | 'existing'>(
     existingOffer?.targeting?.userSegment || 'all'
   );
   const [pincodesRaw, setPincodesRaw] = useState(
     existingOffer?.targeting?.pincodes?.join(', ') || ''
   );
+  const [targetCategoryIds, setTargetCategoryIds] = useState<string[]>(
+    existingOffer?.targeting?.targetCategoryIds || []
+  );
+  const selectedPincodes = useMemo(
+    () =>
+      pincodesRaw
+        .split(',')
+        .map((p) => p.trim())
+        .filter(Boolean),
+    [pincodesRaw]
+  );
+  const toggleTownPincodes = (pins: string[]) => {
+    const clean = pins.map((p) => p.trim()).filter(Boolean);
+    if (clean.length === 0) return;
+    const allSelected = clean.every((p) => selectedPincodes.includes(p));
+    const next = allSelected
+      ? selectedPincodes.filter((p) => !clean.includes(p))
+      : Array.from(new Set([...selectedPincodes, ...clean]));
+    setPincodesRaw(next.join(', '));
+  };
+  const toggleTargetCategory = (catId: string) => {
+    setTargetCategoryIds((prev) =>
+      prev.includes(catId) ? prev.filter((id) => id !== catId) : [...prev, catId]
+    );
+  };
   const [soStatuses, setSoStatuses] = useState<StoreOwnerStatusTarget[]>(
     existingOffer?.targeting?.storeOwnerStatuses || []
   );
@@ -242,6 +294,7 @@ export function OfferWizardModal({
     aspectRatio,
     userSegment,
     pincodesRaw,
+    targetCategoryIds: [...targetCategoryIds].sort(),
     soStatuses: [...soStatuses].sort(),
     minOrderValue,
     maxRedemptions,
@@ -527,6 +580,9 @@ export function OfferWizardModal({
         userSegment,
         cityId: existingOffer?.targeting?.cityId || '',
         pincodes,
+        ...(offerType === 'category_offer' && targetCategoryIds.length > 0
+          ? { targetCategoryIds }
+          : {}),
         storeOwnerStatuses: soStatuses,
         ...(Number(dailyImpressionCap) > 0
           ? { dailyImpressionCap: Number(dailyImpressionCap) }
@@ -908,8 +964,12 @@ export function OfferWizardModal({
                     </div>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-brand dark:text-info">
-                      Store Vertical CTA Adaptation
+                    <label className="mb-1 flex items-center gap-1 text-xs font-bold text-brand dark:text-info">
+                      <span>Store Vertical CTA Adaptation</span>
+                      <FieldInfoTooltip
+                        ariaLabel="About Store Vertical CTA Adaptation"
+                        text="Adapts the button label automatically to match the targeted store type (e.g., View Menu for hotels)."
+                      />
                     </label>
                     <BrandedSelectField
                       value={verticalChoice}
@@ -966,8 +1026,12 @@ export function OfferWizardModal({
               </div>
 
               <div id="wizard-placements">
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Placements *
+                <label className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-ink-secondary">
+                  <span>Placements *</span>
+                  <FieldInfoTooltip
+                    ariaLabel="About Placements"
+                    text="Choose every app location where this campaign card or banner should appear."
+                  />
                 </label>
                 <div
                   className={`space-y-1.5 rounded-xl p-0.5 ${
@@ -1086,8 +1150,12 @@ export function OfferWizardModal({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Offer Type
+                  <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-ink-secondary">
+                    <span>Offer Type</span>
+                    <FieldInfoTooltip
+                      ariaLabel="About Offer Type"
+                      text="Defines how the promo behaves and unlocks extra targeting like the Category picker."
+                    />
                   </label>
                   <BrandedSelectField
                     value={offerType}
@@ -1316,8 +1384,12 @@ export function OfferWizardModal({
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">4. Targeting &amp; Eligibility</h3>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    User Segment
+                  <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-ink-secondary">
+                    <span>User Segment</span>
+                    <FieldInfoTooltip
+                      ariaLabel="About User Segment"
+                      text="Controls whether all shoppers, only first-time buyers, or returning buyers see this campaign."
+                    />
                   </label>
                   <BrandedSelectField
                     disabled={isContentOnly}
@@ -1330,37 +1402,101 @@ export function OfferWizardModal({
                       { value: 'new', label: 'New Users Only' },
                       { value: 'existing', label: 'Existing Users' },
                     ]}
-                    className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs disabled:opacity-50"
+                    className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs disabled:opacity-50"
                   />
                 </div>
-                <div>
-                  <label
-                    htmlFor="wizard-pincodes"
-                    className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
-                  >
-                    Pincodes (comma-separated)
+                <div className="sm:col-span-2">
+                  <label className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-ink-secondary">
+                    <span>Target Towns &amp; Pincodes</span>
+                    <FieldInfoTooltip
+                      ariaLabel="About Target Towns"
+                      text="Select specific active towns or choose All Active Towns to apply everywhere."
+                    />
                   </label>
-                  <input
-                    id="wizard-pincodes"
-                    disabled={isContentOnly}
-                    value={pincodesRaw}
-                    onChange={(e) => setPincodesRaw(e.target.value)}
-                    placeholder="Enter 6-digit PIN codes"
-                    className={`w-full rounded-xl border px-3 py-2 text-xs disabled:opacity-50 ${
-                      hasFieldError('pincodes')
-                        ? 'border-rose-500 bg-rose-50/40 dark:bg-rose-950/45'
-                        : 'border-slate-300 dark:border-slate-700'
-                    }`}
-                  />
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isContentOnly}
+                      onClick={() => setPincodesRaw('')}
+                      className={`inline-flex min-h-[36px] items-center rounded-full px-3 text-xs font-semibold transition disabled:opacity-50 ${
+                        selectedPincodes.length === 0
+                          ? 'bg-brand text-white dark:bg-indigo-600'
+                          : 'bg-surface-subtle text-ink-secondary hover:text-ink'
+                      }`}
+                    >
+                      All Active Towns
+                    </button>
+                    {activeTowns.map((town) => {
+                      const pins = town.pincodes || [];
+                      const isSelected = pins.length > 0 && pins.every((p) => selectedPincodes.includes(p));
+                      const townLabel = town.name?.en || town.id;
+                      const pinLabel = pins.join(', ');
+                      return (
+                        <button
+                          key={town.id}
+                          type="button"
+                          disabled={isContentOnly || pins.length === 0}
+                          onClick={() => toggleTownPincodes(pins)}
+                          className={`inline-flex min-h-[36px] items-center gap-1 rounded-full px-3 text-xs font-semibold transition disabled:opacity-50 ${
+                            isSelected
+                              ? 'bg-brand text-white dark:bg-indigo-600'
+                              : 'bg-surface-subtle text-ink-secondary hover:text-ink'
+                          }`}
+                        >
+                          <span>{townLabel}</span>
+                          {pinLabel && (
+                            <span className={`tabular-nums ${isSelected ? 'text-white/80' : 'text-muted'}`}>
+                              · {pinLabel}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                   {hasFieldError('pincodes') && (
-                    <p className="mt-1 text-xs font-semibold text-rose-600">
-                      Enter at least one delivery pincode.
+                    <p className="mt-1 text-xs font-semibold text-danger">
+                      Select valid town pincodes.
                     </p>
                   )}
                 </div>
+                {offerType === 'category_offer' && (
+                  <div className="sm:col-span-2">
+                    <label className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-ink-secondary">
+                      <span>Target Categories</span>
+                      <FieldInfoTooltip
+                        ariaLabel="About Target Categories"
+                        text="Restricts this Category Offer to products inside the selected active categories."
+                      />
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {activeCategories.map((cat) => {
+                        const selected = targetCategoryIds.includes(cat.id);
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            disabled={isContentOnly}
+                            onClick={() => toggleTargetCategory(cat.id)}
+                            className={`inline-flex min-h-[36px] items-center rounded-full px-3 text-xs font-semibold transition disabled:opacity-50 ${
+                              selected
+                                ? 'bg-brand text-white dark:bg-indigo-600'
+                                : 'bg-surface-subtle text-ink-secondary hover:text-ink'
+                            }`}
+                          >
+                            {cat.name?.en || cat.id}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Min Order Value (₹)
+                  <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-ink-secondary">
+                    <span>Min Order Value (₹)</span>
+                    <FieldInfoTooltip
+                      ariaLabel="About Min Order Value"
+                      text="Minimum cart subtotal required before a customer can apply this coupon."
+                    />
                   </label>
                   <input
                     disabled={isContentOnly}
@@ -1368,12 +1504,16 @@ export function OfferWizardModal({
                     min={0}
                     value={minOrderValue}
                     onChange={(e) => setMinOrderValue(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs disabled:opacity-50"
+                    className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs tabular-nums disabled:opacity-50"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Max Total Redemptions
+                  <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-ink-secondary">
+                    <span>Max Total Redemptions</span>
+                    <FieldInfoTooltip
+                      ariaLabel="About Max Total Redemptions"
+                      text="Total number of times this offer can be redeemed across all shoppers (0 = unlimited)."
+                    />
                   </label>
                   <input
                     disabled={isContentOnly}
@@ -1381,12 +1521,16 @@ export function OfferWizardModal({
                     min={0}
                     value={maxRedemptions}
                     onChange={(e) => setMaxRedemptions(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs disabled:opacity-50"
+                    className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs tabular-nums disabled:opacity-50"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Per-User Usage Limit
+                  <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-ink-secondary">
+                    <span>Per-User Usage Limit</span>
+                    <FieldInfoTooltip
+                      ariaLabel="About Per-User Usage Limit"
+                      text="Maximum number of times a single customer account can redeem this coupon."
+                    />
                   </label>
                   <input
                     disabled={isContentOnly}
@@ -1394,12 +1538,16 @@ export function OfferWizardModal({
                     min={1}
                     value={perUserLimit}
                     onChange={(e) => setPerUserLimit(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs disabled:opacity-50"
+                    className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs tabular-nums disabled:opacity-50"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Daily Impression Cap / User
+                  <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-ink-secondary">
+                    <span>Daily Impression Cap / User</span>
+                    <FieldInfoTooltip
+                      ariaLabel="About Daily Impression Cap"
+                      text="Stops showing this promo card to the same user after this many daily views (0 = uncapped)."
+                    />
                   </label>
                   <input
                     disabled={isContentOnly}
@@ -1407,12 +1555,12 @@ export function OfferWizardModal({
                     min={0}
                     value={dailyImpressionCap}
                     onChange={(e) => setDailyImpressionCap(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs disabled:opacity-50"
+                    className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs tabular-nums disabled:opacity-50"
                   />
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label className="flex items-center gap-2 text-xs font-semibold text-ink-secondary">
                 <input
                   type="checkbox"
                   disabled={isContentOnly}
@@ -1420,7 +1568,11 @@ export function OfferWizardModal({
                   onChange={(e) => setNewUserOnly(e.target.checked)}
                   className="h-4 w-4 accent-brand"
                 />
-                Enforce New-User-Only coupon eligibility at checkout
+                <span>Enforce New-User-Only eligibility at checkout</span>
+                <FieldInfoTooltip
+                  ariaLabel="About New-User-Only eligibility"
+                  text="Server rejects the coupon at checkout if the buyer has any prior completed order."
+                />
               </label>
 
               {audience !== 'customer' && (
@@ -1497,8 +1649,12 @@ export function OfferWizardModal({
                   )}
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Priority (Higher appears first)
+                  <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-ink-secondary">
+                    <span>Priority (Higher appears first)</span>
+                    <FieldInfoTooltip
+                      ariaLabel="About Priority"
+                      text="Higher priority campaigns sort earlier in carousels when multiple promos are live."
+                    />
                   </label>
                   <input
                     disabled={isContentOnly}

@@ -37,6 +37,7 @@ import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { RoleExperienceSwitcher } from '@/components/common/RoleExperienceSwitcher';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { NotificationsBellDrawer } from '@/components/common/NotificationsBellDrawer';
+import { HeaderSettingsPopover } from '@/components/customer/HeaderSettingsPopover';
 import { NotificationPreferencesPanel } from '@/components/common/NotificationPreferencesPanel';
 import { ThemeModeSwitch } from '@/components/ui/glass-controls';
 import { VendorOperationalOverview } from '@/components/vendor/VendorOperationalOverview';
@@ -313,8 +314,7 @@ export default function VendorDashboardPage() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-            <LanguageSwitcher compact denseMobile />
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {store && (
               <button
                 type="button"
@@ -345,6 +345,7 @@ export default function VendorDashboardPage() {
               </button>
             )}
             <NotificationsBellDrawer audience="seller" refreshSignal={refreshSignal} denseMobile />
+            <HeaderSettingsPopover />
             <RoleExperienceSwitcher
               currentExperience="storeOwner"
               locale={locale}
