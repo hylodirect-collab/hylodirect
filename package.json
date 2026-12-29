@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test:e2e": "playwright test",
     "docs:sync": "node scripts/sync-legal-docs.mjs",
     "seed:test": "node scripts/seed-comprehensive.mjs seed --preset=standard",
     "seed:test:minimal": "node scripts/seed-comprehensive.mjs seed --preset=minimal",
@@ -30,6 +31,7 @@
     "sharp": "^0.35.6"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",

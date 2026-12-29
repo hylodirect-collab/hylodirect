@@ -69,6 +69,7 @@ Desktop.ini
 
 # screenshots, test reports & extra build outputs
 screenshots/
+tests/e2e/screenshots/
 playwright-report/
 test-results/
 dist/
@@ -96,3 +97,7 @@ google-services.json
 *.pdf
 docs/private/
 docs/launch-plan/generated/
+
+# local agent skills (installed globally)
+.agents/skills/brag/
+.agents/skills/brag-slim/
