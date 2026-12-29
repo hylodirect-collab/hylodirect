@@ -17,7 +17,6 @@ import { apiFetch } from '@/lib/api/client';
 import { formatInr } from '@/lib/format/currency';
 import type { CityConfig } from '@/types/admin';
 import { ChartSkeleton, DashboardCardSkeleton, PageSectionSkeleton } from '@/components/common/HyloSkeletons';
-import { GlowCard, GlowSection } from '@/components/common/GlowSystem';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 
 export type AdminWorkspaceId =
@@ -304,20 +303,7 @@ export function AdminOverviewPanel({
         <>
           {/* Scannable 2-Column Mobile KPI Tile Grid */}
           <div className="grid min-w-0 grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
-            <GlowCard
-              variant={
-                metrics.pendingStores > 0 || (metrics.pendingStoreChangesCount ?? 0) > 0
-                  ? 'prominent'
-                  : 'subtle'
-              }
-              tone={
-                metrics.pendingStores > 0 || (metrics.pendingStoreChangesCount ?? 0) > 0
-                  ? 'amber'
-                  : 'brand'
-              }
-              focalPulse={metrics.pendingStores > 0 || (metrics.pendingStoreChangesCount ?? 0) > 0}
-              className="h-full min-w-0 p-0"
-            >
+            <div className="h-full min-w-0 rounded-2xl border border-line bg-surface p-0">
               <button
                 type="button"
                 onClick={() =>
@@ -354,7 +340,7 @@ export function AdminOverviewPanel({
                     : `${metrics.approvedStores} live · ${metrics.suspendedStores} paused`}
                 </p>
               </button>
-            </GlowCard>
+            </div>
 
             <button
               type="button"
@@ -380,12 +366,7 @@ export function AdminOverviewPanel({
               </p>
             </button>
 
-            <GlowCard
-              variant={metrics.pendingSkuSync > 0 || metrics.productsPendingApproval > 0 ? 'prominent' : 'subtle'}
-              tone={metrics.pendingSkuSync > 0 ? 'amber' : 'emerald'}
-              focalPulse={metrics.pendingSkuSync > 0}
-              className="h-full min-w-0 p-0"
-            >
+            <div className="h-full min-w-0 rounded-2xl border border-line bg-surface p-0">
               <button
                 type="button"
                 onClick={() => onSelectWorkspace('moderation')}
@@ -404,7 +385,7 @@ export function AdminOverviewPanel({
                   +{metrics.productsPendingApproval} listing approvals
                 </p>
               </button>
-            </GlowCard>
+            </div>
 
             <button
               type="button"
@@ -559,11 +540,7 @@ export function AdminOverviewPanel({
             </div>
 
             {/* Actionable Tasks & Recent Activity */}
-            <GlowSection
-              variant="subtle"
-              tone={totalPendingTasks === 0 ? 'emerald' : 'amber'}
-              className="min-w-0 space-y-3 p-4 sm:p-5"
-            >
+            <section className="min-w-0 space-y-3 rounded-2xl border border-line bg-surface p-4 sm:p-5">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="truncate text-sm font-bold text-[#1E3A8A] dark:text-blue-300">Pending Admin Tasks & Activity</h3>
                 <Activity className="h-4 w-4 shrink-0 text-slate-400" />
@@ -677,7 +654,7 @@ export function AdminOverviewPanel({
                   </div>
                 )}
               </div>
-            </GlowSection>
+            </section>
           </div>
         </>
       )}

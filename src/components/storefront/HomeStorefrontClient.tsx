@@ -69,7 +69,6 @@ import type { PublicOfferCard } from '@/types/promotional-offers';
 import type { SellerOfferBanner } from '@/types/phase4';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
-import { GlowBadge, GlowSection } from '@/components/common/GlowSystem';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { HyloSpinner } from '@/components/common/HyloLoaders';

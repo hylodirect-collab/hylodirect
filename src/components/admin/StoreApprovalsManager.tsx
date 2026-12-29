@@ -35,7 +35,7 @@ import {
   hasActivePendingChanges,
 } from '@/lib/store/pending-changes';
 import type { StoreApprovalHistoryEntry, StoreApprovalStatus } from '@/types/platform';
-import { GlowBadge, GlowSection } from '@/components/common/GlowSystem';
+import { StatusPill } from '@/components/common/BrandUI';
 import { TableSkeleton } from '@/components/common/HyloSkeletons';
 import { CodeText } from '@/components/common/CodeText';
 import {
@@ -801,16 +801,12 @@ export function StoreApprovalsManager({
       </StickyBar>
 
       {pendingStoresQueue.length > 0 && (
-        <GlowSection
-          variant="prominent"
-          tone="amber"
-          className="flex flex-wrap items-center justify-between gap-3 bg-amber-50/55 dark:bg-amber-950/45 p-3.5 sm:p-4"
-        >
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/40 bg-accent-surface p-3.5 sm:p-4">
           <div className="flex flex-wrap items-center gap-2.5">
-            <GlowBadge tone="amber" prominent>
+            <StatusPill tone="accent">
               <Clock className="h-3 w-3" />
               {pendingStoresQueue.length} pending review
-            </GlowBadge>
+            </StatusPill>
             <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               {pendingChangeRequestsQueue.length > 0
                 ? `${pendingChangeRequestsQueue.length} store change ${
@@ -842,7 +838,7 @@ export function StoreApprovalsManager({
               Inspect Next Store
             </button>
           </div>
-        </GlowSection>
+        </section>
       )}
 
       {feedbackBanner && (

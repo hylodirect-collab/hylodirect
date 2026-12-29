@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ChevronDown, ChevronUp, ShieldCheck, Store, Truck } from 'lucide-react';
-import { GlowBadge, GlowCard, GlowSection } from '@/components/common/GlowSystem';
+import { StatusPill } from '@/components/common/BrandUI';
 
 interface HowItWorksStripProps {
   locale: 'en' | 'kn';
@@ -58,18 +58,17 @@ export function HowItWorksStrip({ locale, defaultExpanded = false }: HowItWorksS
   };
 
   return (
-    <GlowSection
-      variant="subtle"
+    <section
       aria-labelledby="how-it-works-heading"
-      className="p-4 sm:p-5"
+      className="rounded-2xl border border-line bg-surface p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <GlowBadge tone="emerald">
+            <StatusPill tone="success">
               <ShieldCheck className="h-3 w-3" aria-hidden="true" />
               {isKn ? 'ಸರಳ ಪ್ರಕ್ರಿಯೆ' : 'Simple & Risk-Free'}
-            </GlowBadge>
+            </StatusPill>
             <h2
               id="how-it-works-heading"
               className="text-sm font-extrabold tracking-tight text-slate-950 dark:text-slate-50 sm:text-base"
@@ -115,10 +114,9 @@ export function HowItWorksStrip({ locale, defaultExpanded = false }: HowItWorksS
           {HOW_IT_WORKS_CUSTOMER_STEPS.map((st) => {
             const StepIcon = st.icon;
             return (
-              <GlowCard
+              <div
                 key={st.stepNumber}
-                variant="subtle"
-                className="w-[240px] shrink-0 p-3.5 sm:w-auto"
+                className="w-[240px] shrink-0 rounded-2xl border border-line bg-surface p-3.5 sm:w-auto"
               >
                 <div className="flex items-center gap-2">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] text-xs font-extrabold text-[#F59E0B]">
@@ -132,11 +130,11 @@ export function HowItWorksStrip({ locale, defaultExpanded = false }: HowItWorksS
                 <p className="mt-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                   {isKn ? st.hintKn : st.hintEn}
                 </p>
-              </GlowCard>
+              </div>
             );
           })}
         </div>
       )}
-    </GlowSection>
+    </section>
   );
 }

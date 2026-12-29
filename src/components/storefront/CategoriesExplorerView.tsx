@@ -22,7 +22,6 @@ import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { useCart } from '@/components/customer/CartProvider';
-import { GlowSection } from '@/components/common/GlowSystem';
 import { HyloProductListingSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
@@ -496,7 +495,7 @@ export function CategoriesExplorerView({
             aria-label={isKn ? 'ವರ್ಗ ಪಟ್ಟಿ' : 'Categories sidebar'}
             className="hidden shrink-0 lg:block lg:w-64 lg:sticky lg:top-20"
           >
-            <GlowSection variant="subtle" className="max-h-[calc(100svh-7rem)] overflow-y-auto p-3">
+            <section className="max-h-[calc(100svh-7rem)] overflow-y-auto rounded-2xl border border-line bg-surface p-3">
               <div className="mb-2 flex items-center justify-between px-2">
                 <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {isKn ? 'ಎಲ್ಲಾ ವರ್ಗಗಳು' : 'Categories'}
@@ -513,7 +512,7 @@ export function CategoriesExplorerView({
                   aria-current={slug === 'all' ? 'page' : undefined}
                   className={`flex min-h-11 w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-bold transition ${
                     slug === 'all'
-                      ? 'border-[1.5px] border-[#1E3A8A] dark:border-blue-400 bg-blue-50/90 dark:bg-blue-950/60 text-[#1E3A8A] dark:text-blue-200 shadow-[var(--glow-shadow-sm)]'
+                      ? 'border border-brand bg-info-surface text-brand dark:border-blue-400 dark:text-blue-200'
                       : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
@@ -536,7 +535,7 @@ export function CategoriesExplorerView({
                       aria-current={active ? 'page' : undefined}
                       className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-bold transition ${
                         active
-                          ? 'border-[1.5px] border-[#1E3A8A] dark:border-blue-400 bg-blue-50/90 dark:bg-blue-950/60 text-[#1E3A8A] dark:text-blue-200 shadow-[var(--glow-shadow-sm)]'
+                          ? 'border border-brand bg-info-surface text-brand dark:border-blue-400 dark:text-blue-200'
                           : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                       }`}
                     >
@@ -559,7 +558,7 @@ export function CategoriesExplorerView({
                   );
                 })}
               </div>
-            </GlowSection>
+            </section>
           </aside>
 
           {/* Right Product Shelf */}
@@ -585,7 +584,7 @@ export function CategoriesExplorerView({
                 </button>
               </div>
             ) : displayedItems.length === 0 ? (
-              <GlowSection variant="subtle" className="p-8 text-center">
+              <section className="rounded-2xl border border-line bg-surface p-8 text-center">
                 <p className="text-sm font-extrabold text-slate-800 dark:text-slate-200">
                   {isKn ? 'ಯಾವುದೇ ಉತ್ಪನ್ನಗಳು ಕಂಡುಬಂದಿಲ್ಲ' : 'No matching items found'}
                 </p>
@@ -627,7 +626,7 @@ export function CategoriesExplorerView({
                     </button>
                   )}
                 </div>
-              </GlowSection>
+              </section>
             ) : (
               <>
                 <div className="grid grid-cols-3 gap-1.5 sm:gap-3 lg:grid-cols-4">

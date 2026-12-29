@@ -489,7 +489,7 @@ export function VendorOrdersQueue({
   };
   const getStatusTone = (status: string) => {
     if (status === 'DELIVERED' || status === 'COMPLETED' || status === 'READY_FOR_PICKUP') return 'success';
-    if (status === 'PENDING_ACCEPTANCE') return 'warning';
+    if (status === 'PENDING_ACCEPTANCE') return 'accent';
     if (status === 'NO_SHOW_DISPUTED') return 'danger';
     if (['REJECTED', 'CANCELLED', 'AUTO_CANCELLED'].includes(status)) return 'danger';
     return 'brand';
@@ -784,7 +784,7 @@ export function VendorOrdersQueue({
                               ord.paymentVerification === 'VERIFIED'
                                 ? 'success'
                                 : ord.paymentVerification === 'MARKED_PAID'
-                                  ? 'warning'
+                                  ? 'accent'
                                   : 'neutral'
                             }
                           >

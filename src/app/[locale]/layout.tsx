@@ -30,8 +30,6 @@ const notoSansKannada = Noto_Sans_Kannada({
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: 'cover',
   themeColor: '#1E3A8A',
 };
@@ -57,7 +55,7 @@ export async function generateMetadata({
   };
 }
 
-const THEME_INIT_SCRIPT = `(function(){try{var s=window.localStorage.getItem('theme')||window.localStorage.getItem('hylodirect_theme');var d=s==='dark';var r=document.documentElement;if(d){r.classList.add('dark');r.style.colorScheme='dark';}else{r.classList.remove('dark');r.style.colorScheme='light';}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var s=window.localStorage.getItem('theme');var d=s==='dark';var r=document.documentElement;if(d){r.classList.add('dark');r.style.colorScheme='dark';}else{r.classList.remove('dark');r.style.colorScheme='light';}}catch(e){}})();`;
 
 export default async function LocaleLayout({
   children,
@@ -78,7 +76,7 @@ export default async function LocaleLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="bg-[#F8FAFC] font-sans text-[#0F172A] antialiased dark:bg-[#0F172A] dark:text-[#E2E8F0]">
+      <body className="bg-canvas font-sans text-ink antialiased">
         <NextIntlClientProvider messages={messages}>
           <ViewportZoomGuard />
           <BackNavigationProvider>

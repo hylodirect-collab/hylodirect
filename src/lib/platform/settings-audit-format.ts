@@ -10,15 +10,12 @@ const LABEL_VALUE_MAP: Record<string, Record<string, string>> = {
   },
   cardElevation: { flat: 'Flat', soft: 'Soft', elevated: 'Elevated' },
   customerBgTheme: {
-    shiggaon_ivory: 'Shiggaon Ivory',
-    smart_mesh: 'Shiggaon Ivory',
+    ivory_default: 'Ivory Default',
     warm_market_mesh: 'Warm Market Mesh',
-    warm_saffron: 'Warm Market Mesh',
     fresh_mint: 'Fresh Mint Gradient',
     festival_soft_glow: 'Festival Soft Glow',
     clean_slate: 'Clean Slate',
     classic_paper: 'Classic Paper',
-    crisp_minimal: 'Classic Paper',
   },
   sellerBgTheme: {
     merchant_slate: 'Merchant Slate',

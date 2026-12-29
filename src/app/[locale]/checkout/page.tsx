@@ -70,7 +70,6 @@ import type { CouponValidationResult } from '@/lib/offers/coupon-engine';
 import { readCart, writeCart } from '@/lib/cart/storage';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import { HyloAsset } from '@/components/common/HyloBrandAssets';
-import { GlowCard } from '@/components/common/GlowSystem';
 import { HyloCheckoutSkeleton } from '@/components/common/HyloSkeletons';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
@@ -2000,7 +1999,7 @@ export default function CheckoutPage() {
             {activeStep === 3 && (
               <div
                 id="step-summary"
-                className="hd-glow-shell hd-glow-shell--prominent scroll-mt-24 space-y-2.5 rounded-2xl border border-[#1E3A8A]/15 bg-[#EEF4FF] p-3.5 text-slate-900 sm:p-4 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 lg:hidden"
+                className="scroll-mt-24 space-y-2.5 rounded-2xl border border-line bg-info-surface p-3.5 text-ink sm:p-4 dark:bg-surface lg:hidden"
               >
                 {totalOrderSavings > 0 && (
                   <div className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-800 shadow-2xs dark:border-emerald-700/70 dark:bg-emerald-950/75 dark:text-emerald-200">
@@ -2126,7 +2125,7 @@ export default function CheckoutPage() {
           </div>
 
           <StickySidebar topOffsetClass="lg:top-20" className="hidden lg:block">
-            <GlowCard variant="prominent" className="space-y-4 p-5 dark:border-slate-700/90 dark:bg-slate-900">
+            <div className="space-y-4 rounded-2xl border border-line bg-surface p-5">
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
                 <h2 className="text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300">
                   {isKn ? 'ಆರ್ಡರ್ ಸಾರಾಂಶ' : 'Order Summary'}
@@ -2296,7 +2295,7 @@ export default function CheckoutPage() {
               >
                 {isKn ? 'ಖರೀದಿ ಮುಂದುವರಿಸಿ' : 'Continue Shopping'}
               </Link>
-            </GlowCard>
+            </div>
           </StickySidebar>
         </div>
         <HyloTrustFooter locale={locale} variant="customer" compact className="mt-6" />

@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
-import { GlowBadge, GlowCard, GlowSection } from '@/components/common/GlowSystem';
+import { StatusPill } from '@/components/common/BrandUI';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
@@ -73,11 +73,11 @@ export default function HowItWorksPage() {
       </header>
 
       <main className="mx-auto max-w-5xl space-y-6 px-4 pt-6 sm:px-6">
-        <GlowSection variant="prominent" className="p-6 sm:p-8">
-          <GlowBadge tone="amber" prominent>
+        <section className="rounded-2xl border border-line bg-surface p-6 sm:p-8">
+          <StatusPill tone="accent">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             {isKn ? 'ಪಾರದರ್ಶಕ ಸ್ಥಳೀಯ ವಾಣಿಜ್ಯ' : 'Local Commerce, Simplified'}
-          </GlowBadge>
+          </StatusPill>
           <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-950 dark:text-slate-50 sm:text-3xl">
             {isKn ? 'HyloDirect ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ' : 'How HyloDirect Works'}
           </h1>
@@ -103,7 +103,7 @@ export default function HowItWorksPage() {
               <span className="truncate">{isKn ? 'ವರ್ಗಗಳನ್ನು ನೋಡಿ' : 'Explore Categories'}</span>
             </Link>
           </div>
-        </GlowSection>
+        </section>
 
         <section aria-labelledby="for-shoppers-heading" className="space-y-3">
           <div className="flex items-center gap-2">
@@ -117,7 +117,7 @@ export default function HowItWorksPage() {
             {HOW_IT_WORKS_CUSTOMER_STEPS.map((st) => {
               const Icon = st.icon;
               return (
-                <GlowCard key={st.stepNumber} variant="interactive" className="p-5">
+                <div key={st.stepNumber} className="rounded-2xl border border-line bg-surface p-5 transition hover:border-line-strong">
                   <div className="flex items-center justify-between">
                     <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1E3A8A] text-xs font-extrabold text-[#F59E0B]">
                       {st.stepNumber}
@@ -130,7 +130,7 @@ export default function HowItWorksPage() {
                   <p className="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                     {isKn ? st.hintKn : st.hintEn}
                   </p>
-                </GlowCard>
+                </div>
               );
             })}
           </div>
@@ -155,7 +155,7 @@ export default function HowItWorksPage() {
 
           <div className="grid gap-4 sm:grid-cols-3">
             {SELLER_STEPS.map((st) => (
-              <GlowCard key={st.step} variant="subtle" tone="emerald" className="p-5">
+              <div key={st.step} className="rounded-2xl border border-line bg-surface p-5">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
                   <span className="text-xs font-extrabold text-emerald-800 dark:text-emerald-300">
@@ -168,7 +168,7 @@ export default function HowItWorksPage() {
                 <p className="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                   {isKn ? st.descKn : st.descEn}
                 </p>
-              </GlowCard>
+              </div>
             ))}
           </div>
         </section>

@@ -21,7 +21,7 @@ import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { useCart } from '@/components/customer/CartProvider';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
-import { GlowBadge, GlowCard, GlowSection } from '@/components/common/GlowSystem';
+import { StatusPill } from '@/components/common/BrandUI';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { HyloProductListingSkeleton } from '@/components/common/HyloSkeletons';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
@@ -356,17 +356,17 @@ export function StoresDirectoryClient({
       </header>
 
       <main className="mx-auto max-w-6xl space-y-2.5 px-3 pt-2.5 sm:space-y-3.5 sm:px-6 sm:pt-4">
-        <GlowSection variant="subtle" className="p-3 sm:p-3.5">
+        <section className="rounded-2xl border border-line bg-surface p-3 sm:p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-lg font-extrabold tracking-tight text-slate-950 dark:text-slate-50 sm:text-xl">
                   {isKn ? 'ನಿಮ್ಮ ಊರಿನ ಎಲ್ಲಾ ಅಂಗಡಿಗಳು' : 'All Neighbourhood Shops'}
                 </h1>
-                <GlowBadge tone="amber" prominent>
+                <StatusPill tone="accent">
                   <Store className="h-3 w-3" aria-hidden="true" />
                   {totalCount} {isKn ? 'ಅಂಗಡಿಗಳು' : 'stores'}
-                </GlowBadge>
+                </StatusPill>
               </div>
               <p className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
                 {isKn
@@ -436,7 +436,7 @@ export function StoresDirectoryClient({
               </button>
             ))}
           </div>
-        </GlowSection>
+        </section>
 
         {loading ? (
           <HyloProductListingSkeleton count={6} />
@@ -459,7 +459,7 @@ export function StoresDirectoryClient({
             </button>
           </div>
         ) : rankedStores.length === 0 ? (
-          <GlowSection variant="subtle" className="p-8 text-center">
+          <section className="rounded-2xl border border-line bg-surface p-8 text-center">
             <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
               {debouncedSearch
                 ? isKn
@@ -487,7 +487,7 @@ export function StoresDirectoryClient({
             >
               {isKn ? 'ಎಲ್ಲಾ ಫಿಲ್ಟರ್ ತೆರವುಗೊಳಿಸಿ' : 'Clear all filters'}
             </button>
-          </GlowSection>
+          </section>
         ) : (
           <>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-3">
@@ -504,10 +504,8 @@ export function StoresDirectoryClient({
                     prefetch
                     className="group block w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                   >
-                    <GlowCard
-                      variant="interactive"
-                      tone={storeAvail.isOpen ? 'brand' : 'amber'}
-                      className="flex h-full flex-col justify-between p-3 sm:p-4"
+                    <div
+                      className="flex h-full flex-col justify-between rounded-2xl border border-line bg-surface p-3 transition hover:border-line-strong sm:p-4"
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2">
@@ -550,7 +548,7 @@ export function StoresDirectoryClient({
                             </div>
                           </div>
 
-                          <GlowBadge tone={storeAvail.isOpen ? 'emerald' : 'amber'}>
+                          <StatusPill tone={storeAvail.isOpen ? 'success' : 'accent'}>
                             {storeAvail.isOpen
                               ? isKn
                                 ? 'ತೆರೆದಿದೆ'
@@ -558,7 +556,7 @@ export function StoresDirectoryClient({
                               : isKn
                                 ? 'ಮುಚ್ಚಿದೆ'
                                 : 'Closed'}
-                          </GlowBadge>
+                          </StatusPill>
                         </div>
 
                         {(store.maxDiscountPercent || 0) > 0 && (
@@ -620,7 +618,7 @@ export function StoresDirectoryClient({
                           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </span>
                       </div>
-                    </GlowCard>
+                    </div>
                   </Link>
                 );
               })}

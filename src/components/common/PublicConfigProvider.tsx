@@ -83,7 +83,7 @@ const DEFAULT_CONFIG: PublicRuntimeConfig = {
     accentToken: 'navy_amber',
     cardElevation: 'soft',
     animatedPendingHighlights: true,
-    customerBgTheme: 'shiggaon_ivory',
+    customerBgTheme: 'ivory_default',
     sellerBgTheme: 'trust_blue_mist',
   },
   policyOverrides: {},
@@ -257,8 +257,6 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
         if (typeof document !== 'undefined' && json.uiAppearance) {
           const ui = json.uiAppearance;
           const root = document.documentElement;
-          root.dataset.glowIntensity = ui.glowIntensity || 'low';
-          root.dataset.glowAnimated = String(ui.animatedPendingHighlights !== false);
           const elevationMap: Record<string, string> = {
             flat: 'none',
             soft: '0 12px 32px -24px rgb(15 23 42 / 35%)',
@@ -272,8 +270,8 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
           };
           const chosenAccent = accentMap[ui.accentToken] || accentMap.navy_amber;
           root.style.setProperty('--hd-shadow-card', elevationMap[ui.cardElevation] || elevationMap.soft);
-          root.style.setProperty('--hd-navy', chosenAccent.primary);
-          root.style.setProperty('--hd-saffron', chosenAccent.secondary);
+          root.style.setProperty('--hd-brand', chosenAccent.primary);
+          root.style.setProperty('--hd-accent', chosenAccent.secondary);
         }
         if (typeof window !== 'undefined' && json.launchAnimation) {
           try {

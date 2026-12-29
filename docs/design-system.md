@@ -223,7 +223,7 @@ Every screen and module built for **Town Hub (`US-34`–`US-43`)** **must** desi
 | **Decorative gradient utilities (`bg-gradient-to-*`)** | `34` / `18` files | `VendorPlanAndReferralCard.tsx` (`6`), `SellerAuthInfoSheet.tsx` (`4`), `StoreOwnerAuthPortal.tsx` (`3`), `login/page.tsx` (`3`) | **Medium** |
 | **True emoji pictographs in UI chrome** (`❤️`, `🎉`) | `12` / `8` files | `PlatformSettingsManager.tsx` (`4`), `checkout/page.tsx` (`2`), `CartPageClient.tsx` (`1`), `HyloTrustFooter.tsx` (`1`), `AppLaunchAnimation.tsx` (`1`), `PublicConfigProvider.tsx` (`1`), API defaults (`2`) | **Low** |
 | **Centered-only mobile modals** | `6` / `6` files | `MobileOtpWidget.tsx` (`1`), `StoreOnboardingProgressCard.tsx` (`1`), `VendorInventoryManager.tsx` (`1`), `AdminWorkspaceDialog.tsx` (`1`), `OfferWizardModal.tsx` (`1`), `PromotionalOffersManager.tsx` (`1`) | **Medium** |
-| **Token/a11y bugs in root files** | `4` issues | `globals.css`: dark `--hd-muted` (`#64748B`, low contrast), town-named `data-bg-theme` + glow/alias CSS; `layout.tsx`: `maximumScale: 1, userScalable: false`, raw hex `<body>`, legacy `hylodirect_theme` read | **High** |
+| **Token/a11y bugs in root files** | Fixed in Batch 0 | ~~`globals.css`: dark `--hd-muted` (`#64748B`), town-named `data-bg-theme`, glow/alias CSS; `layout.tsx`: pinch-zoom lock, raw hex `<body>`, `hylodirect_theme`~~ (resolved `2026-12-29`). | **Done** |
 
 > **Note on Plan Names:** Verified **0** case-sensitive `PRO` / `ULTRA` remnants in `src/components/` and `src/app/` after `CR-39` (`d65a745`). Keep all future UI/API code on `starter` / `growth` / `power` (`Starter` / `Growth` / `Power`, Kannada: `ಸ್ಟಾರ್ಟರ್` / `ಗ್ರೋತ್` / `ಪವರ್`).
 > **Note on Inline SVGs:** `3` total across `3` files (`HyloLoaders.tsx` loader mark; `StoreOwnerAuthPortal.tsx` and `login/page.tsx` inline Google button SVGs—extract into a shared `GoogleMark` icon/asset).
@@ -232,10 +232,11 @@ Every screen and module built for **Town Hub (`US-34`–`US-43`)** **must** desi
 
 Execute cleanly in this sequence—no legacy shims:
 
-1. **Batch 0 — Token Foundation (Before any new UI PR):**
-   - Update `src/app/globals.css` with semantic `@theme inline` tokens, raise dark `--hd-muted` to `#94A3B8`, delete glow/legacy alias rules and town-named `data-bg-theme`.
-   - Fix `src/app/[locale]/layout.tsx` (remove pinch-zoom lock, replace raw hex `<body>` classes with `bg-canvas text-ink`, drop `hylodirect_theme` fallback).
-   - Delete `GlowSystem.tsx` usages and extract shared `ActionBottomSheet` + `EmptyState` primitives.
+1. **Batch 0 — Token Foundation (`CR-18` — Completed 2026-12-29):**
+   - [x] Updated `src/app/globals.css` with semantic `@theme inline` tokens (all 19 Light/Dark tokens), raised dark `--hd-muted` to `#94A3B8`, deleted glow/legacy alias rules and town-named `data-bg-theme` (renamed to `ivory_default`), and standardized active press scale to `0.98`.
+   - [x] Fixed `src/app/[locale]/layout.tsx` (removed `maximumScale: 1, userScalable: false`, replaced raw hex `<body>` classes with `bg-canvas text-ink`, dropped `hylodirect_theme` fallback across layout & `ThemeModeSwitch.tsx`).
+   - [x] Removed `src/components/common/GlowSystem.tsx` and replaced all `Glow*` / `hd-glow-*` / `hd-plan-glow-*` usages across 17 files; normalized `StatusPill` (`brand` | `accent` | `success` | `danger` | `info` | `neutral`) and added shared `ActionBottomSheet` + `EmptyState` primitives.
+   - [ ] *Follow-up in Batch 2/3:* Rename `StorefrontClient.tsx` local seller-color `--hd-accent` override to `--hd-store-accent`, and replace remaining `--hd-navy`/`--hd-saffron` refs in `PersonalizedShelvesSection.tsx`.
 2. **Batch 1 — Town Hub Phase 1 Primitives (`US-34`–`US-37`):**
    - Build `TodayInTownStrip`, `VerifiedNoticeCard`, `ListingCard`, `ListingSkeleton`, `ExpiryBadge`, `ContactActionBar`, and `MediaCarousel` strictly on locked tokens with all 5 states verified in `en` and `kn` at `360px`.
 3. **Batch 2 — Customer Home & Discovery (`HomeStorefrontClient.tsx`, `DiscoveryProductCard.tsx`, `StoresDirectoryClient.tsx`, `HowItWorksStrip.tsx`):**

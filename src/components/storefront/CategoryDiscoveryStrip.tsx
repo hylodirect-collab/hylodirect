@@ -1,7 +1,6 @@
 'use client';
 
 import { LayoutGrid } from 'lucide-react';
-import { GlowSection } from '@/components/common/GlowSystem';
 import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import type { CategoryConfig } from '@/types/admin';
 import type { CatalogSearchItem } from '@/types/inventory';
@@ -45,7 +44,7 @@ export function CategoryDiscoveryStrip({
   });
 
   return (
-    <GlowSection variant="subtle" aria-label={title} className="space-y-3 p-3.5 sm:p-4">
+    <section aria-label={title} className="space-y-3 rounded-2xl border border-line bg-surface p-3.5 sm:p-4">
       <div className="flex items-end justify-between gap-3">
         <div>
           <h2 className="text-base font-extrabold tracking-tight text-slate-950 dark:text-slate-50 sm:text-lg">
@@ -131,6 +130,6 @@ export function CategoryDiscoveryStrip({
           );
         })}
       </div>
-    </GlowSection>
+    </section>
   );
 }

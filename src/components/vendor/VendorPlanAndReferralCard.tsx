@@ -441,10 +441,10 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
                   ];
 
             const tierGlowCls = isFreeTier
-              ? 'border-slate-200 dark:border-slate-800 shadow-2xs'
+              ? 'border-line'
               : isPremiumTier
-                ? 'hd-plan-glow-premium border-amber-400/80 bg-gradient-to-br from-white dark:from-slate-900 via-amber-50/35 dark:via-amber-950/30 to-indigo-50/40 dark:to-indigo-950/35'
-                : 'hd-plan-glow-mid border-[#1E3A8A]/35 bg-gradient-to-br from-white dark:from-slate-900 to-blue-50/30 dark:to-blue-950/30';
+                ? 'border-accent/60 bg-accent-surface/35'
+                : 'border-brand/35 bg-info-surface/35';
 
             return (
               <div

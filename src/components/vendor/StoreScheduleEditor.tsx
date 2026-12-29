@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { CalendarClock, CheckCircle2, Copy, Save } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
-import { GlowBadge, GlowSection } from '@/components/common/GlowSystem';
+import { StatusPill } from '@/components/common/BrandUI';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
 import {
   evaluateStoreAvailability,
@@ -126,7 +126,7 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
   const uniqueDayKeys = useMemo(() => Array.from(new Set(STORE_DAY_KEYS)), []);
 
   return (
-    <GlowSection variant="subtle" className="space-y-3 p-3.5 sm:p-5">
+    <section className="space-y-3 rounded-2xl border border-line bg-surface p-3.5 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -134,7 +134,7 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
             <h3 className="text-sm font-extrabold text-slate-950 dark:text-slate-50 sm:text-base">
               {isKn ? 'ವಾರದ ಅಂಗಡಿ ಸಮಯ' : 'Weekly Open & Close Schedule'}
             </h3>
-            <GlowBadge tone="brand">IST · Asia/Kolkata</GlowBadge>
+            <StatusPill tone="brand">IST · Asia/Kolkata</StatusPill>
           </div>
           <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
             {isKn
@@ -297,6 +297,6 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
           )}
         </button>
       </div>
-    </GlowSection>
+    </section>
   );
 }

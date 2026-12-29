@@ -29,15 +29,12 @@ export type UiGlowIntensity = 'off' | 'low' | 'medium';
 export type UiAccentToken = 'navy_amber' | 'emerald_gold' | 'indigo_sky' | 'crimson_warm';
 export type UiCardElevation = 'flat' | 'soft' | 'elevated';
 export type CustomerBgTheme =
-  | 'shiggaon_ivory'
+  | 'ivory_default'
   | 'warm_market_mesh'
   | 'fresh_mint'
   | 'festival_soft_glow'
   | 'clean_slate'
-  | 'classic_paper'
-  | 'smart_mesh'
-  | 'warm_saffron'
-  | 'crisp_minimal';
+  | 'classic_paper';
 export type SellerBgTheme =
   | 'merchant_slate'
   | 'trust_blue_mist'

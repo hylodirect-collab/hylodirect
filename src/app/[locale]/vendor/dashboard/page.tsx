@@ -50,7 +50,6 @@ import { TicketsBoard } from '@/components/tickets/TicketsBoard';
 import { AdminSectionErrorBoundary } from '@/components/admin/AdminSectionErrorBoundary';
 import { PageHeader } from '@/components/common/BrandUI';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
-import { GlowCard } from '@/components/common/GlowSystem';
 import { HyloAdminSkeleton } from '@/components/common/HyloSkeletons';
 import { normalizeUserRoles } from '@/lib/auth/rbac';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';

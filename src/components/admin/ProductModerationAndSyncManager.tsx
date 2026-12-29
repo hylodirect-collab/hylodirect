@@ -14,7 +14,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
-import { GlowBadge, GlowCard } from '@/components/common/GlowSystem';
+import { StatusPill } from '@/components/common/BrandUI';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { TableSkeleton } from '@/components/common/HyloSkeletons';
 import {
@@ -536,12 +536,10 @@ export function ProductModerationAndSyncManager({
               const busy = busyId === sub.id;
               const isPending = sub.status === 'PENDING_REVIEW';
               return (
-                <GlowCard
+                <div
                   key={sub.id}
                   id={`sku-${sub.id}`}
-                  variant={isPending ? 'prominent' : 'subtle'}
-                  tone={isPending ? 'amber' : sub.status.includes('APPROVED') || sub.status.includes('MATCHED') ? 'emerald' : 'brand'}
-                  className="scroll-mt-24 space-y-3 p-4 sm:p-5"
+                  className="scroll-mt-24 space-y-3 rounded-2xl border border-line bg-surface p-4 sm:p-5"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
@@ -563,18 +561,17 @@ export function ProductModerationAndSyncManager({
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">{sub.name?.en}</h3>
-                          <GlowBadge
+                          <StatusPill
                             tone={
                               sub.status === 'PENDING_REVIEW'
-                                ? 'amber'
+                                ? 'accent'
                                 : sub.status.includes('APPROVED') || sub.status.includes('MATCHED')
-                                  ? 'emerald'
+                                  ? 'success'
                                   : 'brand'
                             }
-                            prominent={isPending}
                           >
                             {sub.status.replace(/_/g, ' ')}
-                          </GlowBadge>
+                          </StatusPill>
                         </div>
                         <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
                           <span className="font-semibold text-slate-800 dark:text-slate-200">{sub.storeName}</span>
@@ -713,7 +710,7 @@ export function ProductModerationAndSyncManager({
                       </div>
                     </div>
                   )}
-                </GlowCard>
+                </div>
               );
             })
           )}

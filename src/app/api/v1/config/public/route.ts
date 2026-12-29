@@ -139,7 +139,7 @@ export async function GET(req: NextRequest) {
         accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
         cardElevation: settings.uiAppearance?.cardElevation || 'soft',
         animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
-        customerBgTheme: settings.uiAppearance?.customerBgTheme || 'shiggaon_ivory',
+        customerBgTheme: settings.uiAppearance?.customerBgTheme || 'ivory_default',
         sellerBgTheme: settings.uiAppearance?.sellerBgTheme || 'merchant_slate',
       },
       policyOverrides: settings.policyOverrides || {},

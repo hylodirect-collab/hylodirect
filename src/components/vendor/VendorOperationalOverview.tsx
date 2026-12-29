@@ -34,7 +34,6 @@ import type { OrderRecord } from '@/types/order';
 import { formatStoreTimestamp, hasActivePendingChanges } from '@/lib/store/pending-changes';
 import { getTodayScheduleLabel } from '@/lib/store/schedule';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
-import { GlowCard } from '@/components/common/GlowSystem';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { StatTile } from '@/components/common/BrandUI';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
@@ -682,11 +681,7 @@ export function VendorOperationalOverview({
       )}
 
       {duesWarning && (
-        <GlowCard
-          variant="prominent"
-          tone="amber"
-          className="space-y-2.5 p-3.5"
-        >
+        <div className="space-y-2.5 rounded-2xl border border-accent/40 bg-accent-surface p-3.5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200">
@@ -733,7 +728,7 @@ export function VendorOperationalOverview({
               </button>
             </div>
           </div>
-        </GlowCard>
+        </div>
       )}
       {!duesWarning && !(resolvedApprovalStatus === 'APPROVED' || store.isApproved) && (
         <button

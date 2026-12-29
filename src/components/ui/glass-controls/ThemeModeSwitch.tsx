@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 
 export const THEME_STORAGE_KEY = 'theme';
-const LEGACY_THEME_STORAGE_KEY = 'hylodirect_theme';
 export const THEME_CHANGE_EVENT = 'hylodirect-theme-change';
 
 export interface ThemeModeSwitchProps {
@@ -17,10 +16,7 @@ export interface ThemeModeSwitchProps {
 function readEffectiveDark(): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    const saved =
-      window.localStorage.getItem(THEME_STORAGE_KEY) ||
-      window.localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
-    return saved === 'dark';
+    return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
   } catch {
     return false;
   }
@@ -62,7 +58,7 @@ export function ThemeModeSwitch({
     };
 
     const onStorage = (e: StorageEvent) => {
-      if (e.key === THEME_STORAGE_KEY || e.key === LEGACY_THEME_STORAGE_KEY || e.key === null) {
+      if (e.key === THEME_STORAGE_KEY || e.key === null) {
         syncFromEnv();
       }
     };
@@ -80,9 +76,7 @@ export function ThemeModeSwitch({
     if (!mounted) return;
     applyDarkClass(next);
     try {
-      const value = next ? 'dark' : 'light';
-      window.localStorage.setItem(THEME_STORAGE_KEY, value);
-      window.localStorage.setItem(LEGACY_THEME_STORAGE_KEY, value);
+      window.localStorage.setItem(THEME_STORAGE_KEY, next ? 'dark' : 'light');
     } catch {
       // ignore storage write errors
     }

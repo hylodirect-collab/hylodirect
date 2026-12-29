@@ -257,7 +257,7 @@ export function AdminPaymentsQueue({ canReviewPayments, onDataChanged }: Props) 
                           ? 'success'
                           : payment.status === 'REJECTED'
                             ? 'danger'
-                            : 'warning'
+                            : 'accent'
                       }
                     >
                       {payment.status === 'APPROVED'

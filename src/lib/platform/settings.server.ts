@@ -41,7 +41,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     accentToken: 'navy_amber',
     cardElevation: 'soft',
     animatedPendingHighlights: true,
-    customerBgTheme: 'shiggaon_ivory',
+    customerBgTheme: 'ivory_default',
     sellerBgTheme: 'trust_blue_mist',
   },
   policyOverrides: {

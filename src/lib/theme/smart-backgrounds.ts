@@ -1,7 +1,7 @@
 import type { CustomerBgTheme, SellerBgTheme } from '@/types/platform';
 
 export type CanonicalCustomerBgTheme =
-  | 'shiggaon_ivory'
+  | 'ivory_default'
   | 'warm_market_mesh'
   | 'fresh_mint'
   | 'festival_soft_glow'
@@ -22,10 +22,10 @@ export const SELLER_BG_OVERRIDE_STORAGE_KEY = 'hylodirect:seller_bg_override_v1'
 
 export const CUSTOMER_BG_PRESETS: ReadonlyArray<SmartBgPresetMeta<CanonicalCustomerBgTheme>> = [
   {
-    id: 'shiggaon_ivory',
-    label: 'Shiggaon Ivory',
-    labelKn: 'ಶಿಗ್ಗಾಂವ್ ಐವರಿ',
-    description: 'Signature soft ivory with subtle navy & saffron aura.',
+    id: 'ivory_default',
+    label: 'Ivory Default',
+    labelKn: 'ಐವರಿ ಡಿಫಾಲ್ಟ್',
+    description: 'Signature soft ivory with subtle navy & amber tint.',
     swatchGradient: 'linear-gradient(135deg, #f8f7f3 0%, #eef3fb 55%, #fef6e4 100%)',
     darkSwatchGradient: 'linear-gradient(135deg, #0b1120 0%, #172554 60%, #271b07 100%)',
   },
@@ -114,27 +114,21 @@ export const SELLER_BG_PRESETS: ReadonlyArray<SmartBgPresetMeta<SellerBgTheme>> 
   },
 ];
 
-const CUSTOMER_BG_ALIAS_MAP: Record<string, CanonicalCustomerBgTheme> = {
-  shiggaon_ivory: 'shiggaon_ivory',
-  smart_mesh: 'shiggaon_ivory',
-  warm_market_mesh: 'warm_market_mesh',
-  warm_saffron: 'warm_market_mesh',
-  fresh_mint: 'fresh_mint',
-  festival_soft_glow: 'festival_soft_glow',
-  clean_slate: 'clean_slate',
-  classic_paper: 'classic_paper',
-  crisp_minimal: 'classic_paper',
-};
+const CUSTOMER_BG_SET = new Set<CanonicalCustomerBgTheme>(
+  CUSTOMER_BG_PRESETS.map((p) => p.id)
+);
 
 const SELLER_BG_SET = new Set<SellerBgTheme>(SELLER_BG_PRESETS.map((p) => p.id));
 
 export function normalizeCustomerBgTheme(raw: unknown): CanonicalCustomerBgTheme {
   const key = typeof raw === 'string' ? raw.trim() : '';
-  return CUSTOMER_BG_ALIAS_MAP[key] || 'shiggaon_ivory';
+  return CUSTOMER_BG_SET.has(key as CanonicalCustomerBgTheme)
+    ? (key as CanonicalCustomerBgTheme)
+    : 'ivory_default';
 }
 
 export function isValidCustomerBgThemeInput(raw: unknown): raw is CustomerBgTheme {
-  return typeof raw === 'string' && raw.trim() in CUSTOMER_BG_ALIAS_MAP;
+  return typeof raw === 'string' && CUSTOMER_BG_SET.has(raw.trim() as CanonicalCustomerBgTheme);
 }
 
 export function normalizeSellerBgTheme(raw: unknown): SellerBgTheme {
