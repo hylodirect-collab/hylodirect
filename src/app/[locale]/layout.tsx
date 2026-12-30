@@ -10,6 +10,7 @@ import { ViewportZoomGuard } from '@/components/navigation/ViewportZoomGuard';
 import { PublicConfigProvider } from '@/components/common/PublicConfigProvider';
 import { AppLaunchProvider } from '@/components/common/AppLaunchOrchestrator';
 import { SmartLanguagePrompt } from '@/components/common/SmartLanguagePrompt';
+import { OfflineNoticeBanner } from '@/components/common/OfflineNoticeBanner';
 import { createLocaleMetadata } from '@/lib/seo/metadata';
 import '../globals.css';
 
@@ -92,6 +93,7 @@ export default async function LocaleLayout({
                 <AuthSessionProvider>
                   <CartProvider>
                     <WishlistProvider>
+                      <OfflineNoticeBanner />
                       {children}
                       <SmartLanguagePrompt />
                     </WishlistProvider>

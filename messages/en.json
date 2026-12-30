@@ -1356,5 +1356,10 @@
     "rsvpConfirmedBody": "Your pass for {eventTitle} is ready. Code: {passCode}.",
     "rsvpCancelledTitle": "Event RSVP cancelled",
     "rsvpCancelledBody": "Your RSVP for {eventTitle} has been cancelled."
+  },
+  "offlineBanner": {
+    "title": "You are offline",
+    "message": "Showing cached content. Some actions may be unavailable until you reconnect.",
+    "dismissAria": "Dismiss offline notice"
   }
 }
