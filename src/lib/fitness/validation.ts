@@ -6,6 +6,8 @@ import {
 } from '@/lib/town-hub/validation';
 import { buildGoogleMapsUrl } from '@/lib/maps';
 import type {
+  FitnessMemberStatus,
+  GymAnnouncementKind,
   GymBatch,
   GymBatchGender,
   GymCoach,
@@ -239,6 +241,7 @@ export interface ValidatedGymPayload {
   phone: string;
   whatsapp?: string;
   instagram?: string;
+  upiId?: string;
   coverImage?: string;
   facilities: string[];
   highlights: string[];
@@ -285,6 +288,16 @@ export function validateGymPayload(
       code: 'INVALID_INSTAGRAM',
     };
   }
+
+  const rawUpi = typeof src.upiId === 'string' ? src.upiId.trim() : '';
+  if (rawUpi && !isValidUpiId(rawUpi)) {
+    return {
+      ok: false,
+      error: 'Enter a valid UPI ID (e.g. name@upi).',
+      code: 'INVALID_UPI',
+    };
+  }
+  const upiId = rawUpi || undefined;
 
   const coverRaw = typeof src.coverImage === 'string' ? src.coverImage.trim() : '';
   const coverImage = isSafeImageUrl(coverRaw) ? coverRaw : undefined;
@@ -405,6 +418,7 @@ export function validateGymPayload(
       phone,
       ...(whatsapp ? { whatsapp } : {}),
       ...(ig.stored ? { instagram: ig.stored } : {}),
+      ...(upiId ? { upiId } : {}),
       ...(coverImage ? { coverImage } : {}),
       facilities,
       highlights,
@@ -438,4 +452,232 @@ export function validateTrialBookingPayload(
     return { ok: false, error: 'Select a preferred workout slot.', code: 'SLOT_REQUIRED' };
   }
   return { ok: true, data: { userName, userPhone, preferredSlot } };
+}
+
+/* ==========================================================================
+   US-45 — Fitness Member & Expiry Tracker, UPI & WhatsApp Renewal Helpers
+   ========================================================================== */
+
+const DATE_YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
+const UPI_ID_RE = /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z0-9]{2,32}$/;
+
+export const VALID_MEMBER_STATUSES: readonly FitnessMemberStatus[] = [
+  'active',
+  'expired',
+  'paused',
+] as const;
+
+export function isValidUpiId(value: unknown): value is string {
+  return typeof value === 'string' && UPI_ID_RE.test(value.trim());
+}
+
+export function isValidYmdDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !DATE_YMD_RE.test(value.trim())) return false;
+  const parsed = Date.parse(`${value.trim()}T00:00:00Z`);
+  return Number.isFinite(parsed);
+}
+
+/**
+ * Current calendar date in IST as `YYYY-MM-DD`.
+ */
+export function getTodayIstYmd(nowMs = Date.now()): string {
+  const istOffsetMs = 5.5 * 60 * 60 * 1000;
+  const d = new Date(nowMs + istOffsetMs);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/**
+ * Adds `months` to a `YYYY-MM-DD` date safely (clamping month-end days).
+ */
+export function addMonthsToYmd(startYmd: string, months: number): string {
+  const base = isValidYmdDate(startYmd) ? startYmd : getTodayIstYmd();
+  const [yStr, mStr, dStr] = base.split('-');
+  const y = Number(yStr);
+  const m = Number(mStr) - 1;
+  const d = Number(dStr);
+  const safeMonths = Math.max(1, Math.min(36, Math.round(months || 1)));
+
+  const targetMonthIndex = m + safeMonths;
+  const targetYear = y + Math.floor(targetMonthIndex / 12);
+  const targetMonth = ((targetMonthIndex % 12) + 12) % 12;
+  const maxDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  const finalDay = Math.min(d, maxDay);
+  return `${targetYear}-${String(targetMonth + 1).padStart(2, '0')}-${String(finalDay).padStart(2, '0')}`;
+}
+
+/**
+ * Infers duration in months from a plan label (`1 Month`, `3 Months`, `6M`, `Annual`, etc.).
+ */
+export function inferMonthsFromPlanLabel(label: string): number {
+  return inferPlanMonths({ durationLabel: label, priceInr: 1 });
+}
+
+/**
+ * Whole calendar days remaining until `expiryYmd` relative to IST today.
+ * Positive = days left, 0 = expires today, negative = days since expiry.
+ */
+export function computeDaysUntilExpiry(expiryYmd: string, nowMs = Date.now()): number {
+  if (!isValidYmdDate(expiryYmd)) return 0;
+  const today = getTodayIstYmd(nowMs);
+  const todayUtc = Date.parse(`${today}T00:00:00Z`);
+  const expiryUtc = Date.parse(`${expiryYmd}T00:00:00Z`);
+  return Math.round((expiryUtc - todayUtc) / (24 * 60 * 60 * 1000));
+}
+
+export function formatYmdDisplay(ymd: string, locale: 'en' | 'kn' = 'en'): string {
+  if (!isValidYmdDate(ymd)) return ymd;
+  const d = new Date(`${ymd}T00:00:00Z`);
+  return d.toLocaleDateString(locale === 'kn' ? 'kn-IN' : 'en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+export function isSameIstDay(iso: string | undefined, nowMs = Date.now()): boolean {
+  if (!iso) return false;
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return false;
+  return getTodayIstYmd(ms) === getTodayIstYmd(nowMs);
+}
+
+/**
+ * Builds a polite bilingual (EN or KN) WhatsApp renewal reminder deep link.
+ * Zero hardcoded gym names, towns, or UPI IDs.
+ */
+export function buildRenewalWhatsAppHref(input: {
+  phone: string;
+  locale: 'en' | 'kn';
+  gymName: string;
+  memberName: string;
+  expiryDate: string;
+  planLabel: string;
+  amountInr: number;
+  upiId?: string;
+}): string | undefined {
+  const formattedDate = formatYmdDisplay(input.expiryDate, input.locale);
+  const feeText = `\u20B9${Math.max(0, Math.round(input.amountInr || 0)).toLocaleString('en-IN')}`;
+  const upi = input.upiId && isValidUpiId(input.upiId) ? input.upiId.trim() : '';
+
+  const message =
+    input.locale === 'kn'
+      ? [
+          `ನಮಸ್ಕಾರ ${input.memberName},`,
+          `${input.gymName} ನಲ್ಲಿ ನಿಮ್ಮ ${input.planLabel} ಸದಸ್ಯತ್ವ ${formattedDate} ರಂದು ಮುಗಿಯಲಿದೆ.`,
+          `ನವೀಕರಣ ಶುಲ್ಕ: ${feeText}.`,
+          upi ? `UPI ID: ${upi}` : '',
+          `ನಿಮ್ಮ ವ್ಯಾಯಾಮ ನಿರಂತರವಾಗಿರಲು ದಯವಿಟ್ಟು ಸದಸ್ಯತ್ವವನ್ನು ನವೀಕರಿಸಿ. ಧನ್ಯವಾದಗಳು.`,
+        ]
+          .filter(Boolean)
+          .join('\n')
+      : [
+          `Hi ${input.memberName},`,
+          `Your ${input.planLabel} membership at ${input.gymName} expires on ${formattedDate}.`,
+          `Renewal fee: ${feeText}.`,
+          upi ? `UPI ID: ${upi}` : '',
+          `Please renew to keep your workout streak going. Thank you.`,
+        ]
+          .filter(Boolean)
+          .join('\n');
+
+  return buildWhatsAppHref(input.phone, message);
+}
+
+export interface ValidatedMemberInput {
+  name: string;
+  phone: string;
+  planLabel: string;
+  amountPaidInr: number;
+  startDate: string;
+  expiryDate: string;
+  batchLabel: string;
+  status: FitnessMemberStatus;
+  sourceLeadId?: string;
+}
+
+export function validateFitnessMemberPayload(
+  body: unknown
+): { ok: true; data: ValidatedMemberInput } | { ok: false; error: string; code: string } {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { ok: false, error: 'Invalid request body.', code: 'INVALID_BODY' };
+  }
+  const src = body as Record<string, unknown>;
+  const name = cleanText(src.name, 80);
+  const phone = normalizeIndianPhoneDigits(src.phone);
+  const planLabel = cleanText(src.planLabel, 40);
+  const batchLabel = cleanText(src.batchLabel, 80) || 'General';
+  const amountPaidInr = Math.round(Number(src.amountPaidInr));
+  const startDate = isValidYmdDate(src.startDate) ? src.startDate.trim() : getTodayIstYmd();
+  const months = inferMonthsFromPlanLabel(planLabel);
+  const expiryDate = isValidYmdDate(src.expiryDate)
+    ? src.expiryDate.trim()
+    : addMonthsToYmd(startDate, months);
+  const statusRaw = typeof src.status === 'string' ? src.status.trim() : 'active';
+  const status: FitnessMemberStatus = (VALID_MEMBER_STATUSES as readonly string[]).includes(statusRaw)
+    ? (statusRaw as FitnessMemberStatus)
+    : 'active';
+  const sourceLeadId = cleanText(src.sourceLeadId, 128) || undefined;
+
+  if (name.length < 2) {
+    return { ok: false, error: 'Member name must be at least 2 characters.', code: 'INVALID_NAME' };
+  }
+  if (!phone) {
+    return { ok: false, error: 'Enter a valid 10-digit mobile number.', code: 'INVALID_PHONE' };
+  }
+  if (!planLabel) {
+    return { ok: false, error: 'Select or enter a membership plan.', code: 'INVALID_PLAN' };
+  }
+  if (!Number.isFinite(amountPaidInr) || amountPaidInr < 0 || amountPaidInr > 500_000) {
+    return { ok: false, error: 'Enter a valid fee amount.', code: 'INVALID_AMOUNT' };
+  }
+  if (expiryDate < startDate) {
+    return { ok: false, error: 'Expiry date must be on or after start date.', code: 'INVALID_DATES' };
+  }
+
+  return {
+    ok: true,
+    data: {
+      name,
+      phone,
+      planLabel,
+      amountPaidInr,
+      startDate,
+      expiryDate,
+      batchLabel,
+      status,
+      ...(sourceLeadId ? { sourceLeadId } : {}),
+    },
+  };
+}
+
+export function validateGymAnnouncementPayload(
+  body: unknown
+):
+  | { ok: true; data: { kind: GymAnnouncementKind; title: string; body?: string; expiresAt?: string } }
+  | { ok: false; error: string; code: string } {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { ok: false, error: 'Invalid request body.', code: 'INVALID_BODY' };
+  }
+  const src = body as Record<string, unknown>;
+  const kind: GymAnnouncementKind = src.kind === 'notice' ? 'notice' : 'offer';
+  const title = cleanText(src.title, 80);
+  const noteBody = cleanMultiline(src.body, 300) || undefined;
+  const expiresRaw = typeof src.expiresAt === 'string' ? src.expiresAt.trim() : '';
+  const expiresAt = isValidYmdDate(expiresRaw) ? expiresRaw : undefined;
+  if (title.length < 3) {
+    return { ok: false, error: 'Headline must be at least 3 characters.', code: 'INVALID_TITLE' };
+  }
+  return {
+    ok: true,
+    data: {
+      kind,
+      title,
+      ...(noteBody ? { body: noteBody } : {}),
+      ...(expiresAt ? { expiresAt } : {}),
+    },
+  };
 }

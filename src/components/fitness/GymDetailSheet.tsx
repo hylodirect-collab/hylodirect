@@ -7,8 +7,10 @@ import {
   Clock,
   Dumbbell,
   MapPin,
+  Megaphone,
   MessageCircle,
   Phone,
+  Tag,
   Ticket,
   UserCheck,
 } from 'lucide-react';
@@ -155,6 +157,37 @@ export function GymDetailSheet({
               </a>
             )}
           </div>
+
+          {/* Optional Owner-published Batch Offer / Holiday Notice */}
+          {gym.announcement && (
+            <div className="rounded-xl border border-sf-accent-border bg-sf-accent-soft p-3">
+              <div className="flex items-start gap-2">
+                {gym.announcement.kind === 'offer' ? (
+                  <Tag className="mt-0.5 h-4 w-4 shrink-0 text-sf-accent-ink" strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-sf-accent-ink" strokeWidth={2} aria-hidden="true" />
+                )}
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-xs font-bold leading-[1.4] text-sf-accent-ink">
+                    {gym.announcement.kind === 'offer'
+                      ? t('announcementOfferBadge')
+                      : t('announcementNoticeBadge')}
+                    {' · '}
+                    {isKn && gym.announcement.titleKn
+                      ? gym.announcement.titleKn
+                      : gym.announcement.title}
+                  </p>
+                  {(gym.announcement.body || gym.announcement.bodyKn) && (
+                    <p className="text-xs leading-[1.5] text-ink-secondary">
+                      {isKn && gym.announcement.bodyKn
+                        ? gym.announcement.bodyKn
+                        : gym.announcement.body}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* About */}
           {displayAbout && (

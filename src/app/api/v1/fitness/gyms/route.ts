@@ -136,6 +136,7 @@ export async function POST(req: NextRequest) {
       phone: data.phone,
       ...(data.whatsapp ? { whatsapp: data.whatsapp } : {}),
       ...(data.instagram ? { instagram: data.instagram } : {}),
+      ...(data.upiId ? { upiId: data.upiId } : {}),
       ...(data.coverImage ? { coverImage: data.coverImage } : {}),
       facilities: data.facilities,
       highlights: data.highlights,

@@ -594,5 +594,88 @@ service cloud.firestore {
       // All reads and writes go strictly through authenticated Firebase Admin SDK API routes.
       allow read, write: if false;
     }
+
+    match /fitness_members/{memberId} {
+      // US-45: Contains member phone/name PII — strict owner-only & admin access, zero public read.
+      function isValidYmdDate(val) {
+        return val is string &&
+          val.matches('^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$');
+      }
+
+      function isOwningServiceBusiness(businessId) {
+        return businessId is string &&
+          businessId.size() > 0 &&
+          businessId.size() <= 128 &&
+          !businessId.matches('.*[/].*') &&
+          exists(/databases/$(database)/documents/service_businesses/$(businessId)) &&
+          get(/databases/$(database)/documents/service_businesses/$(businessId)).data.get('ownerUid', '') == request.auth.uid;
+      }
+
+      function isValidFitnessMember(data) {
+        let allowedFields = [
+          'businessId', 'townId', 'ownerUid', 'name', 'phone',
+          'planLabel', 'amountPaidInr', 'startDate', 'expiryDate',
+          'batchLabel', 'status', 'sourceLeadId', 'lastReminderAt',
+          'createdAt', 'updatedAt'
+        ];
+        return hasOnlyAllowedFields(data, allowedFields) &&
+          hasRequiredFields(data, [
+            'businessId', 'townId', 'ownerUid', 'name', 'phone',
+            'planLabel', 'amountPaidInr', 'startDate', 'expiryDate', 'status'
+          ]) &&
+          data.businessId is string && data.businessId.size() > 0 && data.businessId.size() <= 128 && !data.businessId.matches('.*[/].*') &&
+          data.townId is string && data.townId.size() > 0 && data.townId.size() <= 80 &&
+          data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128 &&
+          data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+          data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 15 && data.phone.matches('^[+]?[0-9]{10,15}$') &&
+          data.planLabel is string && data.planLabel.size() > 0 && data.planLabel.size() <= 40 &&
+          data.amountPaidInr is int && data.amountPaidInr >= 0 && data.amountPaidInr <= 500000 &&
+          isValidYmdDate(data.startDate) &&
+          isValidYmdDate(data.expiryDate) &&
+          data.expiryDate >= data.startDate &&
+          (!('batchLabel' in data) || (data.batchLabel is string && data.batchLabel.size() > 0 && data.batchLabel.size() <= 80)) &&
+          data.status is string && data.status in ['active', 'expired', 'paused'] &&
+          (!('sourceLeadId' in data) || (data.sourceLeadId is string && data.sourceLeadId.size() > 0 && data.sourceLeadId.size() <= 128 && !data.sourceLeadId.matches('.*[/].*'))) &&
+          (!('lastReminderAt' in data) || isValidTicketTimestamp(data.lastReminderAt)) &&
+          (!('createdAt' in data) || isValidTicketTimestamp(data.createdAt)) &&
+          (!('updatedAt' in data) || isValidTicketTimestamp(data.updatedAt));
+      }
+
+      allow read: if isAdmin() || (
+        isSignedIn() &&
+        resource != null &&
+        'ownerUid' in resource.data &&
+        resource.data.ownerUid == request.auth.uid
+      );
+
+      allow create: if isValidFitnessMember(request.resource.data) && (
+        isAdmin() ||
+        (
+          isSignedIn() &&
+          request.resource.data.ownerUid == request.auth.uid &&
+          isOwningServiceBusiness(request.resource.data.businessId)
+        )
+      );
+
+      allow update: if resource != null &&
+        isValidFitnessMember(request.resource.data) &&
+        areImmutableFieldsUnchanged(['businessId', 'townId', 'ownerUid', 'createdAt']) &&
+        (
+          isAdmin() ||
+          (
+            isSignedIn() &&
+            'ownerUid' in resource.data &&
+            resource.data.ownerUid == request.auth.uid &&
+            request.resource.data.ownerUid == resource.data.ownerUid
+          )
+        );
+
+      allow delete: if isAdmin() || (
+        isSignedIn() &&
+        resource != null &&
+        'ownerUid' in resource.data &&
+        resource.data.ownerUid == request.auth.uid
+      );
+    }
   }
 }

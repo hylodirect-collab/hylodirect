@@ -7,14 +7,22 @@ import { adminDb } from '@/lib/firebase/admin';
 import {
   FITNESS_MAX_PASSES_LIMIT,
   FITNESS_MAX_QUERY_LIMIT,
+  FITNESS_MEMBERS_COLLECTION,
   SERVICE_BUSINESSES_COLLECTION,
   SERVICE_LEADS_COLLECTION,
+  type FitnessMember,
+  type FitnessMemberCounts,
+  type FitnessMemberFilter,
   type PublicServiceBusiness,
   type ServiceBusiness,
   type ServiceBusinessStatus,
   type ServiceLead,
 } from '@/lib/fitness/types';
-import { buildGymContactLinks, getLowestMonthlyPrice } from '@/lib/fitness/validation';
+import {
+  buildGymContactLinks,
+  getLowestMonthlyPrice,
+  getTodayIstYmd,
+} from '@/lib/fitness/validation';
 
 export const FITNESS_CACHE_TAG = 'fitness-gyms';
 
@@ -229,4 +237,114 @@ export async function queryUserActiveTrialPasses(
       id: doc.id,
     }))
     .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+}
+
+/**
+ * Bounded owner-scoped query for `fitness_members` (.limit(20) + cursor pagination).
+ * Computes compact Active / Expiring (7d) / Expired KPI counts using Firestore `.count()`.
+ */
+export async function queryFitnessMembersPage(input: {
+  businessId: string;
+  ownerUid: string;
+  filter: FitnessMemberFilter;
+  cursor?: string | null;
+  limit?: number;
+}): Promise<{
+  items: FitnessMember[];
+  nextCursor: string | null;
+  counts: FitnessMemberCounts;
+}> {
+  const capped = Math.min(FITNESS_MAX_QUERY_LIMIT, Math.max(1, Math.floor(input.limit ?? FITNESS_MAX_QUERY_LIMIT)));
+  const todayYmd = getTodayIstYmd();
+  // Add 7 days via UTC calendar math
+  const sevenDaysLaterYmd = (() => {
+    const d = new Date(`${todayYmd}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 7);
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(d.getUTCDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  })();
+
+  const baseCol = adminDb
+    .collection(FITNESS_MEMBERS_COLLECTION)
+    .where('businessId', '==', input.businessId)
+    .where('ownerUid', '==', input.ownerUid);
+
+  // Cheap server-side KPI counts (only on page 1)
+  const counts: FitnessMemberCounts = { active: 0, expiring7d: 0, expired: 0 };
+  if (!input.cursor) {
+    try {
+      const [activeSnap, expiringSnap, expiredSnap] = await Promise.all([
+        baseCol.where('status', '==', 'active').count().get(),
+        baseCol
+          .where('status', '==', 'active')
+          .where('expiryDate', '>=', todayYmd)
+          .where('expiryDate', '<=', sevenDaysLaterYmd)
+          .count()
+          .get(),
+        baseCol.where('expiryDate', '<', todayYmd).count().get(),
+      ]);
+      counts.active = activeSnap.data().count;
+      counts.expiring7d = expiringSnap.data().count;
+      counts.expired = expiredSnap.data().count;
+    } catch {
+      // Fallback: leave zero if composite index still building; list still loads safely below
+    }
+  }
+
+  let q: FirebaseFirestore.Query = baseCol;
+  if (input.filter === 'paused') {
+    q = q.where('status', '==', 'paused');
+  } else if (input.filter === 'expired') {
+    q = q.where('status', 'in', ['active', 'expired']).where('expiryDate', '<', todayYmd);
+  } else if (input.filter === 'expiring') {
+    q = q
+      .where('status', '==', 'active')
+      .where('expiryDate', '>=', todayYmd)
+      .where('expiryDate', '<=', sevenDaysLaterYmd);
+  } else {
+    q = q.where('status', '==', 'active');
+  }
+
+  let snap: FirebaseFirestore.QuerySnapshot;
+  try {
+    let ordered = q.orderBy('expiryDate', 'asc').limit(capped + 1);
+    if (input.cursor) {
+      const cursorSnap = await adminDb
+        .collection(FITNESS_MEMBERS_COLLECTION)
+        .doc(input.cursor)
+        .get();
+      if (cursorSnap.exists) {
+        ordered = ordered.startAfter(cursorSnap);
+      }
+    }
+    snap = await ordered.get();
+  } catch (error) {
+    if (!isFirestoreIndexError(error)) throw error;
+    snap = await baseCol.limit(capped + 1).get();
+  }
+
+  let rawDocs = snap.docs.map((doc) => ({
+    ...(doc.data() as Omit<FitnessMember, 'id'>),
+    id: doc.id,
+  })) as FitnessMember[];
+
+  // In-memory filter safety if composite index fallback ran
+  rawDocs = rawDocs.filter((m) => {
+    if (input.filter === 'paused') return m.status === 'paused';
+    if (input.filter === 'expired') return m.status !== 'paused' && m.expiryDate < todayYmd;
+    if (input.filter === 'expiring') {
+      return m.status === 'active' && m.expiryDate >= todayYmd && m.expiryDate <= sevenDaysLaterYmd;
+    }
+    return m.status === 'active';
+  });
+
+  rawDocs.sort((a, b) => (a.expiryDate || '').localeCompare(b.expiryDate || ''));
+
+  const hasMore = rawDocs.length > capped;
+  const pageItems = hasMore ? rawDocs.slice(0, capped) : rawDocs;
+  const nextCursor = hasMore ? pageItems[pageItems.length - 1]?.id ?? null : null;
+
+  return { items: pageItems, nextCursor, counts };
 }

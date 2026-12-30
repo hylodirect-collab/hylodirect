@@ -17,7 +17,10 @@ import {
   type ServiceBusiness,
   type ServiceBusinessStatus,
 } from '@/lib/fitness/types';
-import { validateGymPayload } from '@/lib/fitness/validation';
+import {
+  validateGymAnnouncementPayload,
+  validateGymPayload,
+} from '@/lib/fitness/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -168,6 +171,50 @@ export async function PATCH(
       });
     }
 
+    if (action === 'set_announcement') {
+      const parsedAnn = validateGymAnnouncementPayload(body.announcement);
+      if (!parsedAnn.ok) {
+        return NextResponse.json(
+          { error: parsedAnn.error, code: parsedAnn.code },
+          { status: 400 }
+        );
+      }
+      const [titleKn, bodyKn] = await Promise.all([
+        autoTranslateToKannada(parsedAnn.data.title),
+        parsedAnn.data.body
+          ? autoTranslateToKannada(parsedAnn.data.body)
+          : Promise.resolve(''),
+      ]);
+      const announcement = {
+        kind: parsedAnn.data.kind,
+        title: parsedAnn.data.title,
+        titleKn: titleKn || parsedAnn.data.title,
+        ...(parsedAnn.data.body
+          ? { body: parsedAnn.data.body, bodyKn: bodyKn || parsedAnn.data.body }
+          : {}),
+        ...(parsedAnn.data.expiresAt ? { expiresAt: parsedAnn.data.expiresAt } : {}),
+        updatedAt: nowIso,
+      };
+      await docRef.update({ announcement, updatedAt: nowIso });
+      invalidateFitnessCache(current.townId);
+      return NextResponse.json({
+        item: toPublicServiceBusiness(
+          { ...current, announcement, updatedAt: nowIso },
+          { viewerUid: identity.uid, viewerIsAdmin: isAdmin }
+        ),
+      });
+    }
+
+    if (action === 'clear_announcement') {
+      await docRef.update({ announcement: null, updatedAt: nowIso });
+      invalidateFitnessCache(current.townId);
+      const nextBiz = { ...current, updatedAt: nowIso };
+      delete nextBiz.announcement;
+      return NextResponse.json({
+        item: toPublicServiceBusiness(nextBiz, { viewerUid: identity.uid, viewerIsAdmin: isAdmin }),
+      });
+    }
+
     // Full profile edit (owner or admin) with fail-soft auto-Kannada translation
     const parsed = validateGymPayload({
       ...current,
@@ -210,6 +257,7 @@ export async function PATCH(
       phone: data.phone,
       whatsapp: data.whatsapp ?? null,
       instagram: data.instagram ?? null,
+      upiId: data.upiId ?? null,
       coverImage: data.coverImage ?? null,
       facilities: data.facilities,
       highlights: data.highlights,
@@ -237,6 +285,7 @@ export async function PATCH(
       phone: data.phone,
       ...(data.whatsapp ? { whatsapp: data.whatsapp } : {}),
       ...(data.instagram ? { instagram: data.instagram } : {}),
+      ...(data.upiId ? { upiId: data.upiId } : {}),
       ...(data.coverImage ? { coverImage: data.coverImage } : {}),
       facilities: data.facilities,
       highlights: data.highlights,
@@ -248,6 +297,7 @@ export async function PATCH(
     };
     if (!data.whatsapp) delete updated.whatsapp;
     if (!data.instagram) delete updated.instagram;
+    if (!data.upiId) delete updated.upiId;
     if (!data.coverImage) delete updated.coverImage;
     if (data.admissionFeeInr === undefined) delete updated.admissionFeeInr;
 

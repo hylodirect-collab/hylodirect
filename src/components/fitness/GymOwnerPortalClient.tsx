@@ -9,18 +9,23 @@ import {
   Dumbbell,
   ImagePlus,
   Loader2,
+  Megaphone,
   Pause,
   Play,
   Plus,
   Trash2,
+  UserPlus,
   Users,
 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
 import { StatusPill } from '@/components/common/BrandUI';
 import { EmptyState } from '@/components/common/EmptyState';
 import { FieldInfoTooltip } from '@/components/common/FieldInfoTooltip';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { HeaderSettingsPopover } from '@/components/customer/HeaderSettingsPopover';
+import { GymAnnouncementSheet } from '@/components/fitness/GymAnnouncementSheet';
+import { GymMembersTrackerPanel } from '@/components/fitness/GymMembersTrackerPanel';
 import { readSavedTownChoice } from '@/components/storefront/TownDetectionPrompt';
 import { apiFetch } from '@/lib/api/client';
 import { createSignInHref } from '@/lib/auth/return-to';
@@ -34,6 +39,13 @@ import {
   type ServiceLead,
   type ServiceLeadStatus,
 } from '@/lib/fitness/types';
+import {
+  addMonthsToYmd,
+  formatYmdDisplay,
+  getTodayIstYmd,
+  inferMonthsFromPlanLabel,
+  isValidUpiId,
+} from '@/lib/fitness/validation';
 import { uploadTownHubPhoto } from '@/lib/town-hub/compress-image';
 import { formatInrAmount } from '@/lib/town-hub/validation';
 
@@ -62,11 +74,22 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const cities = Object.values(config.cities || {});
 
-  const [tab, setTab] = useState<'profile' | 'leads'>('profile');
+  const [tab, setTab] = useState<'profile' | 'leads' | 'members'>('profile');
   const [loading, setLoading] = useState(true);
   const [existing, setExisting] = useState<PublicServiceBusiness | null>(null);
   const [leads, setLeads] = useState<ServiceLead[]>([]);
   const [leadsLoading, setLeadsLoading] = useState(false);
+
+  // Lead -> Member conversion sheet
+  const [convertLead, setConvertLead] = useState<ServiceLead | null>(null);
+  const [convertPlan, setConvertPlan] = useState('1 Month');
+  const [convertAmount, setConvertAmount] = useState('');
+  const [convertStart, setConvertStart] = useState(getTodayIstYmd());
+  const [convertBusy, setConvertBusy] = useState(false);
+
+  // Quick Gym Offer / Notice sheet
+  const [announcementOpen, setAnnouncementOpen] = useState(false);
+  const [clearingAnn, setClearingAnn] = useState(false);
 
   // Form state (English-only input; Kannada auto-translated server-side via autoTranslateKn.ts)
   const [townId, setTownId] = useState('');
@@ -77,6 +100,7 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
   const [phone, setPhone] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [instagram, setInstagram] = useState('');
+  const [upiId, setUpiId] = useState('');
   const [coverImage, setCoverImage] = useState('');
   const [admissionFeeInr, setAdmissionFeeInr] = useState('');
   const [facilities, setFacilities] = useState<string[]>(['Weights', 'Cardio']);
@@ -100,6 +124,7 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
     setPhone(gym.phone);
     setWhatsapp(gym.whatsapp || '');
     setInstagram(gym.instagram || '');
+    setUpiId(gym.upiId || '');
     setCoverImage(gym.coverImage || '');
     setAdmissionFeeInr(
       gym.admissionFeeInr !== undefined && gym.admissionFeeInr !== null
@@ -221,6 +246,7 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
       phone: phone.trim(),
       whatsapp: whatsapp.trim(),
       instagram: instagram.trim(),
+      upiId: upiId.trim(),
       coverImage: coverImage.trim(),
       facilities,
       batches: batches.map((b) => ({
@@ -296,6 +322,17 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
   };
 
   const handleLeadStatus = async (leadId: string, status: ServiceLeadStatus) => {
+    if (status === 'converted') {
+      const target = leads.find((l) => l.id === leadId);
+      if (target && existing) {
+        const firstPlan = existing.plans[0];
+        setConvertLead(target);
+        setConvertPlan(firstPlan?.durationLabel || '1 Month');
+        setConvertAmount(String(firstPlan?.priceInr ?? ''));
+        setConvertStart(getTodayIstYmd());
+        return;
+      }
+    }
     if (leadBusyId) return;
     setLeadBusyId(leadId);
     try {
@@ -311,6 +348,58 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
       }
     } finally {
       setLeadBusyId(null);
+    }
+  };
+
+  const handleConvertSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!convertLead || !existing || convertBusy) return;
+    setConvertBusy(true);
+    try {
+      const expiryDate = addMonthsToYmd(convertStart, inferMonthsFromPlanLabel(convertPlan));
+      const res = await apiFetch('/api/v1/fitness/members', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          businessId: existing.id,
+          sourceLeadId: convertLead.id,
+          name: convertLead.userName,
+          phone: convertLead.userPhone,
+          planLabel: convertPlan,
+          amountPaidInr: Number(convertAmount || 0),
+          startDate: convertStart,
+          expiryDate,
+          batchLabel: convertLead.preferredSlot || existing.batches[0]?.label || 'General',
+        }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setFeedback({ kind: 'err', text: json.error || t('membersErrorMsg') });
+        return;
+      }
+      setLeads((prev) =>
+        prev.map((lead) => (lead.id === convertLead.id ? { ...lead, status: 'converted' } : lead))
+      );
+      setConvertLead(null);
+      setFeedback({ kind: 'ok', text: t('membersConvertedMsg') });
+    } finally {
+      setConvertBusy(false);
+    }
+  };
+
+  const handleClearAnnouncement = async () => {
+    if (!existing || clearingAnn) return;
+    setClearingAnn(true);
+    try {
+      const res = await apiFetch(`/api/v1/fitness/gyms/${encodeURIComponent(existing.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'clear_announcement' }),
+      });
+      const json = (await res.json()) as { item?: PublicServiceBusiness };
+      if (res.ok && json.item) hydrateFromGym(json.item);
+    } finally {
+      setClearingAnn(false);
     }
   };
 
@@ -396,7 +485,13 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
                         <Pause className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                         <span>{t('ownerPauseBtn')}</span>
                       </>
-                    ) : (
+                    ) : tab === 'members' && existing ? (
+              <GymMembersTrackerPanel
+                gym={existing}
+                locale={locale}
+                onFeedback={(kind, text) => setFeedback({ kind, text })}
+              />
+            ) : (
                       <>
                         <Play className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                         <span>{t('ownerActivateBtn')}</span>
@@ -427,8 +522,56 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
                   <Users className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                   <span>{t('ownerTabLeads')}</span>
                 </button>
+                <button
+                  type="button"
+                  disabled={!existing}
+                  onClick={() => setTab('members')}
+                  className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-3 text-xs font-semibold disabled:opacity-50 ${
+                    tab === 'members' ? 'bg-sf-cta text-white' : 'text-ink-secondary hover:text-ink'
+                  }`}
+                >
+                  <UserPlus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <span>{t('ownerTabMembers')}</span>
+                </button>
               </div>
             </div>
+
+            {existing && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sf-accent-border bg-sf-accent-soft p-3">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <Megaphone className="h-4 w-4 shrink-0 text-sf-accent-ink" strokeWidth={2} aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-sf-accent-ink">
+                      {existing.announcement ? existing.announcement.title : t('announcementCardTitle')}
+                    </p>
+                    {existing.announcement?.expiresAt && (
+                      <p className="text-xs text-ink-secondary tabular-nums">
+                        {formatYmdDisplay(existing.announcement.expiresAt, locale)}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setAnnouncementOpen(true)}
+                    className="min-h-[36px] rounded-xl bg-sf-cta px-3 text-xs font-semibold text-white hover:bg-sf-cta-hover"
+                  >
+                    {existing.announcement ? t('announcementEditBtn') : t('announcementAddBtn')}
+                  </button>
+                  {existing.announcement && (
+                    <button
+                      type="button"
+                      disabled={clearingAnn}
+                      onClick={() => void handleClearAnnouncement()}
+                      className="min-h-[36px] rounded-xl border border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink-secondary hover:text-danger disabled:opacity-50"
+                    >
+                      {t('announcementClearBtn')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
 
             {feedback && (
               <div
@@ -555,6 +698,28 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
                     />
                   </label>
                 </div>
+
+                <label className="block max-w-sm space-y-1">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-ink-secondary">
+                    <span>{t('ownerFieldUpi')}</span>
+                    <FieldInfoTooltip
+                      text={t('ownerFieldUpiTooltip')}
+                      ariaLabel={t('ownerFieldUpi')}
+                    />
+                  </span>
+                  <input
+                    type="text"
+                    value={upiId}
+                    onChange={(e) => setUpiId(e.target.value)}
+                    placeholder="mygym@ybl"
+                    className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted"
+                  />
+                  {upiId.trim() && !isValidUpiId(upiId) && (
+                    <span className="block text-xs font-medium text-danger">
+                      {t('ownerFieldUpiInvalid')}
+                    </span>
+                  )}
+                </label>
 
                 {/* Cover upload */}
                 <div className="flex flex-wrap items-center gap-3">
@@ -829,6 +994,12 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
                   <span>{saving ? t('ownerSaving') : t('ownerSaveBtn')}</span>
                 </button>
               </form>
+            ) : tab === 'members' && existing ? (
+              <GymMembersTrackerPanel
+                gym={existing}
+                locale={locale}
+                onFeedback={(kind, text) => setFeedback({ kind, text })}
+              />
             ) : (
               <div className="space-y-3">
                 {leadsLoading ? (
@@ -841,7 +1012,13 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
                     title={t('ownerLeadsEmpty')}
                     description={t('ownerLeadsEmptyDesc')}
                   />
-                ) : (
+                ) : tab === 'members' && existing ? (
+              <GymMembersTrackerPanel
+                gym={existing}
+                locale={locale}
+                onFeedback={(kind, text) => setFeedback({ kind, text })}
+              />
+            ) : (
                   leads.map((lead) => (
                     <div
                       key={lead.id}
@@ -911,6 +1088,99 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
                   </p>
                 )}
               </div>
+            )}
+
+            {/* 1-Tap Lead -> Member Conversion Sheet */}
+            {existing && (
+              <>
+                <ActionBottomSheet
+                  open={Boolean(convertLead)}
+                  onClose={() => {
+                    if (!convertBusy) setConvertLead(null);
+                  }}
+                  busy={convertBusy}
+                  title={t('membersConvertTitle')}
+                  subtitle={convertLead ? `${convertLead.userName} · ${convertLead.userPhone}` : undefined}
+                  footer={
+                    <button
+                      type="submit"
+                      form="convert-lead-member-form"
+                      disabled={convertBusy}
+                      data-surface="fitness"
+                      className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-sf-cta px-4 text-sm font-semibold text-white hover:bg-sf-cta-hover disabled:opacity-50"
+                    >
+                      {convertBusy && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />}
+                      <span>{t('membersConvertSubmit')}</span>
+                    </button>
+                  }
+                >
+                  {convertLead && (
+                    <form id="convert-lead-member-form" onSubmit={(e) => void handleConvertSubmit(e)} className="space-y-3">
+                      <label className="block space-y-1">
+                        <span className="text-xs font-semibold text-ink-secondary">{t('membersFieldPlan')}</span>
+                        <select
+                          value={convertPlan}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setConvertPlan(val);
+                            const found = existing.plans.find((p) => p.durationLabel === val);
+                            if (found) setConvertAmount(String(found.priceInr));
+                          }}
+                          className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink"
+                        >
+                          {existing.plans.map((p) => (
+                            <option key={p.durationLabel} value={p.durationLabel}>
+                              {p.durationLabel}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="text-xs font-semibold text-ink-secondary">{t('membersFieldAmount')}</span>
+                        <input
+                          type="number"
+                          required
+                          min={0}
+                          value={convertAmount}
+                          onChange={(e) => setConvertAmount(e.target.value)}
+                          className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink tabular-nums"
+                        />
+                      </label>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <label className="block space-y-1">
+                          <span className="text-xs font-semibold text-ink-secondary">{t('membersFieldStart')}</span>
+                          <input
+                            type="date"
+                            required
+                            value={convertStart}
+                            onChange={(e) => setConvertStart(e.target.value)}
+                            className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-2.5 text-sm text-ink tabular-nums"
+                          />
+                        </label>
+                        <div className="space-y-1">
+                          <span className="block text-xs font-semibold text-ink-secondary">{t('membersFieldExpiry')}</span>
+                          <p className="flex min-h-[44px] items-center rounded-xl border border-sf-accent-border bg-sf-accent-soft px-3 text-sm font-bold text-sf-accent-ink tabular-nums">
+                            {formatYmdDisplay(
+                              addMonthsToYmd(convertStart, inferMonthsFromPlanLabel(convertPlan)),
+                              locale
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                    </form>
+                  )}
+                </ActionBottomSheet>
+
+                <GymAnnouncementSheet
+                  open={announcementOpen}
+                  gym={existing}
+                  onClose={() => setAnnouncementOpen(false)}
+                  onSaved={(updated) => {
+                    hydrateFromGym(updated);
+                    setFeedback({ kind: 'ok', text: t('announcementSavedMsg') });
+                  }}
+                />
+              </>
             )}
           </>
         )}
