@@ -159,6 +159,22 @@ function getLocalizedStatusLabel(status: string, isKn: boolean): string {
   }
 }
 
+function getOrderBandClass(tone: StatusTone): string {
+  switch (tone) {
+    case 'success':
+      return 'border-success/20 bg-success-surface text-success';
+    case 'danger':
+      return 'border-danger/20 bg-danger-surface text-danger';
+    case 'accent':
+      return 'border-accent/25 bg-accent-surface text-accent-ink';
+    case 'info':
+    case 'brand':
+      return 'border-brand/15 bg-info-surface text-brand dark:border-info/25 dark:text-info';
+    default:
+      return 'border-line bg-surface-subtle text-ink-secondary';
+  }
+}
+
 function getStatusPillMeta(status: string, isKn: boolean): {
   label: string;
   tone: StatusTone;
@@ -1255,35 +1271,53 @@ export default function CustomerOrdersPage() {
                   <div
                     key={ord.id}
                     id={`order-${ord.id}`}
-                    className="scroll-mt-24 space-y-3 rounded-2xl border border-line bg-surface p-3.5 shadow-2xs sm:p-4"
+                    className="scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-surface shadow-2xs"
                   >
-                    {/* Answer-First Order Header + Status Pill + Thin Progress Bar */}
-                    <div className="space-y-2.5">
-                      <div className="flex items-start justify-between gap-2.5">
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <p className="text-xs font-medium leading-[1.45] text-muted">
-                            {headlineMeta.eyebrow}
-                          </p>
-                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                            <p className="text-lg font-bold leading-[1.35] text-ink tabular-nums">
-                              {headlineMeta.headline}
-                            </p>
-                            {headlineMeta.subline && (
-                              <span className="text-xs font-medium leading-[1.45] text-ink-secondary tabular-nums">
-                                {headlineMeta.subline}
-                              </span>
-                            )}
-                          </div>
-                        </div>
+                    {/* Compact Semantic Status Header Band over Pure White/Dark Body (CR-62C) */}
+                    <div
+                      className={`flex items-center justify-between gap-2 border-b px-3.5 py-2 sm:px-4 ${getOrderBandClass(statusMeta.tone)}`}
+                    >
+                      <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-bold leading-[1.4]">
+                        <span
+                          aria-hidden="true"
+                          className={`h-2 w-2 shrink-0 rounded-full ${statusMeta.dotClass}`}
+                        />
+                        <span className="truncate">{statusMeta.label}</span>
+                      </span>
+                      <span className="shrink-0 whitespace-nowrap font-code-id text-xs font-semibold opacity-90 tabular-nums">
+                        #{getOrderDisplayNumber(ord)} · {formatItemCount(ord.items.length, locale)}
+                      </span>
+                    </div>
 
-                        <StatusPill tone={statusMeta.tone} className="shrink-0 leading-[1.45]">
-                          <span
-                            aria-hidden="true"
-                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusMeta.dotClass}`}
-                          />
-                          <span>{statusMeta.label}</span>
-                        </StatusPill>
-                      </div>
+                    {/* 100% Pure Crisp White/Dark Card Body */}
+                    <div className="space-y-3 bg-surface p-3.5 sm:p-4">
+                      {/* Answer-First Order Header + Thin Progress Bar */}
+                      <div className="space-y-2.5">
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <p className="text-xs font-medium leading-[1.45] text-muted">
+                              {headlineMeta.eyebrow}
+                            </p>
+                            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                              <p className="text-lg font-bold leading-[1.35] text-ink tabular-nums">
+                                {headlineMeta.headline}
+                              </p>
+                              {headlineMeta.subline && (
+                                <span className="text-xs font-medium leading-[1.45] text-ink-secondary tabular-nums">
+                                  {headlineMeta.subline}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <StatusPill tone={statusMeta.tone} className="shrink-0 leading-[1.45]">
+                            <span
+                              aria-hidden="true"
+                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusMeta.dotClass}`}
+                            />
+                            <span>{isPickup ? (isKn ? 'ಪಿಕಪ್' : 'Pickup') : isKn ? 'ಡೆಲಿವರಿ' : 'Delivery'}</span>
+                          </StatusPill>
+                        </div>
 
                       {!cancelled && ord.status !== 'NO_SHOW_DISPUTED' && (
                         <div
@@ -1310,7 +1344,11 @@ export default function CustomerOrdersPage() {
                       )}
 
                       <div className="flex items-center justify-between gap-2 pt-0.5">
-                        <p className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-semibold leading-[1.45] text-ink">
+                        <p
+                          className={`font-store-display flex min-w-0 flex-1 items-center gap-1.5 text-[15px] font-bold tracking-[-0.005em] text-ink ${
+                            isKn ? 'leading-[1.4]' : 'leading-[1.32]'
+                          }`}
+                        >
                           <Store className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
                           <span className="truncate">{storeLabel}</span>
                           <BadgeCheck className="h-4 w-4 shrink-0 text-success" strokeWidth={1.75} aria-label={isKn ? 'ಪರಿಶೀಲಿತ ಅಂಗಡಿ' : 'Verified store'} />
@@ -2005,6 +2043,7 @@ export default function CustomerOrdersPage() {
                         )}
                       </div>
                     </div>
+                    </div>
                   </div>
                 );
               })
@@ -2140,22 +2179,43 @@ export default function CustomerOrdersPage() {
             aria-labelledby="order-details-title"
             className="w-full max-w-xl overflow-y-auto rounded-t-2xl bg-white dark:bg-slate-900 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lg sm:max-h-[85dvh] sm:rounded-2xl"
           >
-            <div className="sticky top-0 z-10 -mx-4 -mt-4 flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3">
-              <div>
-                <h2 id="order-details-title" className="text-base font-bold text-slate-950 dark:text-slate-50">
-                  {isKn ? 'ಆರ್ಡರ್ ವಿವರಗಳು' : 'Order Details'}
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  #<CodeText>{getOrderDisplayNumber(detailsOrderTarget)}</CodeText> · {formatItemCount(detailsOrderTarget.items.length, locale)}
-                </p>
+            <div className="sticky top-0 z-10 -mx-4 -mt-4 border-b border-line bg-surface">
+              {(() => {
+                const detailMeta = getStatusPillMeta(detailsOrderTarget.status, isKn);
+                return (
+                  <div
+                    className={`flex items-center justify-between gap-2 border-b px-4 py-2 ${getOrderBandClass(detailMeta.tone)}`}
+                  >
+                    <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-bold leading-[1.4]">
+                      <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${detailMeta.dotClass}`} />
+                      <span className="truncate">{detailMeta.label}</span>
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap font-code-id text-xs font-semibold tabular-nums">
+                      #{getOrderDisplayNumber(detailsOrderTarget)} · {formatInr(detailsOrderTarget.grandTotal)}
+                    </span>
+                  </div>
+                );
+              })()}
+              <div className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <h2 id="order-details-title" className="text-base font-bold text-ink">
+                    {isKn ? 'ಆರ್ಡರ್ ವಿವರಗಳು' : 'Order Details'}
+                  </h2>
+                  <p className="truncate text-xs text-muted tabular-nums">
+                    {formatItemCount(detailsOrderTarget.items.length, locale)}
+                    {detailsOrderTarget.createdAt
+                      ? ` · ${new Date(detailsOrderTarget.createdAt).toLocaleString(locale === 'kn' ? 'kn-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' })}`
+                      : ''}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDetailsOrderTarget(null)}
+                  className="min-h-11 shrink-0 rounded-xl border border-line-strong bg-surface px-3 text-xs font-bold text-ink-secondary hover:bg-surface-subtle"
+                >
+                  {isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setDetailsOrderTarget(null)}
-                className="min-h-11 rounded-xl border border-slate-300 dark:border-slate-700 px-3 text-xs font-bold text-slate-700 dark:text-slate-300"
-              >
-                {isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
-              </button>
             </div>
 
             <div className="mt-4 space-y-4">
@@ -2205,20 +2265,22 @@ export default function CustomerOrdersPage() {
               {detailsOrderTarget.fulfillmentMode === 'SELF_PICKUP' &&
                 detailsOrderTarget.pickupCode &&
                 ACTIVE_STATUSES.has(detailsOrderTarget.status) && (
-                <CodeDigitStrip
-                  code={detailsOrderTarget.pickupCode}
-                  label={isKn ? 'ಪಿಕಪ್ ಕೋಡ್' : 'Pickup Code'}
-                  sublabel={isKn ? 'ಕೌಂಟರ್‌ನಲ್ಲಿ ತೋರಿಸಿ' : 'Share at the counter'}
-                  tone="accent"
-                  action={
-                    <CopyChip
-                      value={detailsOrderTarget.pickupCode}
-                      locale={isKn ? 'kn' : 'en'}
-                      label={isKn ? 'ನಕಲಿಸಿ' : 'Copy code'}
-                      className="!min-h-8 h-8 rounded-lg border-accent/35 bg-surface px-2.5 text-xs"
-                    />
-                  }
-                />
+                <div className="overflow-hidden rounded-2xl border-2 border-dashed border-accent/55 bg-accent-surface/65 p-1">
+                  <CodeDigitStrip
+                    code={detailsOrderTarget.pickupCode}
+                    label={isKn ? 'ಪಿಕಪ್ ಕೋಡ್' : 'Pickup Code'}
+                    sublabel={isKn ? 'ಕೌಂಟರ್‌ನಲ್ಲಿ ತೋರಿಸಿ' : 'Share at the counter'}
+                    tone="accent"
+                    action={
+                      <CopyChip
+                        value={detailsOrderTarget.pickupCode}
+                        locale={isKn ? 'kn' : 'en'}
+                        label={isKn ? 'ನಕಲಿಸಿ' : 'Copy code'}
+                        className="!min-h-8 h-8 rounded-lg border-accent/35 bg-surface px-2.5 text-xs"
+                      />
+                    }
+                  />
+                </div>
               )}
 
               <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800">

@@ -408,12 +408,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
           onClick={() => setPendingSwitchItem(null)}
         >
           <div
-            className="w-full max-w-sm overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xl"
+            className="w-full max-w-sm overflow-hidden rounded-3xl border border-line bg-surface p-5 shadow-lg"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-[#F59E0B]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-accent-surface text-accent">
                   <ShoppingBag className="h-5 w-5" />
                 </div>
                 <div>
@@ -458,7 +458,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
                   setPendingSwitchItem(null);
                   applyAddItem(item, true);
                 }}
-                className="rounded-xl bg-[#1E3A8A] px-3 py-2.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+                className="rounded-xl bg-brand px-3 py-2.5 text-xs font-extrabold text-accent hover:bg-brand-hover"
               >
                 {isKn ? 'ಹೌದು, ಹೊಸದಾಗಿ ಸೇರಿಸಿ' : 'Replace & Add'}
               </button>

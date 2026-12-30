@@ -864,10 +864,10 @@ export function HomeStorefrontClient({
 
   return (
     <div className="bg-canvas text-ink min-h-screen w-full max-w-full overflow-x-clip pb-32 sm:pb-24">
-      {/* Compact Conversion-Focused Sticky Header */}
+      {/* Compact Conversion-Focused Sticky Header (BUG-52: zero overlap at 1024/1280/1440px) */}
       <header ref={headerRef} className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-1.5 sm:gap-3 sm:px-6 sm:py-2">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
             <Link
               href={`/${locale}`}
               className="flex shrink-0 items-center gap-1.5 rounded-xl py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:gap-2"
@@ -920,7 +920,94 @@ export function HomeStorefrontClient({
             )}
           </div>
 
-          <div className="hidden flex-1 px-4 md:block md:max-w-md lg:max-w-lg">
+          <div className="flex min-w-0 shrink-0 items-center gap-1 sm:gap-1.5">
+            <button
+              type="button"
+              onClick={() => void loadCatalog(selectedCityId, true)}
+              title={isKn ? 'ಬೆಲೆ ನವೀಕರಿಸಿ' : 'Refresh live prices'}
+              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted transition hover:bg-surface-subtle hover:text-ink sm:inline-flex"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.75} />
+            </button>
+            {authReady && user && (
+              <NotificationsBellDrawer audience="customer" />
+            )}
+            <HeaderSettingsPopover />
+
+            <div className="hidden items-center gap-1 lg:gap-1.5 sm:flex">
+              <Link
+                href={`/${locale}/categories`}
+                prefetch
+                className="hidden min-h-[36px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-line bg-surface px-2.5 text-xs font-semibold leading-[1.5] text-brand hover:bg-surface-subtle dark:text-info xl:inline-flex"
+              >
+                <LayoutGrid className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} aria-hidden="true" />
+                <span>{isKn ? 'ವರ್ಗಗಳು' : 'Categories'}</span>
+              </Link>
+              <Link
+                href={`/${locale}/stores`}
+                prefetch
+                className="hidden min-h-[36px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-line bg-surface px-2.5 text-xs font-semibold leading-[1.5] text-brand hover:bg-surface-subtle dark:text-info md:inline-flex"
+              >
+                <Store className="h-3.5 w-3.5 text-success" strokeWidth={1.75} aria-hidden="true" />
+                <span>{isKn ? 'ಅಂಗಡಿಗಳು' : 'Stores'}</span>
+              </Link>
+
+              <Link
+                href={`/${locale}/cart`}
+                aria-label={isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}
+                className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full bg-brand px-3 text-xs font-semibold leading-[1.5] text-white transition hover:bg-brand-hover"
+              >
+                <ShoppingBag className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span className="whitespace-nowrap tabular-nums">
+                  {cartCount > 0 ? `${cartCount} · ${formatInr(cartSubtotal)}` : isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}
+                </span>
+              </Link>
+
+              {authReady && user ? (
+                <>
+                  <Link
+                    href={`/${locale}/orders`}
+                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-success px-2.5 text-xs font-semibold leading-[1.5] text-white transition hover:opacity-95 dark:text-canvas"
+                  >
+                    <ReceiptText className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    {isKn ? 'ಆರ್ಡರ್' : 'Orders'}
+                  </Link>
+                  <Link
+                    href={`/${locale}/account`}
+                    className="hidden min-h-[36px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-line bg-surface px-2.5 text-xs font-semibold leading-[1.5] text-ink hover:bg-surface-subtle xl:inline-flex"
+                  >
+                    {isKn ? 'ಖಾತೆ' : 'Account'}
+                  </Link>
+                  {(userExperiences.admin || userExperiences.storeOwner) && (
+                    <RoleExperienceSwitcher
+                      currentExperience="customer"
+                      locale={locale}
+                    />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setLogoutModalOpen(true)}
+                    aria-label={isKn ? 'ಹೊರಬನ್ನಿ' : 'Sign Out'}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line text-ink-secondary hover:bg-surface-subtle"
+                  >
+                    <LogOut className="h-4 w-4" strokeWidth={1.75} />
+                  </button>
+                </>
+              ) : (
+                <Link
+                  href={`/${locale}/login`}
+                  className="inline-flex min-h-[36px] shrink-0 items-center whitespace-nowrap rounded-full border border-line-strong bg-surface px-3.5 text-xs font-semibold leading-[1.5] text-brand hover:bg-surface-subtle dark:text-info"
+                >
+                  {isKn ? 'ಸೈನ್ ಇನ್' : 'Sign In'}
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Dedicated Search Row — zero collision with Logo, Location Pill, or Seller/Admin nav at 1024/1280/1440px */}
+        <div className="mx-auto max-w-6xl px-3 pb-2 sm:px-6 md:flex md:justify-center">
+          <div className="w-full md:max-w-2xl">
             <StorefrontSearchBar
               locale={locale}
               cityId={selectedCityId}
@@ -937,107 +1024,6 @@ export function HomeStorefrontClient({
               placeholder={activeSearchPlaceholder}
             />
           </div>
-
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => void loadCatalog(selectedCityId, true)}
-              title={isKn ? 'ಬೆಲೆ ನವೀಕರಿಸಿ' : 'Refresh live prices'}
-              className="hidden h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-muted transition hover:bg-surface-subtle hover:text-ink sm:inline-flex"
-            >
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.75} />
-            </button>
-            {authReady && user && (
-              <NotificationsBellDrawer audience="customer" />
-            )}
-            <HeaderSettingsPopover />
-
-            <div className="hidden items-center gap-1.5 sm:flex">
-              <Link
-                href={`/${locale}/categories`}
-                prefetch
-                className="hidden min-h-[36px] items-center gap-1 rounded-full border border-line bg-surface px-3 text-xs font-semibold leading-[1.5] text-brand hover:bg-surface-subtle dark:text-info lg:inline-flex"
-              >
-                <LayoutGrid className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} aria-hidden="true" />
-                <span>{isKn ? 'ವರ್ಗಗಳು' : 'Categories'}</span>
-              </Link>
-              <Link
-                href={`/${locale}/stores`}
-                prefetch
-                className="hidden min-h-[36px] items-center gap-1 rounded-full border border-line bg-surface px-3 text-xs font-semibold leading-[1.5] text-brand hover:bg-surface-subtle dark:text-info md:inline-flex"
-              >
-                <Store className="h-3.5 w-3.5 text-success" strokeWidth={1.75} aria-hidden="true" />
-                <span>{isKn ? 'ಅಂಗಡಿಗಳು' : 'Stores'}</span>
-              </Link>
-
-              <Link
-                href={`/${locale}/cart`}
-                aria-label={isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-brand px-3.5 text-xs font-semibold leading-[1.5] text-white transition hover:bg-brand-hover"
-              >
-                <ShoppingBag className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span className="whitespace-nowrap tabular-nums">
-                  {cartCount > 0 ? `${cartCount} · ${formatInr(cartSubtotal)}` : isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}
-                </span>
-              </Link>
-
-              {authReady && user ? (
-                <>
-                  <Link
-                    href={`/${locale}/orders`}
-                    className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-success px-3 text-xs font-semibold leading-[1.5] text-white transition hover:opacity-95 dark:text-canvas"
-                  >
-                    <ReceiptText className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    {isKn ? 'ಆರ್ಡರ್' : 'Orders'}
-                  </Link>
-                  <Link
-                    href={`/${locale}/account`}
-                    className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-line bg-surface px-3 text-xs font-semibold leading-[1.5] text-ink hover:bg-surface-subtle"
-                  >
-                    {isKn ? 'ಖಾತೆ' : 'Account'}
-                  </Link>
-                  {(userExperiences.admin || userExperiences.storeOwner) && (
-                    <RoleExperienceSwitcher
-                      currentExperience="customer"
-                      locale={locale}
-                    />
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setLogoutModalOpen(true)}
-                    aria-label={isKn ? 'ಹೊರಬನ್ನಿ' : 'Sign Out'}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-ink-secondary hover:bg-surface-subtle"
-                  >
-                    <LogOut className="h-4 w-4" strokeWidth={1.75} />
-                  </button>
-                </>
-              ) : (
-                <Link
-                  href={`/${locale}/login`}
-                  className="inline-flex min-h-[36px] items-center rounded-full border border-line-strong bg-surface px-3.5 text-xs font-semibold leading-[1.5] text-brand hover:bg-surface-subtle dark:text-info"
-                >
-                  {isKn ? 'ಸೈನ್ ಇನ್' : 'Sign In'}
-                </Link>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="mx-auto max-w-6xl px-3 pb-2 md:hidden">
-          <StorefrontSearchBar
-            locale={locale}
-            cityId={selectedCityId}
-            returnTo={returnTo}
-            queryText={searchQuery}
-            onQueryChange={handleSearchInputChange}
-            onClearImmediate={handleClearSearchImmediate}
-            allItems={consolidatedItems}
-            stores={bundle?.stores || []}
-            categories={bundle?.categories || []}
-            selectedCategory={selectedCategory}
-            onSelectCategory={(val) => updateDiscoveryParam('category', val)}
-            placeholder={activeSearchPlaceholder}
-          />
         </div>
       </header>
 

@@ -441,52 +441,57 @@ export function CartPageClient() {
         />
       ))}
 
-      {/* Compact Store Header Card + Emerald Threshold Strip */}
-      <section className="overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)]">
-        <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+      {/* Crisp Navy Store Header Band + Pure White/Dark Card Body (CR-62C) */}
+      <section className="overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
+        <div className="hd-cart-store-band flex items-center justify-between gap-2 px-3.5 py-2.5">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-success">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/18 text-white">
               <BadgeCheck className="h-4 w-4" aria-hidden="true" />
             </span>
-            <div className="min-w-0">
-              <h2 className="truncate text-sm font-bold text-slate-950 dark:text-slate-50">
-                {sanitizeCustomerDisplayLabel(
-                  (isKn ? cart.storeName.kn : cart.storeName.en) || cart.storeName.en,
-                  isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' : 'Local store'
-                )}
-              </h2>
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                <span className={`inline-flex items-center gap-1 font-bold ${storeAvail?.isOpen === false ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}`}>
-                  <span className={`h-1.5 w-1.5 rounded-full ${storeAvail?.isOpen === false ? 'bg-rose-500' : 'bg-success'}`} />
-                  {storeAvail?.isOpen === false ? (isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed') : isKn ? 'ತೆರೆದಿದೆ' : 'Open'}
-                </span>
-                <span aria-hidden="true">•</span>
-                {(() => {
-                  const cartEta = estimateOrderEta({
-                    fulfillmentType: 'DELIVERY',
-                    storeCoords: extractValidCoords(storeMeta?.place?.location),
-                    addressCoords: cachedDeliveryCoords,
-                    prepMinutes: storeMeta?.pickupPrepMinutes,
-                    itemCount: countOrderItems(cart?.items),
-                  });
-                  return (
-                    <span>
-                      {tEta('etaPreviewLabel')}: ~{cartEta.etaMinMinutes}–{cartEta.etaMaxMinutes}m
-                      {cartEta.etaSource === 'COORDS' && typeof cartEta.distanceKm === 'number'
-                        ? ` · ${tEta('kmAway', { km: cartEta.distanceKm.toFixed(1) })}`
-                        : ''}
-                    </span>
-                  );
-                })()}
-              </p>
-            </div>
+            <h2
+              className={`font-store-display truncate text-[15px] font-bold tracking-[-0.005em] text-white ${
+                isKn ? 'leading-[1.4]' : 'leading-[1.32]'
+              }`}
+            >
+              {sanitizeCustomerDisplayLabel(
+                (isKn ? cart.storeName.kn : cart.storeName.en) || cart.storeName.en,
+                isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' : 'Local store'
+              )}
+            </h2>
           </div>
           <Link
             href={`/${locale}/store/${encodeURIComponent(cart.storeId)}`}
-            className="hd-hit-expand inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg px-2 text-xs font-bold text-brand dark:text-info hover:bg-blue-50 dark:hover:bg-blue-900/45"
+            className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full bg-white/95 px-2.5 text-xs font-semibold text-brand transition hover:bg-white"
           >
             + {isKn ? 'ಇನ್ನಷ್ಟು' : 'Add more'}
           </Link>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-surface px-3.5 py-2">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-ink-secondary tabular-nums">
+            <span className={`inline-flex items-center gap-1 font-bold ${storeAvail?.isOpen === false ? 'text-danger' : 'text-success'}`}>
+              <span className={`h-1.5 w-1.5 rounded-full ${storeAvail?.isOpen === false ? 'bg-danger' : 'bg-success'}`} />
+              {storeAvail?.isOpen === false ? (isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed') : isKn ? 'ತೆರೆದಿದೆ' : 'Open'}
+            </span>
+            <span aria-hidden="true" className="text-muted/60">•</span>
+            {(() => {
+              const cartEta = estimateOrderEta({
+                fulfillmentType: 'DELIVERY',
+                storeCoords: extractValidCoords(storeMeta?.place?.location),
+                addressCoords: cachedDeliveryCoords,
+                prepMinutes: storeMeta?.pickupPrepMinutes,
+                itemCount: countOrderItems(cart?.items),
+              });
+              return (
+                <span>
+                  {tEta('etaPreviewLabel')}: ~{cartEta.etaMinMinutes}–{cartEta.etaMaxMinutes}m
+                  {cartEta.etaSource === 'COORDS' && typeof cartEta.distanceKm === 'number'
+                    ? ` · ${tEta('kmAway', { km: cartEta.distanceKm.toFixed(1) })}`
+                    : ''}
+                </span>
+              );
+            })()}
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-emerald-100 bg-emerald-50/75 px-3 py-1.5 text-xs dark:border-emerald-700/70 dark:bg-emerald-950/75">
@@ -686,7 +691,7 @@ export function CartPageClient() {
                         </div>
 
                         <div
-                          className="inline-flex h-7 shrink-0 items-center rounded-full border border-line-strong dark:border-blue-700/55 bg-white dark:bg-slate-900"
+                          className="inline-flex h-8 shrink-0 items-center rounded-full border border-line-strong bg-surface"
                           onClick={(event) => event.stopPropagation()}
                         >
                           <button
@@ -696,11 +701,11 @@ export function CartPageClient() {
                               updateQty(item.storeItemId, -1);
                             }}
                             aria-label={isKn ? `${name} ಪ್ರಮಾಣ ಕಡಿಮೆ ಮಾಡಿ` : `Decrease ${name} quantity`}
-                            className="hd-hit-expand inline-flex h-7 w-7 items-center justify-center rounded-l-full text-brand dark:text-info hover:bg-blue-50 dark:hover:bg-blue-900/45"
+                            className="hd-hit-expand inline-flex h-8 w-8 items-center justify-center rounded-l-full text-brand transition hover:bg-info-surface dark:text-info"
                           >
-                            <Minus className="h-3 w-3" />
+                            <Minus className="h-3.5 w-3.5" />
                           </button>
-                          <span aria-live="polite" className="min-w-4 text-center text-xs font-bold text-slate-950 dark:text-slate-50 tabular-nums">
+                          <span aria-live="polite" className="min-w-5 text-center text-xs font-bold text-ink tabular-nums">
                             {item.qty}
                           </span>
                           <button
@@ -710,9 +715,9 @@ export function CartPageClient() {
                               updateQty(item.storeItemId, 1);
                             }}
                             aria-label={isKn ? `${name} ಪ್ರಮಾಣ ಹೆಚ್ಚಿಸಿ` : `Increase ${name} quantity`}
-                            className="hd-hit-expand inline-flex h-7 w-7 items-center justify-center rounded-r-full text-brand dark:text-info hover:bg-blue-50 dark:hover:bg-blue-900/45"
+                            className="hd-hit-expand inline-flex h-8 w-8 items-center justify-center rounded-r-full text-brand transition hover:bg-info-surface dark:text-info"
                           >
-                            <Plus className="h-3 w-3" />
+                            <Plus className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </div>
