@@ -22,6 +22,7 @@ import { markCityCatalogSummaryDirty } from '@/lib/cache/catalog-summaries.serve
 import { autoTranslateToKannada } from '@/lib/i18n/autoTranslateKn';
 import { bumpPublicConfigVersion } from '@/lib/platform/settings.server';
 import { softDeleteEntity } from '@/lib/trash/soft-delete.server';
+import { findInlineBase64ImagePath, INLINE_BASE64_IMAGE_ERROR } from '@/lib/media/image-guard';
 
 const RESOURCE_FIELDS: Record<string, Set<string>> = {
   cities: new Set(['name', 'pincodes', 'systemDeliveryFee', 'autoCancelMinutes', 'isActive', 'isSeeded', 'seededAt', 'updatedAt']),
@@ -69,6 +70,15 @@ function getAllowedData(resource: string, value: unknown): Record<string, unknow
     if (!Array.isArray(source.roles) || cleanedRoles.length === 0 || cleanedRoles.length !== source.roles.length) {
       throw new ApiAuthenticationError('Provide a valid non-empty list of roles.', 400, 'INVALID_ROLE');
     }
+  }
+
+  const base64Hit = findInlineBase64ImagePath(source);
+  if (base64Hit) {
+    throw new ApiAuthenticationError(
+      `${INLINE_BASE64_IMAGE_ERROR} (field: ${base64Hit})`,
+      400,
+      'INLINE_BASE64_NOT_ALLOWED'
+    );
   }
 
   const data: Record<string, unknown> = {};

@@ -6,6 +6,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { autoTranslateToKannada } from '@/lib/i18n/autoTranslateKn';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 import { sanitizeSafeImageUrl, sanitizeSafeText } from '@/lib/store/theme-guardrails';
+import { findInlineBase64ImagePath, INLINE_BASE64_IMAGE_ERROR } from '@/lib/media/image-guard';
 import type { SellerBannerDestination, SellerBannerPlacement, SellerBannerStatus, SellerOfferBanner } from '@/types/phase4';
 
 const VALID_PLACEMENTS: SellerBannerPlacement[] = [
@@ -112,6 +113,15 @@ export async function POST(req: NextRequest) {
     const offerCopy = sanitizeSafeText(body.offerCopy, 140);
     const promoCode = sanitizeSafeText(body.promoCode, 24).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
     const badgeText = sanitizeSafeText(body.badgeText, 24);
+    if (
+      findInlineBase64ImagePath(body.imageUrl, 'imageUrl') ||
+      findInlineBase64ImagePath(body.galleryImages, 'galleryImages')
+    ) {
+      return NextResponse.json(
+        { error: INLINE_BASE64_IMAGE_ERROR, code: 'INLINE_BASE64_NOT_ALLOWED' },
+        { status: 400 }
+      );
+    }
     const imageUrl = sanitizeSafeImageUrl(body.imageUrl);
     const galleryImages = Array.isArray(body.galleryImages)
       ? body.galleryImages.map((u) => sanitizeSafeImageUrl(u)).filter(Boolean).slice(0, 4)

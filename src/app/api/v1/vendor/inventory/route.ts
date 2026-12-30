@@ -18,6 +18,7 @@ import {
   syncStoreProductStats,
 } from '@/lib/cache/catalog-summaries.server';
 import { resolveServerProductImage } from '@/lib/media/product-images.server';
+import { findInlineBase64ImagePath, INLINE_BASE64_IMAGE_ERROR } from '@/lib/media/image-guard';
 import { resolveStorePlanLimits } from '@/lib/platform/plans.server';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
@@ -470,6 +471,12 @@ export async function POST(req: NextRequest) {
       const sellingPrice = Number(body.sellingPrice);
       const stockQty = Math.max(0, Math.floor(Number(body.stockQty ?? 10)));
       const asDraft = body.asDraft === true;
+      if (findInlineBase64ImagePath(body.images, 'images')) {
+        return NextResponse.json(
+          { error: INLINE_BASE64_IMAGE_ERROR, code: 'INLINE_BASE64_NOT_ALLOWED' },
+          { status: 400 }
+        );
+      }
       const images = Array.isArray(body.images)
         ? body.images.filter((x): x is string => typeof x === 'string' && Boolean(x.trim())).slice(0, settings.maxImagesPerProduct)
         : [];
@@ -837,6 +844,12 @@ export async function PUT(req: NextRequest) {
 
     if (typeof body.sellerSku === 'string') patch.sellerSku = body.sellerSku.trim().slice(0, 50);
     if (Array.isArray(body.images)) {
+      if (findInlineBase64ImagePath(body.images, 'images')) {
+        return NextResponse.json(
+          { error: INLINE_BASE64_IMAGE_ERROR, code: 'INLINE_BASE64_NOT_ALLOWED' },
+          { status: 400 }
+        );
+      }
       const previousImages =
         Array.isArray(existing.images) && existing.images.length > 0
           ? existing.images.filter((x): x is string => typeof x === 'string' && Boolean(x.trim()))

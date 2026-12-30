@@ -53,6 +53,7 @@ __pycache__/
 *.py[cod]
 
 # logs, backups, temp & swap files
+scripts/backups/
 *.log
 *.bak
 *.tmp

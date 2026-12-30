@@ -23,6 +23,7 @@ import {
 } from '@/lib/platform/fulfillment-settings.server';
 import { mergeVerticalTemplateMap } from '@/lib/store/display-templates';
 import { normalizePriceCompareMarketplaces } from '@/lib/priceCompare/marketplaces';
+import { isInlineBase64Image, INLINE_BASE64_IMAGE_ERROR } from '@/lib/media/image-guard';
 import type {
   PhoneOtpProviderType,
   PhoneOtpVerificationSettings,
@@ -511,6 +512,9 @@ export async function PUT(req: NextRequest) {
                 typeof rawPay.upiName === 'string' ? rawPay.upiName.trim().slice(0, 100) : current.payments?.upiName || '';
               const rawQr =
                 typeof rawPay.qrImageUrl === 'string' ? rawPay.qrImageUrl.trim().slice(0, 500) : '';
+              if (isInlineBase64Image(rawQr)) {
+                throw new Error('INLINE_BASE64_NOT_ALLOWED');
+              }
               const qrImageUrl =
                 rawQr && (/^https:\/\//i.test(rawQr) || rawQr.startsWith('/')) ? rawQr : '';
               const bankNote =
@@ -658,6 +662,12 @@ export async function PUT(req: NextRequest) {
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {
       return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+    }
+    if (error instanceof Error && error.message === 'INLINE_BASE64_NOT_ALLOWED') {
+      return NextResponse.json(
+        { error: INLINE_BASE64_IMAGE_ERROR, code: 'INLINE_BASE64_NOT_ALLOWED' },
+        { status: 400 }
+      );
     }
     if (error instanceof Error && error.message === 'INVALID_PLATFORM_UPI_ID') {
       return NextResponse.json(

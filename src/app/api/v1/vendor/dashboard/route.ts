@@ -17,6 +17,7 @@ import {
   normalizeTemplateAccent,
 } from '@/lib/store/display-templates';
 import { normalizeStoreThemeConfig, sanitizeSafeImageUrl } from '@/lib/store/theme-guardrails';
+import { findInlineBase64ImagePath, INLINE_BASE64_IMAGE_ERROR } from '@/lib/media/image-guard';
 import { getConfiguredCloudinaryCloudName, isTrustedCloudinaryUrl } from '@/lib/payments/upi';
 import {
   computeNextScheduledOpenAt,
@@ -239,6 +240,17 @@ export async function PUT(req: NextRequest) {
         );
       }
       upiQrPatch = { upiQrImageUrl: cleanQr };
+    }
+
+    const base64Hit =
+      findInlineBase64ImagePath(body.logoUrl, 'logoUrl') ||
+      findInlineBase64ImagePath(body.bannerUrl, 'bannerUrl') ||
+      findInlineBase64ImagePath(body.theme, 'theme');
+    if (base64Hit) {
+      return NextResponse.json(
+        { error: INLINE_BASE64_IMAGE_ERROR, code: 'INLINE_BASE64_NOT_ALLOWED', field: base64Hit },
+        { status: 400 }
+      );
     }
 
     const logoUrlPatch =
