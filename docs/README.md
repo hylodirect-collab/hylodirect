@@ -34,7 +34,7 @@ These historical/engineering reports remain untouched alongside this suite:
 - [firestore-to-postgres-redis-migration-plan.md](./firestore-to-postgres-redis-migration-plan.md) — Parked Phase 2 contingency plan for PostgreSQL + Upstash Redis.
 - [RECOVERY_AND_ARCHITECTURE_REPORT.md](./RECOVERY_AND_ARCHITECTURE_REPORT.md) — Category recovery, config sync, and notification notes.
 - [STICKY_ACTION_ARCHITECTURE.md](./STICKY_ACTION_ARCHITECTURE.md) — Sticky action bars and z-index layering architecture.
-- [TEST_DATA_AND_REALTIME_SCENARIOS.md](./TEST_DATA_AND_REALTIME_SCENARIOS.md) — Non-production seeding & realtime QA scenarios.
+- [TEST_DATA_AND_REALTIME_SCENARIOS.md](./TEST_DATA_AND_REALTIME_SCENARIOS.md) — Non-production seeding, realtime QA scenarios, and the persona-driven mobile/bilingual QA harness ([`qa/`](../qa/)).
 - [UX_ENHANCEMENT_REPORT.md](./UX_ENHANCEMENT_REPORT.md) — Mobile-first UX enhancement summary.
 
 ---

@@ -228,3 +228,38 @@ Advanced CLI flags & environment variables:
 - **Dashboard Metrics Refresh**: `AdminOverviewPanel` and `vendor/dashboard` compute live aggregations from Firestore on mount, filter changes, and after local mutations/tab refreshes (not persistent WebSocket streams).
 - **OTP & External GST/PAN APIs**: In non-production environments without `MSG91_AUTH_KEY` / `TWILIO_ACCOUNT_SID` or external GST/PAN provider credentials configured, `/api/v1/seller/auth/otp/send` operates in **sandbox mode** (returning the test OTP in API response) and tax lookup uses checksum + seeded/draft confirmation rather than live third-party GSTN/NSDL calls.
 - **Re-seeding Isolation**: Reset/Wipe queries `isTestData == true`. Non-test production/local accounts (e.g., personal Google logins or manually created `make-admin.mjs` accounts without `isTestData: true`) are preserved safely.
+
+---
+
+## 6. Persona-Driven Mobile & Bilingual QA Harness (`qa/`)
+
+Lightweight Playwright harness inspired by the `web-agent-testers` pattern (**not** installed as a dependency, plugin, or GitHub Action). Designed for HyloDirect's multi-town bilingual (`EN | ಕನ್ನಡ`) PWA with zero hardcoded town names or PIN codes.
+
+### 6.1 Files
+- [`qa/personas.json`](../qa/personas.json) — 4 India-focused personas:
+  - `ravi-shopper-kn` (Galaxy S24, Chromium, `kn-IN`, 200% font scale): town storefront browse, `EN | ಕನ್ನಡ` switch, cart add, stop before payment.
+  - `meera-budget-phone` (iPhone SE, WebKit, `en-IN`, dark mode): Seller onboarding, `Starter` / `Growth` / `Power` plan cards (`0% Commission`, `3 Months Growth FREE`), and legal pages (`/privacy-policy`, `/terms-of-service`, `/delete-account`).
+  - `kiran-seller-mobile` (Pixel 7, Chromium, `kn-IN`, high contrast / reduced motion): Seller onboarding and Town Hub (`ಟೌನ್ ಹಬ್`) truncation/clipping checks.
+  - `anita-keyboard-desktop` (Desktop Chrome, `en-IN`, reduced motion): keyboard-only tabbing across navigation, search, and modals for lost focus.
+- [`qa/helpers/wat-checks.ts`](../qa/helpers/wat-checks.ts) — 5 measurable checks:
+  1. Interactive tap targets smaller than `24 × 24 px`
+  2. Controls/inputs with no accessible name or placeholder-only labels
+  3. Horizontal page overflow (`scrollWidth > clientWidth`)
+  4. Visible console errors and failed network requests (`>= 400`)
+  5. Reduced-motion and keyboard focus-visibility sanity check
+- [`qa/specs/persona-smoke.spec.ts`](../qa/specs/persona-smoke.spec.ts) — Replayable starter spec using resilient locators (`getByTestId` → `getByRole` → `getByLabel` → `getByText`), one `test.step(...)` per user action, soft `known bug` annotations, and hard stops before payment or destructive account actions.
+- [`qa/playwright.config.ts`](../qa/playwright.config.ts) — Isolated config mapping each persona to its device/browser/locale with `trace: 'off'`, `screenshot: 'off'`, `video: 'off'`, and `reporter: [['list']]`.
+
+### 6.2 Manual On-Demand Run Command
+```bash
+BASE_URL=<preview-url> npx playwright test qa/specs --trace off --reporter list
+```
+
+> **Config note:** Because the root `playwright.config.ts` sets `testDir: './tests/e2e'`, pass `--config=qa/playwright.config.ts` if running with the isolated persona device projects:
+> ```bash
+> BASE_URL=<preview-url> npx playwright test --config=qa/playwright.config.ts --trace off --reporter list
+> ```
+
+### 6.3 Security & Credential Guardrails
+- Always keep `--trace off --reporter list` when credentials are used so typed values cannot leak into CI traces or HTML reports.
+- Supply any optional synthetic/disposable test account via env vars only (`QA_CUSTOMER_EMAIL`, `QA_CUSTOMER_PASSWORD`, `QA_SELLER_EMAIL`, `QA_SELLER_PASSWORD`, optional `QA_TOWN_ID`). Never commit credentials, real PII, or live UPI details.

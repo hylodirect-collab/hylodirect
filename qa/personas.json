@@ -1,0 +1,149 @@
+{
+  "$schema": "./personas.schema.note",
+  "schemaVersion": "1.0.0",
+  "inspiredBy": "pierridotite/web-agent-testers (pattern only; not installed as a dependency)",
+  "project": "HyloDirect",
+  "notes": [
+    "Multi-town India bilingual (EN | ಕನ್ನಡ) Next.js PWA. Never hardcode a town name or PIN code in personas, fixtures, or assertions.",
+    "Use strictly synthetic/disposable test accounts supplied via environment variables. Never commit credentials, real PII, or live UPI details.",
+    "Always run with --trace off --reporter list when credentials are used so typed values cannot leak into CI artifacts."
+  ],
+  "defaultRunCommand": "BASE_URL=<preview-url> npx playwright test qa/specs --trace off --reporter list",
+  "artifactPolicy": {
+    "trace": "off",
+    "screenshot": "off",
+    "video": "off",
+    "reporter": "list"
+  },
+  "checks": [
+    "tap-target-min-24px",
+    "accessible-name-and-label",
+    "mobile-horizontal-overflow",
+    "console-and-network-errors",
+    "reduced-motion-and-focus-visibility"
+  ],
+  "personas": [
+    {
+      "id": "ravi-shopper-kn",
+      "displayName": "Ravi (Impatient First-Time Buyer, Kannada)",
+      "device": "Galaxy S24",
+      "browser": "chromium",
+      "locale": "kn-IN",
+      "appLocale": "kn",
+      "alternateAppLocale": "en",
+      "fontScale": 2.0,
+      "colorScheme": "light",
+      "reducedMotion": "no-preference",
+      "highContrast": false,
+      "inputMode": "touch",
+      "intent": "Browse a town storefront at 200% font scale, switch EN | ಕನ್ನಡ, add available items to cart, and stop strictly before payment submission.",
+      "routes": ["/{locale}", "/{locale}/categories", "/{locale}/cart"],
+      "credentialEnv": {
+        "required": false,
+        "emailEnv": "QA_CUSTOMER_EMAIL",
+        "passwordEnv": "QA_CUSTOMER_PASSWORD"
+      },
+      "stopBefore": [
+        "payment_submission",
+        "upi_intent_launch",
+        "order_placement",
+        "destructive_account_action"
+      ]
+    },
+    {
+      "id": "meera-budget-phone",
+      "displayName": "Meera (Budget Phone, Dark Mode, Small Viewport)",
+      "device": "iPhone SE",
+      "browser": "webkit",
+      "locale": "en-IN",
+      "appLocale": "en",
+      "alternateAppLocale": "kn",
+      "fontScale": 1.0,
+      "colorScheme": "dark",
+      "reducedMotion": "no-preference",
+      "highContrast": false,
+      "inputMode": "touch",
+      "intent": "Inspect Seller onboarding, Starter/Growth/Power plan cards (0% Commission, 3 Months Growth FREE), and legal pages (/privacy-policy, /terms-of-service, /delete-account) on a small dark-mode viewport.",
+      "routes": [
+        "/{locale}/vendor",
+        "/{locale}/vendor/onboarding",
+        "/{locale}/privacy-policy",
+        "/{locale}/terms-of-service",
+        "/{locale}/delete-account"
+      ],
+      "expectedPlanCopy": [
+        "0% Commission",
+        "3 Months Growth FREE",
+        "Starter",
+        "Growth",
+        "Power"
+      ],
+      "credentialEnv": {
+        "required": false,
+        "emailEnv": "QA_SELLER_EMAIL",
+        "passwordEnv": "QA_SELLER_PASSWORD"
+      },
+      "stopBefore": [
+        "account_deletion",
+        "payment_submission",
+        "destructive_account_action"
+      ]
+    },
+    {
+      "id": "kiran-seller-mobile",
+      "displayName": "Kiran (One-Handed Seller, Kannada, High Contrast)",
+      "device": "Pixel 7",
+      "browser": "chromium",
+      "locale": "kn-IN",
+      "appLocale": "kn",
+      "alternateAppLocale": "en",
+      "fontScale": 1.0,
+      "colorScheme": "light",
+      "reducedMotion": "reduce",
+      "highContrast": true,
+      "inputMode": "touch",
+      "intent": "Walk through Seller portal onboarding and Town Hub (ಟೌನ್ ಹಬ್) views in Kannada high-contrast mode, checking for text truncation, overflow, or clipped CTAs.",
+      "routes": [
+        "/{locale}/vendor",
+        "/{locale}/vendor/onboarding",
+        "/{locale}/town-hub"
+      ],
+      "townHubLabel": "ಟೌನ್ ಹಬ್",
+      "credentialEnv": {
+        "required": false,
+        "emailEnv": "QA_SELLER_EMAIL",
+        "passwordEnv": "QA_SELLER_PASSWORD"
+      },
+      "stopBefore": [
+        "live_store_submission",
+        "payment_submission",
+        "destructive_account_action"
+      ]
+    },
+    {
+      "id": "anita-keyboard-desktop",
+      "displayName": "Anita (Keyboard-Only Desktop Navigator)",
+      "device": "Desktop Chrome",
+      "browser": "chromium",
+      "locale": "en-IN",
+      "appLocale": "en",
+      "alternateAppLocale": "kn",
+      "fontScale": 1.0,
+      "colorScheme": "light",
+      "reducedMotion": "reduce",
+      "highContrast": false,
+      "inputMode": "keyboard",
+      "intent": "Tab through primary navigation, search, and modals using keyboard only to flag lost focus, missing accessible names, and focus-visibility gaps.",
+      "routes": ["/{locale}", "/{locale}/categories", "/{locale}/town-hub"],
+      "credentialEnv": {
+        "required": false,
+        "emailEnv": "QA_CUSTOMER_EMAIL",
+        "passwordEnv": "QA_CUSTOMER_PASSWORD"
+      },
+      "stopBefore": [
+        "payment_submission",
+        "destructive_account_action"
+      ]
+    }
+  ]
+}
