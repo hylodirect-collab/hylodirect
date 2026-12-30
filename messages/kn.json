@@ -1001,7 +1001,11 @@
     "passEventFooter": "ಸ್ಥಳದ ಪ್ರವೇಶದ್ವಾರದಲ್ಲಿ ಈ 4-ಅಂಕಿಯ ಪಾಸ್ ಕೋಡ್ ತೋರಿಸಿ.",
     "dealEndsSoon": "ಇಂದು ಮುಗಿಯುತ್ತದೆ",
     "smartAlertsCountSingular": "{town} ನಲ್ಲಿ 1 ಸಕ್ರಿಯ ಎಚ್ಚರಿಕೆ ಇದೆ. ದೃಢೀಕೃತ ಮಾಹಿತಿಯನ್ನು ಹಂಚಿಕೊಂಡು ಸಹಾಯ ಮಾಡಿ.",
-    "alertDotAria": "{count} ಸಕ್ರಿಯ ಎಚ್ಚರಿಕೆಗಳು"
+    "alertDotAria": "{count} ಸಕ್ರಿಯ ಎಚ್ಚರಿಕೆಗಳು",
+    "tabDealsShort": "ಡೀಲ್ಸ್",
+    "tabMore": "ಇನ್ನಷ್ಟು",
+    "dockMenuTitle": "ಎಲ್ಲಾ ಟೌನ್ ಹಬ್ ವಿಭಾಗಗಳು",
+    "dockMenuClose": "ಮೆನು ಮುಚ್ಚಿ"
   },
   "homeDiscovery": {
     "searchPlaceholder1": "ಕಿರಾಣಿ, ಹಾಲು ಮತ್ತು ದಿನಸಿ ಹುಡುಕಿ...",

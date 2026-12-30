@@ -8,6 +8,7 @@ import { hasDisplayableRating, resolveOrderRatingCount } from '@/lib/ratings/con
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
+import { getReadableForegroundHex } from '@/lib/store/theme-guardrails';
 import { getVerticalMeta, resolveStoreVertical } from '@/lib/store/verticals';
 import type { PublicStoreSummary } from '@/types/inventory';
 
@@ -25,6 +26,7 @@ interface StoreDirectoryCardProps {
   activeBannerBadge?: string;
   popularPreviews?: StorePopularPreview[];
   subdued?: boolean;
+  featuredSheen?: boolean;
 }
 
 export function StoreDirectoryCard({
@@ -34,6 +36,7 @@ export function StoreDirectoryCard({
   activeBannerBadge,
   popularPreviews = [],
   subdued = false,
+  featuredSheen = false,
 }: StoreDirectoryCardProps) {
   const isKn = locale === 'kn';
   const storeName = sanitizeCustomerDisplayLabel(
@@ -55,11 +58,14 @@ export function StoreDirectoryCard({
       : null);
 
   const accent = store.accentHex;
+  const accentFg = accent ? getReadableForegroundHex(accent) : undefined;
   const showThumbs = popularPreviews.slice(0, 10);
   const storeHref = `/${locale}/store/${encodeURIComponent(store.id)}`;
 
   const accentStyle = (
-    accent ? { '--store-accent': accent } : undefined
+    accent
+      ? { '--store-accent': accent, '--store-accent-fg': accentFg }
+      : undefined
   ) as React.CSSProperties | undefined;
 
   return (
@@ -69,104 +75,119 @@ export function StoreDirectoryCard({
         subdued || !avail.isOpen ? 'opacity-80' : ''
       }`}
     >
-      {/* Top Spotlight Satin Header Zone (Popular Items shelf below stays clean neutral) */}
       <Link
         href={storeHref}
         prefetch
-        className="hd-spotlight-header flex items-start gap-3 px-[14px] pt-[15px] pb-[14px] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
+        className="block focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
       >
+        {/* Crisp ~36px Seller Gradient Header Band */}
         <div
-          className={`hd-store-logo-ring relative h-14 w-14 shrink-0 overflow-hidden rounded-xl ${
-            store.logoUrl ? 'bg-surface' : 'bg-brand'
+          className={`hd-seller-band flex h-9 items-center justify-between gap-2 px-3.5 ${
+            featuredSheen ? 'hd-border-sheen' : ''
           }`}
-          style={!store.logoUrl && accent ? { backgroundColor: accent } : undefined}
         >
-          {store.logoUrl ? (
-            <SmoothImage
-              src={store.logoUrl}
-              alt={storeName}
-              fallbackSrc="/assets/placeholders/categories/default-category.svg"
-              className="h-full w-full"
-              imageClassName="object-cover object-center"
+          <span className="min-w-0 truncate text-xs font-semibold leading-none tracking-[0.01em] opacity-95">
+            {isKn ? verticalMeta.labelKn : verticalMeta.labelEn}
+          </span>
+          <span
+            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold leading-none ${
+              avail.isOpen ? 'hd-band-status-open' : 'hd-band-status-closed'
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${avail.isOpen ? 'bg-success' : 'bg-accent'}`}
+              aria-hidden="true"
             />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center text-white">
-              <Store className="h-6 w-6 opacity-90" aria-hidden="true" />
-            </div>
-          )}
+            {avail.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open') : isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
+          </span>
         </div>
 
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex items-start justify-between gap-2.5">
-            <h3 className="font-store-display min-w-0 text-[15px] font-bold leading-[1.32] tracking-[-0.005em] text-ink">
-              {storeName}
-            </h3>
-            <span
-              className={`mt-0.5 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${
-                avail.isOpen
-                  ? 'bg-success-surface text-success'
-                  : 'bg-surface-subtle text-muted'
-              }`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${avail.isOpen ? 'bg-success' : 'bg-accent'}`}
+        {/* 100% Pure Crisp White/Dark Body */}
+        <div className="flex items-start gap-3 bg-surface px-3.5 py-3">
+          <div
+            className={`hd-store-logo-ring relative h-13 w-13 shrink-0 overflow-hidden rounded-xl ${
+              store.logoUrl ? 'bg-surface' : 'bg-brand'
+            }`}
+            style={!store.logoUrl && accent ? { backgroundColor: accent } : undefined}
+          >
+            {store.logoUrl ? (
+              <SmoothImage
+                src={store.logoUrl}
+                alt={storeName}
+                fallbackSrc="/assets/placeholders/categories/default-category.svg"
+                className="h-full w-full"
+                imageClassName="object-cover object-center"
               />
-              {avail.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open') : isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
-            </span>
+            ) : (
+              <div
+                className="flex h-full w-full items-center justify-center"
+                style={{ color: accentFg || '#FFFFFF' }}
+              >
+                <Store className="h-5 w-5 opacity-95" aria-hidden="true" />
+              </div>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold leading-relaxed text-ink-secondary">
-            <span className="hd-store-chip rounded-md px-1.5 py-0.5 text-xs font-semibold">
-              {isKn ? verticalMeta.labelKn : verticalMeta.labelEn}
-            </span>
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex items-start justify-between gap-2.5">
+              <h3
+                className={`font-store-display min-w-0 text-[15px] font-bold tracking-[-0.005em] text-ink ${
+                  isKn ? 'leading-[1.4]' : 'leading-[1.32]'
+                }`}
+              >
+                {storeName}
+              </h3>
+            </div>
 
-            {hasTrustedRating ? (
-              <span className="inline-flex items-center gap-0.5 rounded-md bg-accent-surface px-1.5 py-0.5 font-bold text-accent-ink tabular-nums">
-                <Star className="h-3 w-3 fill-accent text-accent" aria-hidden="true" />
-                {store.averageRating!.toFixed(1)}
-                <span className="font-medium opacity-80">({orderRatingCount})</span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center rounded-md bg-surface-subtle px-1.5 py-0.5 text-xs font-semibold text-ink-secondary">
-                {isKn ? 'ಹೊಸದು' : 'New'}
-              </span>
-            )}
-
-            <span className="inline-flex items-center gap-1 tabular-nums">
-              {store.hasOwnDelivery ? (
-                <>
-                  <Truck className="h-3 w-3 shrink-0 text-ink-secondary" aria-hidden="true" />
-                  <span>
-                    {store.freeDeliveryMinCart > 0
-                      ? isKn
-                        ? `ಉಚಿತ ${formatInr(store.freeDeliveryMinCart)}+`
-                        : `Free ${formatInr(store.freeDeliveryMinCart)}+`
-                      : store.deliveryFee === 0
-                        ? isKn
-                          ? 'ಉಚಿತ ಡೆಲಿವರಿ'
-                          : 'Free Delivery'
-                        : formatInr(store.deliveryFee)}
-                  </span>
-                </>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold leading-relaxed text-ink-secondary">
+              {hasTrustedRating ? (
+                <span className="inline-flex items-center gap-0.5 rounded-md bg-accent-surface px-1.5 py-0.5 font-bold text-accent-ink tabular-nums">
+                  <Star className="h-3 w-3 fill-accent text-accent" aria-hidden="true" />
+                  {store.averageRating!.toFixed(1)}
+                  <span className="font-medium opacity-80">({orderRatingCount})</span>
+                </span>
               ) : (
-                <span>{store.addressLine || cityName}</span>
+                <span className="inline-flex items-center rounded-md bg-surface-subtle px-1.5 py-0.5 text-xs font-semibold text-ink-secondary">
+                  {isKn ? 'ಹೊಸದು' : 'New'}
+                </span>
               )}
-              <span aria-hidden="true" className="text-muted/60">•</span>
-              <span className="whitespace-nowrap">~{store.pickupPrepMinutes ?? 15}m</span>
-            </span>
 
-            {offerPill && (
-              <span className="whitespace-nowrap rounded-md bg-accent-surface px-1.5 py-0.5 text-xs font-semibold text-accent-ink tabular-nums">
-                {offerPill}
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                {store.hasOwnDelivery ? (
+                  <>
+                    <Truck className="h-3 w-3 shrink-0 text-ink-secondary" aria-hidden="true" />
+                    <span>
+                      {store.freeDeliveryMinCart > 0
+                        ? isKn
+                          ? `ಉಚಿತ ${formatInr(store.freeDeliveryMinCart)}+`
+                          : `Free ${formatInr(store.freeDeliveryMinCart)}+`
+                        : store.deliveryFee === 0
+                          ? isKn
+                            ? 'ಉಚಿತ ಡೆಲಿವರಿ'
+                            : 'Free Delivery'
+                          : formatInr(store.deliveryFee)}
+                    </span>
+                  </>
+                ) : (
+                  <span>{store.addressLine || cityName}</span>
+                )}
+                <span aria-hidden="true" className="text-muted/60">•</span>
+                <span className="whitespace-nowrap">~{store.pickupPrepMinutes ?? 15}m</span>
               </span>
-            )}
+
+              {offerPill && (
+                <span className="whitespace-nowrap rounded-md bg-accent-surface px-1.5 py-0.5 text-xs font-semibold text-accent-ink tabular-nums">
+                  {offerPill}
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </Link>
 
       {/* Horizontally Scrollable Popular Items Strip (Clean Neutral Surface) */}
       {showThumbs.length > 0 && (
-        <div className="bg-surface-subtle/70 px-3 pt-2 pb-2.5">
+        <div className="border-t border-line/60 bg-surface-subtle/60 px-3 pt-2 pb-2.5">
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <span className="text-xs font-semibold tracking-wide text-muted">
               {isKn ? 'ಜನಪ್ರಿಯ ಉತ್ಪನ್ನಗಳು' : 'Popular Items'}

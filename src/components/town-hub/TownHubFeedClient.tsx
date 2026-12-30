@@ -10,6 +10,7 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Clock,
   Dumbbell,
   Flag,
@@ -41,9 +42,7 @@ import {
   ExpiryBadge,
   ListingCard,
   ListingSkeleton,
-  TodayInTownStrip,
   VerifiedNoticeCard,
-  type TownStripSeverity,
 } from '@/components/town-hub/ui';
 import { apiFetch } from '@/lib/api/client';
 import { createSignInHref } from '@/lib/auth/return-to';
@@ -163,7 +162,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   const [toast, setToast] = useState<string | null>(null);
   const [savedIds, setSavedIds] = useState<Record<string, true>>({});
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
-  const [isScrolled, setIsScrolled] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 60_000);
@@ -171,14 +170,13 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   }, []);
 
   useEffect(() => {
-    const onScroll = () => {
-      const next = window.scrollY > 72;
-      setIsScrolled((prev) => (prev === next ? prev : next));
+    if (!moreMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreMenuOpen(false);
     };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [moreMenuOpen]);
 
   // Hydrate initial active tab from URL ?tab=<type> on mount and browser back/forward
   useEffect(() => {
@@ -532,39 +530,23 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   }, [user]);
 
   const urgentAlertCount = summary?.activeUrgentAlertsCount ?? 0;
-  const severity: TownStripSeverity =
-    summary && (summary.urgentUpdatesCount > 0 || urgentAlertCount > 0)
-      ? 'urgent'
-      : summary && summary.advisoryUpdatesCount > 0
-        ? 'advisory'
-        : 'calm';
 
-  const updatedClock = formatUpdatedClock(summary?.latestUpdatedAt, locale);
-
-  const pulseSummaryText =
-    urgentAlertCount === 1
-      ? t('pulseUrgentAlertSingular', { town: townName || '...' })
-      : urgentAlertCount > 1
-        ? t('pulseUrgentAlertPlural', { count: urgentAlertCount, town: townName || '...' })
-        : summary && (summary.activeUpdatesCount > 0 || summary.activeFlashDealsCount > 0)
-          ? t('pulseSummary', {
-              updates: summary.activeUpdatesCount,
-              deals: summary.activeFlashDealsCount,
-            })
-          : t('pulseAllClear', { town: townName || '...' });
-
-  const stripTargetTab: TownListingType = urgentAlertCount > 0 ? 'alert' : 'update';
-
-  const tabs: Array<{ id: HubTabId; label: string; icon: typeof Megaphone }> = [
+  const tabs: Array<{ id: HubTabId; label: string; dockLabel?: string; icon: typeof Megaphone }> = [
     { id: 'update', label: t('tabUpdates'), icon: Megaphone },
     { id: 'rent', label: t('tabRentals'), icon: Home },
-    { id: 'flash_deal', label: t('tabDeals'), icon: Tag },
+    { id: 'flash_deal', label: t('tabDeals'), dockLabel: t('tabDealsShort'), icon: Tag },
     { id: 'gyms', label: t('tabGyms'), icon: Dumbbell },
     { id: 'job', label: t('tabJobs'), icon: Briefcase },
     { id: 'buy_sell', label: t('tabBuySell'), icon: ShoppingBag },
     { id: 'event', label: t('tabEvents'), icon: Calendar },
     { id: 'alert', label: t('tabAlerts'), icon: AlertTriangle },
   ];
+
+  const primaryDockIds: HubTabId[] = ['update', 'flash_deal', 'gyms', 'alert'];
+  const primaryDockTabs = primaryDockIds
+    .map((id) => tabs.find((entry) => entry.id === id))
+    .filter((entry): entry is (typeof tabs)[number] => Boolean(entry));
+  const isSecondaryTabActive = !primaryDockIds.includes(activeTab);
 
   const expiryLabels = {
     expired: t('expiryExpired'),
@@ -588,7 +570,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
     <div
       data-surface={activeTab === 'gyms' ? 'fitness' : 'town'}
       data-module={activeModule}
-      className="min-h-screen w-full max-w-full overflow-x-clip bg-canvas pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-ink"
+      className="min-h-screen w-full max-w-full overflow-x-clip bg-canvas pb-[calc(6.75rem+env(safe-area-inset-bottom))] text-ink"
     >
       <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6">
@@ -629,127 +611,9 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             </button>
           )}
         </div>
-
-        {/* Scroll-collapsing sticky single compact mini-row */}
-        <div
-          aria-hidden={!isScrolled}
-          className={`overflow-hidden transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            isScrolled
-              ? 'max-h-16 border-t border-line opacity-100'
-              : 'pointer-events-none max-h-0 border-t-0 opacity-0'
-          }`}
-        >
-          <nav
-            aria-label={t('pageTitle')}
-            className="mx-auto flex max-w-4xl items-center justify-between gap-1 px-2 py-1.5 sm:px-6"
-          >
-            {tabs.map((tab) => {
-              const active = activeTab === tab.id;
-              const Icon = tab.icon;
-              const showAlertDot = tab.id === 'alert' && urgentAlertCount > 0;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  tabIndex={isScrolled ? 0 : -1}
-                  aria-label={
-                    showAlertDot
-                      ? `${tab.label} (${t('alertDotAria', { count: urgentAlertCount })})`
-                      : tab.label
-                  }
-                  aria-current={active ? 'page' : undefined}
-                  onClick={() => selectTab(tab.id, { scrollTop: true })}
-                    className={`relative inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                      active
-                        ? 'shrink-0 bg-sf-cta px-3.5 text-white shadow-xs'
-                        : 'min-w-[36px] flex-1 text-ink-secondary hover:bg-surface-subtle hover:text-ink'
-                    }`}
-                >
-                  <span className="relative inline-flex shrink-0">
-                    <Icon
-                      className="h-4 w-4 shrink-0"
-                      strokeWidth={active ? 2 : 1.75}
-                      aria-hidden="true"
-                    />
-                    {showAlertDot && (
-                      <span
-                        aria-hidden="true"
-                        className={`hd-live-dot absolute -top-1 -right-1 h-2 w-2 rounded-full ring-2 ${
-                          active ? 'bg-white ring-sf-cta' : 'bg-danger ring-surface'
-                        }`}
-                      />
-                    )}
-                  </span>
-                  {active && (
-                    <span className="whitespace-nowrap text-xs font-semibold leading-[1.4]">
-                      {tab.label}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
       </header>
 
-      <main className="mx-auto max-w-4xl space-y-3 px-3.5 pt-2.5 sm:px-6 sm:pt-4">
-        {/* Compact Balanced 4x2 Expressive Category Dock (8 modules including Gyms) */}
-        <nav
-          aria-label={t('pageTitle')}
-          className={`rounded-2xl border border-line bg-surface p-1.5 shadow-sm transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            isScrolled ? 'opacity-70' : 'opacity-100'
-          }`}
-        >
-          <div className="grid grid-cols-4 gap-1">
-            {tabs.map((tab) => {
-              const active = activeTab === tab.id;
-              const Icon = tab.icon;
-              const modKey = tabToModuleKey(tab.id);
-              const showAlertDot = tab.id === 'alert' && urgentAlertCount > 0;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  data-module={modKey}
-                  aria-label={
-                    showAlertDot
-                      ? `${tab.label} (${t('alertDotAria', { count: urgentAlertCount })})`
-                      : undefined
-                  }
-                  aria-current={active ? 'page' : undefined}
-                  onClick={() => selectTab(tab.id)}
-                  className={`hd-press-surface relative flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-center transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent ${
-                    active
-                      ? 'bg-sf-cta text-white shadow-xs'
-                      : 'text-ink-secondary hover:bg-sf-accent-soft hover:text-sf-accent-ink'
-                  }`}
-                >
-                  <span className="relative inline-flex shrink-0">
-                    <Icon
-                      className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
-                        active ? '-translate-y-0.5' : ''
-                      }`}
-                      strokeWidth={active ? 2 : 1.75}
-                      aria-hidden="true"
-                    />
-                    {showAlertDot && (
-                      <span
-                        aria-hidden="true"
-                        className={`hd-live-dot absolute -top-1 -right-1.5 h-2 w-2 rounded-full ring-2 ${
-                          active ? 'bg-white ring-sf-cta' : 'bg-danger ring-surface'
-                        }`}
-                      />
-                    )}
-                  </span>
-                  <span className="line-clamp-2 w-full text-xs font-semibold leading-[1.25]">
-                    {tab.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </nav>
-
+      <main className="mx-auto max-w-4xl space-y-3 px-3.5 pt-3 sm:px-6 sm:pt-4">
         {/* Your Active Passes Top Rail (signed-in users with active Gym / Event passes) */}
         {activeTab !== 'alert' && (
           <ActivePassesRail
@@ -759,7 +623,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
           />
         )}
 
-        {/* Zero-AI-Cost Time-of-Day Smart Strip (hidden on Updates & Alerts to eliminate stacked duplicates — CR-59) */}
+        {/* Zero-AI-Cost Time-of-Day Smart Strip (hidden on Updates & Alerts — CR-59/CR-61) */}
         {townId && activeTab !== 'update' && activeTab !== 'alert' && (
           <TownHubSmartStrip
             townName={townName || '...'}
@@ -772,25 +636,6 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             }}
           />
         )}
-
-        {/* Town Pulse strip hidden on Updates, Alerts & Gyms (CR-59 de-duplication) */}
-        {activeTab !== 'gyms' && activeTab !== 'update' && activeTab !== 'alert' && (!townId || (!summary && loading) ? (
-          <ListingSkeleton variant="strip" count={1} />
-        ) : (
-          <TodayInTownStrip
-            townId={townId}
-            townName={townName}
-            summary={pulseSummaryText}
-            severity={severity}
-            updatedAtLabel={updatedClock ? t('updatedAt', { time: updatedClock }) : t('noUpdatesToday')}
-            ctaHref={`/${locale}/town-hub?tab=${stripTargetTab}`}
-            onClick={(e) => {
-              e.preventDefault();
-              selectTab(stripTargetTab);
-            }}
-            ariaLabel={t('pulseAria', { town: townName })}
-          />
-        ))}
 
         {activeTab === 'gyms' ? (
           townId ? (
@@ -1517,10 +1362,180 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
         </div>
       </ActionBottomSheet>
 
+      {/* CR-61 Upward-Expanding 2x4 Module Menu Sheet */}
+      {moreMenuOpen && (
+        <>
+          <div
+            aria-hidden="true"
+            onClick={() => setMoreMenuOpen(false)}
+            className="fixed inset-0 z-40 bg-ink/25 backdrop-blur-[2px]"
+          />
+          <div
+            role="dialog"
+            aria-modal="false"
+            aria-label={t('dockMenuTitle')}
+            className="hd-dock-sheet-enter fixed right-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-3 z-50 mx-auto max-w-md rounded-3xl border border-line bg-surface p-3 shadow-lg"
+          >
+            <div className="mb-2 flex items-center justify-between gap-2 px-1">
+              <p className="text-xs font-bold leading-[1.4] text-ink">
+                {t('dockMenuTitle')}
+              </p>
+              <button
+                type="button"
+                onClick={() => setMoreMenuOpen(false)}
+                aria-label={t('dockMenuClose')}
+                className="rounded-full px-2.5 py-1 text-xs font-semibold leading-[1.3] text-ink-secondary hover:bg-surface-subtle hover:text-ink"
+              >
+                {t('dockMenuClose')}
+              </button>
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {tabs.map((tab) => {
+                const active = activeTab === tab.id;
+                const Icon = tab.icon;
+                const modKey = tabToModuleKey(tab.id);
+                const showAlertDot = tab.id === 'alert' && urgentAlertCount > 0;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    data-module={modKey}
+                    aria-label={
+                      showAlertDot
+                        ? `${tab.label} (${t('alertDotAria', { count: urgentAlertCount })})`
+                        : undefined
+                    }
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      selectTab(tab.id, { scrollTop: true });
+                    }}
+                    className={`hd-press-surface relative flex min-h-[58px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-center transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent ${
+                      active
+                        ? 'bg-sf-cta text-white shadow-xs'
+                        : 'bg-surface-subtle/60 text-ink-secondary hover:bg-sf-accent-soft hover:text-sf-accent-ink'
+                    }`}
+                  >
+                    <span className="relative inline-flex shrink-0">
+                      <Icon
+                        className="h-4.5 w-4.5 shrink-0"
+                        strokeWidth={active ? 2.1 : 1.75}
+                        aria-hidden="true"
+                      />
+                      {showAlertDot && (
+                        <span
+                          aria-hidden="true"
+                          className={`hd-live-dot absolute -top-1 -right-1.5 h-2 w-2 rounded-full ring-2 ${
+                            active ? 'bg-white ring-sf-cta' : 'bg-danger ring-surface'
+                          }`}
+                        />
+                      )}
+                    </span>
+                    <span className="line-clamp-2 w-full text-xs font-semibold leading-[1.25]">
+                      {tab.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* CR-61 Floating 1-Row Town Hub Bottom Dock (4 Primary Tabs + More Toggle) */}
+      <nav
+        aria-label={t('pageTitle')}
+        className="fixed right-2 bottom-[calc(0.65rem+env(safe-area-inset-bottom))] left-2 z-40 mx-auto max-w-md rounded-full border border-line/90 bg-surface/92 p-1 shadow-lg backdrop-blur-lg sm:right-3 sm:left-3"
+      >
+        <div className="grid grid-cols-5 gap-0.5">
+          {primaryDockTabs.map((tab) => {
+            const active = activeTab === tab.id;
+            const Icon = tab.icon;
+            const modKey = tabToModuleKey(tab.id);
+            const showAlertDot = tab.id === 'alert' && urgentAlertCount > 0;
+            const label = tab.dockLabel || tab.label;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                data-module={modKey}
+                aria-label={
+                  showAlertDot
+                    ? `${tab.label} (${t('alertDotAria', { count: urgentAlertCount })})`
+                    : tab.label
+                }
+                aria-current={active ? 'page' : undefined}
+                onClick={() => {
+                  setMoreMenuOpen(false);
+                  selectTab(tab.id, { scrollTop: true });
+                }}
+                className={`hd-press-surface relative flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-center transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent ${
+                  active
+                    ? 'bg-sf-cta text-white shadow-xs'
+                    : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+                }`}
+              >
+                <span className="relative inline-flex shrink-0">
+                  <Icon
+                    className="h-4.5 w-4.5 shrink-0"
+                    strokeWidth={active ? 2.1 : 1.75}
+                    aria-hidden="true"
+                  />
+                  {showAlertDot && (
+                    <span
+                      aria-hidden="true"
+                      className={`hd-live-dot absolute -top-1 -right-1.5 h-2 w-2 rounded-full ring-2 ${
+                        active ? 'bg-white ring-sf-cta' : 'bg-danger ring-surface'
+                      }`}
+                    />
+                  )}
+                </span>
+                <span className="w-full overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold leading-[1.25]">
+                  {label}
+                </span>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            aria-expanded={moreMenuOpen}
+            aria-haspopup="dialog"
+            onClick={() => setMoreMenuOpen((open) => !open)}
+            className={`hd-press-surface relative flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-center transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent ${
+              moreMenuOpen
+                ? 'bg-ink text-surface shadow-xs'
+                : isSecondaryTabActive
+                  ? 'bg-sf-accent-soft text-sf-accent-ink'
+                  : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+            }`}
+          >
+            <span className="relative inline-flex shrink-0">
+              <ChevronUp
+                className={`h-4.5 w-4.5 shrink-0 transition-transform duration-200 ${
+                  moreMenuOpen ? 'rotate-180' : ''
+                }`}
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+              {isSecondaryTabActive && !moreMenuOpen && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-0.5 -right-1.5 h-1.5 w-1.5 rounded-full bg-sf-accent"
+                />
+              )}
+            </span>
+            <span className="w-full overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold leading-[1.25]">
+              {t('tabMore')}
+            </span>
+          </button>
+        </div>
+      </nav>
+
       {toast && (
         <div
           role="status"
-          className="fixed right-4 bottom-6 left-4 z-50 mx-auto max-w-sm rounded-xl border border-line bg-surface px-4 py-3 text-center text-xs font-semibold leading-[1.5] text-ink shadow-md"
+          className="fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-4 z-50 mx-auto max-w-sm rounded-xl border border-line bg-surface px-4 py-3 text-center text-xs font-semibold leading-[1.5] text-ink shadow-md"
         >
           {toast}
         </div>

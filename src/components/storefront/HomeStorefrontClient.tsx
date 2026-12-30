@@ -1347,7 +1347,7 @@ export function HomeStorefrontClient({
                   {/* Open Stores — One Full-Width Compact Card Per Row */}
                   {openStores.length > 0 && (
                     <div className="space-y-2.5 sm:grid sm:grid-cols-2 sm:gap-3 sm:space-y-0">
-                      {openStores.map((store) => {
+                      {openStores.map((store, idx) => {
                         const badge = store.activeBannerBadge || bannerBadgeByStoreId.get(store.id);
                         return (
                           <StoreDirectoryCard
@@ -1357,6 +1357,7 @@ export function HomeStorefrontClient({
                             cityName={activeCityName}
                             activeBannerBadge={badge}
                             popularPreviews={popularPreviewsByStoreId.get(store.id)}
+                            featuredSheen={idx < 2}
                           />
                         );
                       })}

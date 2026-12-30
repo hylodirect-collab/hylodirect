@@ -1435,127 +1435,72 @@ body {
 }
 
 /* ==========================================================================
-   CR-60 Seller Theme Spotlight Satin Gradient & Animated 3.5px Top Border
-   Strictly driven by inline `--store-accent` (falls back to platform brand).
+   CR-60 Store Cards & Storefront Hero — Crisp Gradient Header Band
+   Strictly driven by inline `--store-accent` & luminance-checked
+   `--store-accent-fg` (falls back to platform brand / white).
    Zero raw hex utilities in TSX; honors prefers-reduced-motion.
    ========================================================================== */
 :root {
   --store-accent: var(--hd-brand);
+  --store-accent-fg: #ffffff;
 }
 
 :is(.dark) {
   --store-accent: var(--hd-info);
+  --store-accent-fg: #ffffff;
+}
+
+:lang(kn) .font-store-display {
+  line-height: 1.4;
 }
 
 @keyframes topBorderRun {
   0% {
-    background-position: -140% 0;
+    background-position: -140% 0, 0 0;
   }
   100% {
-    background-position: 240% 0;
+    background-position: 240% 0, 0 0;
   }
 }
 
-.hd-spotlight-card,
-.hd-spotlight-header,
-.hd-spotlight-hero {
+.hd-seller-band,
+.hd-seller-hero-band {
   position: relative;
   overflow: hidden;
+  background-image:
+    linear-gradient(
+      120deg,
+      transparent 28%,
+      rgb(255 255 255 / 14%) 46%,
+      transparent 64%
+    ),
+    linear-gradient(
+      135deg,
+      var(--store-accent) 0%,
+      color-mix(in srgb, var(--store-accent) 78%, #0f172a) 55%,
+      color-mix(in srgb, var(--store-accent) 92%, #000000) 100%
+    );
+  color: var(--store-accent-fg, #ffffff);
 }
 
-.hd-spotlight-card {
-  border: 1px solid color-mix(in srgb, var(--store-accent) 26%, var(--hd-line));
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--store-accent) 34%, var(--hd-surface)) 0%,
-    color-mix(in srgb, var(--store-accent) 18%, var(--hd-surface)) 24%,
-    color-mix(in srgb, var(--store-accent) 3%, var(--hd-surface)) 50%,
-    color-mix(in srgb, var(--store-accent) 16%, var(--hd-surface)) 76%,
-    color-mix(in srgb, var(--store-accent) 30%, var(--hd-surface)) 100%
-  );
-  box-shadow: 0 1px 2px rgb(15 23 42 / 5%), 0 10px 24px -18px color-mix(in srgb, var(--store-accent) 42%, transparent);
-}
-
-:is(.dark) .hd-spotlight-card {
-  border-color: color-mix(in srgb, var(--store-accent) 30%, var(--hd-line));
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--store-accent) 42%, var(--hd-surface)) 0%,
-    color-mix(in srgb, var(--store-accent) 22%, var(--hd-surface)) 26%,
-    color-mix(in srgb, var(--store-accent) 10%, var(--hd-surface)) 50%,
-    color-mix(in srgb, var(--store-accent) 22%, var(--hd-surface)) 76%,
-    color-mix(in srgb, var(--store-accent) 38%, var(--hd-surface)) 100%
-  );
-  box-shadow: 0 1px 3px rgb(0 0 0 / 28%), 0 10px 24px -18px color-mix(in srgb, var(--store-accent) 55%, transparent);
-}
-
-.hd-spotlight-header {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--store-accent) 34%, var(--hd-surface)) 0%,
-    color-mix(in srgb, var(--store-accent) 18%, var(--hd-surface)) 24%,
-    color-mix(in srgb, var(--store-accent) 3%, var(--hd-surface)) 50%,
-    color-mix(in srgb, var(--store-accent) 16%, var(--hd-surface)) 76%,
-    color-mix(in srgb, var(--store-accent) 30%, var(--hd-surface)) 100%
-  );
-  border-bottom: 1px solid color-mix(in srgb, var(--store-accent) 18%, var(--hd-line));
-}
-
-:is(.dark) .hd-spotlight-header {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--store-accent) 42%, var(--hd-surface)) 0%,
-    color-mix(in srgb, var(--store-accent) 22%, var(--hd-surface)) 26%,
-    color-mix(in srgb, var(--store-accent) 10%, var(--hd-surface)) 50%,
-    color-mix(in srgb, var(--store-accent) 22%, var(--hd-surface)) 76%,
-    color-mix(in srgb, var(--store-accent) 38%, var(--hd-surface)) 100%
-  );
-  border-bottom-color: color-mix(in srgb, var(--store-accent) 24%, var(--hd-line));
-}
-
-.hd-spotlight-hero {
-  border-bottom: 1px solid color-mix(in srgb, var(--store-accent) 26%, var(--hd-line));
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--store-accent) 36%, var(--hd-surface)) 0%,
-    color-mix(in srgb, var(--store-accent) 18%, var(--hd-surface)) 24%,
-    color-mix(in srgb, var(--store-accent) 3%, var(--hd-surface)) 50%,
-    color-mix(in srgb, var(--store-accent) 18%, var(--hd-surface)) 76%,
-    color-mix(in srgb, var(--store-accent) 34%, var(--hd-surface)) 100%
-  );
-}
-
-:is(.dark) .hd-spotlight-hero {
-  border-bottom-color: color-mix(in srgb, var(--store-accent) 32%, var(--hd-line));
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--store-accent) 42%, var(--hd-surface)) 0%,
-    color-mix(in srgb, var(--store-accent) 22%, var(--hd-surface)) 26%,
-    color-mix(in srgb, var(--store-accent) 10%, var(--hd-surface)) 50%,
-    color-mix(in srgb, var(--store-accent) 22%, var(--hd-surface)) 76%,
-    color-mix(in srgb, var(--store-accent) 38%, var(--hd-surface)) 100%
-  );
-}
-
-/* Subtle diagonally masked micro-dot grid for Storefront hero */
-.hd-spotlight-hero::before {
+/* Subtle diagonally masked micro-dot grid for Storefront hero band */
+.hd-seller-hero-band::before {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
   background-image: radial-gradient(
-    color-mix(in srgb, var(--store-accent) 26%, transparent) 1px,
+    color-mix(in srgb, var(--store-accent-fg, #ffffff) 26%, transparent) 1px,
     transparent 1px
   );
   background-size: 14px 14px;
-  -webkit-mask-image: linear-gradient(135deg, rgb(0 0 0 / 55%) 0%, rgb(0 0 0 / 12%) 50%, rgb(0 0 0 / 45%) 100%);
-  mask-image: linear-gradient(135deg, rgb(0 0 0 / 55%) 0%, rgb(0 0 0 / 12%) 50%, rgb(0 0 0 / 45%) 100%);
+  -webkit-mask-image: linear-gradient(135deg, rgb(0 0 0 / 60%) 0%, rgb(0 0 0 / 10%) 50%, rgb(0 0 0 / 48%) 100%);
+  mask-image: linear-gradient(135deg, rgb(0 0 0 / 60%) 0%, rgb(0 0 0 / 10%) 50%, rgb(0 0 0 / 48%) 100%);
 }
 
-/* Traveling magical light shimmer along 3.5px top border */
-.hd-spotlight-card::after,
-.hd-spotlight-header::after,
-.hd-spotlight-hero::after {
+/* Static subtle 3.5px top accent edge on all store bands */
+.hd-seller-band::after,
+.hd-seller-hero-band::after {
   content: '';
   position: absolute;
   top: 0;
@@ -1563,18 +1508,28 @@ body {
   left: 0;
   height: 3.5px;
   pointer-events: none;
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--store-accent-fg, #ffffff) 48%, transparent) 0%,
+    color-mix(in srgb, var(--store-accent-fg, #ffffff) 18%, transparent) 55%,
+    transparent 100%
+  );
+}
+
+/* Scoped traveling light sheen: ONLY Storefront hero + top 2 open/featured cards */
+.hd-border-sheen::after {
   background-image:
     linear-gradient(
       90deg,
       transparent 0%,
-      rgb(255 255 255 / 88%) 48%,
+      rgb(255 255 255 / 92%) 48%,
       transparent 100%
     ),
     linear-gradient(
       90deg,
-      var(--store-accent) 0%,
-      color-mix(in srgb, var(--store-accent) 55%, var(--hd-surface)) 65%,
-      color-mix(in srgb, var(--store-accent) 24%, transparent) 100%
+      color-mix(in srgb, var(--store-accent-fg, #ffffff) 48%, transparent) 0%,
+      color-mix(in srgb, var(--store-accent-fg, #ffffff) 18%, transparent) 60%,
+      transparent 100%
     );
   background-size: 42% 100%, 100% 100%;
   background-repeat: no-repeat;
@@ -1582,16 +1537,45 @@ body {
   animation: topBorderRun 4.2s ease-in-out infinite;
 }
 
+.hd-band-frosted {
+  background-color: color-mix(in srgb, var(--store-accent-fg, #ffffff) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--store-accent-fg, #ffffff) 30%, transparent);
+  color: var(--store-accent-fg, #ffffff);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.hd-seller-hero-band button.hd-band-frosted-share {
+  min-height: 2.5rem;
+  min-width: 2.5rem;
+  background-color: color-mix(in srgb, var(--store-accent-fg, #ffffff) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--store-accent-fg, #ffffff) 30%, transparent);
+  color: var(--store-accent-fg, #ffffff);
+  box-shadow: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.hd-band-status-open {
+  background-color: rgb(255 255 255 / 94%);
+  color: #065f46;
+}
+
+.hd-band-status-closed {
+  background-color: rgb(15 23 42 / 72%);
+  color: #f8fafc;
+}
+
 .hd-store-chip {
-  background-color: color-mix(in srgb, var(--store-accent) 14%, var(--hd-surface));
+  background-color: color-mix(in srgb, var(--store-accent) 12%, var(--hd-surface));
   color: color-mix(in srgb, var(--store-accent) 72%, var(--hd-ink));
-  border: 1px solid color-mix(in srgb, var(--store-accent) 24%, transparent);
+  border: 1px solid color-mix(in srgb, var(--store-accent) 22%, transparent);
 }
 
 :is(.dark) .hd-store-chip {
-  background-color: color-mix(in srgb, var(--store-accent) 22%, var(--hd-surface));
-  color: color-mix(in srgb, var(--store-accent) 35%, #f8fafc);
-  border-color: color-mix(in srgb, var(--store-accent) 34%, transparent);
+  background-color: color-mix(in srgb, var(--store-accent) 20%, var(--hd-surface));
+  color: color-mix(in srgb, var(--store-accent) 32%, #f8fafc);
+  border-color: color-mix(in srgb, var(--store-accent) 32%, transparent);
 }
 
 .hd-store-link {
@@ -1599,33 +1583,48 @@ body {
 }
 
 :is(.dark) .hd-store-link {
-  color: color-mix(in srgb, var(--store-accent) 42%, #f8fafc);
+  color: color-mix(in srgb, var(--store-accent) 38%, #f8fafc);
 }
 
 .hd-store-logo-ring {
   border: 1.5px solid color-mix(in srgb, var(--hd-surface) 92%, var(--store-accent));
-  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--store-accent) 35%, rgb(15 23 42 / 18%));
+  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--store-accent) 30%, rgb(15 23 42 / 16%));
 }
 
-.hd-store-frosted-btn {
-  background-color: color-mix(in srgb, var(--hd-surface) 78%, transparent);
-  border: 1px solid color-mix(in srgb, var(--hd-line) 75%, color-mix(in srgb, var(--store-accent) 25%, transparent));
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+/* ==========================================================================
+   CR-61 Town Hub Floating Bottom Dock & Upward-Expanding Menu Sheet
+   GPU-only transform + opacity; honors prefers-reduced-motion.
+   ========================================================================== */
+@keyframes hdDockSheetEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.hd-dock-sheet-enter {
+  transform-origin: bottom center;
+  animation: hdDockSheetEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hd-spotlight-card::after,
-  .hd-spotlight-header::after,
-  .hd-spotlight-hero::after {
+  .hd-border-sheen::after {
     animation: none;
     background-position: 0 0, 0 0;
     background-image: linear-gradient(
       90deg,
-      var(--store-accent) 0%,
-      color-mix(in srgb, var(--store-accent) 45%, transparent) 100%
+      color-mix(in srgb, var(--store-accent-fg, #ffffff) 48%, transparent) 0%,
+      color-mix(in srgb, var(--store-accent-fg, #ffffff) 18%, transparent) 100%
     );
     background-size: 100% 100%;
+  }
+
+  .hd-dock-sheet-enter {
+    animation: none;
   }
 }
 

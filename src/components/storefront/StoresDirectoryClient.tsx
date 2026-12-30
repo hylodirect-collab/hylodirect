@@ -37,6 +37,8 @@ import {
 } from '@/lib/ranking/storeRanking';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
+import { getReadableForegroundHex } from '@/lib/store/theme-guardrails';
+import { getVerticalMeta, resolveStoreVertical } from '@/lib/store/verticals';
 import type { CategoryConfig } from '@/types/admin';
 import type { PublicStoreSummary } from '@/types/inventory';
 
@@ -526,82 +528,58 @@ export function StoresDirectoryClient({
         ) : (
           <>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-3">
-              {rankedStores.map((store) => {
-                const storeName = sanitizeCustomerDisplayLabel(
-                  (isKn ? store.name.kn : store.name.en) || store.name.en,
-                  isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' : 'Local store'
-                );
-                const storeAvail = evaluateStoreAvailability(store, locale);
-                const orderRatingCount = resolveOrderRatingCount(store);
-                const hasTrustedRating = hasDisplayableRating(store.averageRating, orderRatingCount);
-                const accentStyle = (
-                  store.accentHex ? { '--store-accent': store.accentHex } : undefined
-                ) as React.CSSProperties | undefined;
-                return (
-                  <Link
-                    key={store.id}
-                    href={`/${locale}/store/${store.id}`}
-                    prefetch
-                    className="group block w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                  >
-                    <div
-                      style={accentStyle}
-                      className="hd-spotlight-card flex h-full flex-col justify-between rounded-2xl p-3.5 transition sm:p-4"
+              {(() => {
+                let sheenAssigned = 0;
+                return rankedStores.map((store) => {
+                  const storeName = sanitizeCustomerDisplayLabel(
+                    (isKn ? store.name.kn : store.name.en) || store.name.en,
+                    isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' : 'Local store'
+                  );
+                  const storeAvail = evaluateStoreAvailability(store, locale);
+                  const verticalMeta = getVerticalMeta(resolveStoreVertical(store));
+                  const isFeaturedSheen = storeAvail.isOpen && sheenAssigned < 2;
+                  if (isFeaturedSheen) sheenAssigned += 1;
+                  const orderRatingCount = resolveOrderRatingCount(store);
+                  const hasTrustedRating = hasDisplayableRating(store.averageRating, orderRatingCount);
+                  const accentFg = store.accentHex
+                    ? getReadableForegroundHex(store.accentHex)
+                    : undefined;
+                  const accentStyle = (
+                    store.accentHex
+                      ? { '--store-accent': store.accentHex, '--store-accent-fg': accentFg }
+                      : undefined
+                  ) as React.CSSProperties | undefined;
+                  return (
+                    <Link
+                      key={store.id}
+                      href={`/${locale}/store/${store.id}`}
+                      prefetch
+                      className="group block w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
-                      <div>
-                        <div className="flex items-start justify-between gap-2.5">
-                          <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                            {store.logoUrl ? (
-                              <img
-                                src={store.logoUrl}
-                                alt={storeName}
-                                className="hd-store-logo-ring h-12 w-12 shrink-0 rounded-xl bg-surface object-cover"
-                              />
-                            ) : (
-                              <div
-                                className="hd-store-logo-ring flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand text-white"
-                                style={
-                                  store.accentHex
-                                    ? { backgroundColor: store.accentHex }
-                                    : undefined
-                                }
-                              >
-                                <Store className="h-5 w-5" aria-hidden="true" />
-                              </div>
-                            )}
-                            <div className="min-w-0 flex-1">
-                              <h2
-                                title={storeName}
-                                className="font-store-display line-clamp-2 break-words text-[15px] font-bold leading-[1.32] tracking-[-0.005em] text-ink"
-                              >
-                                {storeName}
-                              </h2>
-                              <p className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-xs font-medium leading-relaxed text-ink-secondary">
-                                {hasTrustedRating ? (
-                                  <span className="inline-flex shrink-0 items-center gap-0.5 font-bold text-accent-ink tabular-nums">
-                                    <Star className="h-3 w-3 fill-accent text-accent" strokeWidth={1.75} aria-hidden="true" />
-                                    <span>{store.averageRating!.toFixed(1)}</span>
-                                    <span className="font-medium opacity-80">({orderRatingCount})</span>
-                                    <span aria-hidden="true" className="ml-0.5 text-muted/70">·</span>
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex shrink-0 items-center rounded bg-surface-subtle px-1.5 py-0 text-xs font-semibold text-ink-secondary">
-                                    {isKn ? 'ಹೊಸದು' : 'New'}
-                                  </span>
-                                )}
-                                <MapPin className="h-3 w-3 shrink-0 text-muted" aria-hidden="true" />
-                                <span className="min-w-0 truncate tabular-nums">
-                                  {!storeAvail.isOpen && storeAvail.nextEventLabel
-                                    ? storeAvail.nextEventLabel
-                                    : `${store.addressLine || store.cityId} · ${store.itemCount || 0} ${
-                                        isKn ? 'ಉತ್ಪನ್ನಗಳು' : 'items'
-                                      }`}
-                                </span>
-                              </p>
-                            </div>
-                          </div>
-
-                          <StatusPill tone={storeAvail.isOpen ? 'success' : 'accent'}>
+                      <div
+                        style={accentStyle}
+                        className="flex h-full flex-col overflow-hidden rounded-2xl border border-line/80 bg-surface shadow-xs transition hover:border-line-strong"
+                      >
+                        {/* Crisp ~36px Seller Gradient Header Band */}
+                        <div
+                          className={`hd-seller-band flex h-9 items-center justify-between gap-2 px-3.5 ${
+                            isFeaturedSheen ? 'hd-border-sheen' : ''
+                          }`}
+                        >
+                          <span className="min-w-0 truncate text-xs font-semibold leading-none tracking-[0.01em] opacity-95">
+                            {isKn ? verticalMeta.labelKn : verticalMeta.labelEn}
+                          </span>
+                          <span
+                            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold leading-none ${
+                              storeAvail.isOpen ? 'hd-band-status-open' : 'hd-band-status-closed'
+                            }`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                storeAvail.isOpen ? 'bg-success' : 'bg-accent'
+                              }`}
+                              aria-hidden="true"
+                            />
                             {storeAvail.isOpen
                               ? isKn
                                 ? 'ತೆರೆದಿದೆ'
@@ -609,72 +587,129 @@ export function StoresDirectoryClient({
                               : isKn
                                 ? 'ಮುಚ್ಚಿದೆ'
                                 : 'Closed'}
-                          </StatusPill>
-                        </div>
-
-                        {(store.maxDiscountPercent || 0) > 0 && (
-                          <div className="mt-2 inline-flex items-center gap-1 rounded-full border border-success/30 bg-success-surface px-2.5 py-0.5 text-xs font-semibold leading-[1.45] text-success tabular-nums">
-                            <BadgePercent className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                            {isKn
-                              ? `${store.maxDiscountPercent}% ವರೆಗೆ ಉಳಿತಾಯ`
-                              : `Up to ${store.maxDiscountPercent}% OFF`}
-                          </div>
-                        )}
-
-                        {store.topCategoryIds && store.topCategoryIds.length > 0 && (
-                          <div className="mt-2 flex flex-wrap gap-1.5">
-                            {store.topCategoryIds.slice(0, 3).map((cid) => (
-                              <span
-                                key={cid}
-                                className="hd-store-chip rounded-md px-2 py-0.5 text-xs font-semibold"
-                              >
-                                {catNameById.get(cid) || cid}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-
-                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-ink-secondary tabular-nums">
-                          {store.hasOwnDelivery && (
-                            <span className="inline-flex items-center gap-1">
-                              <Truck className="h-3.5 w-3.5 shrink-0 text-ink-secondary" strokeWidth={1.75} aria-hidden="true" />
-                              {store.freeDeliveryMinCart > 0
-                                ? isKn
-                                  ? `₹${store.freeDeliveryMinCart}+ ಉಚಿತ ಡೆಲಿವರಿ`
-                                  : `Free delivery ₹${store.freeDeliveryMinCart}+`
-                                : isKn
-                                  ? `ಡೆಲಿವರಿ ₹${store.deliveryFee}`
-                                  : `Delivery ₹${store.deliveryFee}`}
-                            </span>
-                          )}
-                          <span className="inline-flex items-center gap-1">
-                            <ShoppingBag className="h-3.5 w-3.5 shrink-0 text-success" strokeWidth={1.75} aria-hidden="true" />
-                            {isKn
-                              ? `ಪಿಕಪ್ ~${store.pickupPrepMinutes ?? 15} ನಿ.`
-                              : `Pickup ~${store.pickupPrepMinutes ?? 15}m`}
                           </span>
-                          {store.minOrderValue > 0 && (
-                            <span className="inline-flex items-center gap-1 text-ink-secondary">
-                              <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                              {isKn ? `ಕನಿಷ್ಠ ₹${store.minOrderValue}` : `Min ₹${store.minOrderValue}`}
+                        </div>
+
+                        {/* 100% Pure Crisp White/Dark Body */}
+                        <div className="flex flex-1 flex-col justify-between bg-surface p-3.5 sm:p-4">
+                          <div>
+                            <div className="flex items-start gap-2.5">
+                              {store.logoUrl ? (
+                                <img
+                                  src={store.logoUrl}
+                                  alt={storeName}
+                                  className="hd-store-logo-ring h-12 w-12 shrink-0 rounded-xl bg-surface object-cover"
+                                />
+                              ) : (
+                                <div
+                                  className="hd-store-logo-ring flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand"
+                                  style={{
+                                    ...(store.accentHex ? { backgroundColor: store.accentHex } : {}),
+                                    color: accentFg || '#FFFFFF',
+                                  }}
+                                >
+                                  <Store className="h-5 w-5" aria-hidden="true" />
+                                </div>
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <h2
+                                  title={storeName}
+                                  className={`font-store-display line-clamp-2 break-words text-[15px] font-bold tracking-[-0.005em] text-ink ${
+                                    isKn ? 'leading-[1.4]' : 'leading-[1.32]'
+                                  }`}
+                                >
+                                  {storeName}
+                                </h2>
+                                <p className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-xs font-medium leading-relaxed text-ink-secondary">
+                                  {hasTrustedRating ? (
+                                    <span className="inline-flex shrink-0 items-center gap-0.5 font-bold text-accent-ink tabular-nums">
+                                      <Star className="h-3 w-3 fill-accent text-accent" strokeWidth={1.75} aria-hidden="true" />
+                                      <span>{store.averageRating!.toFixed(1)}</span>
+                                      <span className="font-medium opacity-80">({orderRatingCount})</span>
+                                      <span aria-hidden="true" className="ml-0.5 text-muted/70">·</span>
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex shrink-0 items-center rounded bg-surface-subtle px-1.5 py-0 text-xs font-semibold text-ink-secondary">
+                                      {isKn ? 'ಹೊಸದು' : 'New'}
+                                    </span>
+                                  )}
+                                  <MapPin className="h-3 w-3 shrink-0 text-muted" aria-hidden="true" />
+                                  <span className="min-w-0 truncate tabular-nums">
+                                    {!storeAvail.isOpen && storeAvail.nextEventLabel
+                                      ? storeAvail.nextEventLabel
+                                      : `${store.addressLine || store.cityId} · ${store.itemCount || 0} ${
+                                          isKn ? 'ಉತ್ಪನ್ನಗಳು' : 'items'
+                                        }`}
+                                  </span>
+                                </p>
+                              </div>
+                            </div>
+
+                            {(store.maxDiscountPercent || 0) > 0 && (
+                              <div className="mt-2.5 inline-flex items-center gap-1 rounded-full border border-success/30 bg-success-surface px-2.5 py-0.5 text-xs font-semibold leading-[1.45] text-success tabular-nums">
+                                <BadgePercent className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                                {isKn
+                                  ? `${store.maxDiscountPercent}% ವರೆಗೆ ಉಳಿತಾಯ`
+                                  : `Up to ${store.maxDiscountPercent}% OFF`}
+                              </div>
+                            )}
+
+                            {store.topCategoryIds && store.topCategoryIds.length > 0 && (
+                              <div className="mt-2 flex flex-wrap gap-1.5">
+                                {store.topCategoryIds.slice(0, 3).map((cid) => (
+                                  <span
+                                    key={cid}
+                                    className="hd-store-chip rounded-md px-2 py-0.5 text-xs font-semibold"
+                                  >
+                                    {catNameById.get(cid) || cid}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+
+                            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-ink-secondary tabular-nums">
+                              {store.hasOwnDelivery && (
+                                <span className="inline-flex items-center gap-1">
+                                  <Truck className="h-3.5 w-3.5 shrink-0 text-ink-secondary" strokeWidth={1.75} aria-hidden="true" />
+                                  {store.freeDeliveryMinCart > 0
+                                    ? isKn
+                                      ? `₹${store.freeDeliveryMinCart}+ ಉಚಿತ ಡೆಲಿವರಿ`
+                                      : `Free delivery ₹${store.freeDeliveryMinCart}+`
+                                    : isKn
+                                      ? `ಡೆಲಿವರಿ ₹${store.deliveryFee}`
+                                      : `Delivery ₹${store.deliveryFee}`}
+                                </span>
+                              )}
+                              <span className="inline-flex items-center gap-1">
+                                <ShoppingBag className="h-3.5 w-3.5 shrink-0 text-success" strokeWidth={1.75} aria-hidden="true" />
+                                {isKn
+                                  ? `ಪಿಕಪ್ ~${store.pickupPrepMinutes ?? 15} ನಿ.`
+                                  : `Pickup ~${store.pickupPrepMinutes ?? 15}m`}
+                              </span>
+                              {store.minOrderValue > 0 && (
+                                <span className="inline-flex items-center gap-1 text-ink-secondary">
+                                  <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                  {isKn ? `ಕನಿಷ್ಠ ₹${store.minOrderValue}` : `Min ₹${store.minOrderValue}`}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/70 pt-2.5">
+                            <span className="truncate text-xs font-medium leading-[1.45] text-muted tabular-nums">
+                              {store.itemCount ? `${store.itemCount} ${isKn ? 'ಉತ್ಪನ್ನಗಳು' : store.itemCount === 1 ? 'item' : 'items'}` : isKn ? 'ಅಂಗಡಿ' : 'Verified'}
                             </span>
-                          )}
+                            <span className="hd-store-chip inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold leading-[1.35] transition group-hover:translate-x-0.5">
+                              <span>{isKn ? 'ಅಂಗಡಿ ತೆರೆಯಿರಿ' : 'Shop Store'}</span>
+                              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            </span>
+                          </div>
                         </div>
                       </div>
-
-                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/70 pt-2.5">
-                        <span className="truncate text-xs font-medium leading-[1.45] text-muted tabular-nums">
-                          {store.itemCount ? `${store.itemCount} ${isKn ? 'ಉತ್ಪನ್ನಗಳು' : store.itemCount === 1 ? 'item' : 'items'}` : isKn ? 'ಅಂಗಡಿ' : 'Verified'}
-                        </span>
-                        <span className="hd-store-chip inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold leading-[1.35] transition group-hover:translate-x-0.5">
-                          <span>{isKn ? 'ಅಂಗಡಿ ತೆರೆಯಿರಿ' : 'Shop Store'}</span>
-                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })}
+                    </Link>
+                  );
+                });
+              })()}
             </div>
 
             {hasMore && nextCursor && (

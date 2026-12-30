@@ -1001,7 +1001,11 @@
     "passEventFooter": "Show this 4-digit pass code at the venue entrance.",
     "dealEndsSoon": "Ends today",
     "smartAlertsCountSingular": "1 active alert in {town}. Help by sharing verified updates.",
-    "alertDotAria": "{count} active alerts"
+    "alertDotAria": "{count} active alerts",
+    "tabDealsShort": "Deals",
+    "tabMore": "More",
+    "dockMenuTitle": "All Town Hub Sections",
+    "dockMenuClose": "Close menu"
   },
   "homeDiscovery": {
     "searchPlaceholder1": "Search groceries, milk & daily needs...",
