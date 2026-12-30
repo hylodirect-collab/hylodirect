@@ -544,9 +544,24 @@
         <div class="meta-strip"><span class="badge b-live">Live / Ready</span><span class="badge b-plan">Full EN | ಕನ್ನಡ Parity</span></div>
         <div class="grid-3">
           <div class="card"><h3>Role-Scoped Permissions</h3><p>Sensitive controls like platform settings, commission, receiving UPI, and role management stay strictly restricted to authorized admins.</p></div>
-          <div class="card"><h3>Audit Trail Visibility</h3><p>Key changes — including settings edits, approvals, and payment verifications — remain recorded so town leads can review who changed what and when.</p></div>
+          <div class="card"><h3>Audit Trail Visibility</h3><p>Key changes — including settings edits, approvals, permission updates, and payment verifications — remain recorded so town leads can review who changed what and when.</p></div>
           <div class="card"><h3>English &amp; Kannada Switch</h3><p>Navigation, settings forms, validation messages, and status labels work cleanly in both languages on mobile and desktop.</p></div>
         </div>
+        <div class="table-wrap" style="margin-top:12px;">
+          <table>
+            <thead><tr><th style="width:28%;">Role Preset</th><th style="width:72%;">Primary Responsibility (Plain English)</th></tr></thead>
+            <tbody>
+              <tr><td class="fcol">Super Admin</td><td>Full platform control, including managing admin team roles, custom permission overrides, and session sign-outs.</td></tr>
+              <tr><td class="fcol">Settings Admin</td><td>Manages Global Config, commission (0% default), grace days, payment review, and support tickets.</td></tr>
+              <tr><td class="fcol">Store Ops Admin</td><td>Approves new stores, reviews payment proofs, moderates Town Hub &amp; Gyms, and handles support tickets.</td></tr>
+              <tr><td class="fcol">Catalog Admin</td><td>Maintains the master product library, categories, and item restoration from trash.</td></tr>
+              <tr><td class="fcol">Moderation Admin</td><td>Moderates seller products, buyer reviews, and community Town Hub posts.</td></tr>
+              <tr><td class="fcol">Marketing Admin</td><td>Prepares and schedules customer promotional offers and campaigns.</td></tr>
+              <tr><td class="fcol">Analyst (Read-Only default)</td><td>Views dashboards and reports safely with zero editing or approval access — default role for any new unassigned admin.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-navy" style="margin-top:12px;"><p><strong>Managing Admin Access (Super Admin only):</strong> Open <em>Users &amp; Sub-Admins &rarr; Admin Permissions</em>, pick a role preset, toggle any optional module override (clearly tagged <em>Inherited</em> vs <em>Custom</em>), review the <em>Before &rarr; After</em> change summary, and save with an optional audit note. <strong>Safeguards:</strong> Super Admins cannot demote or suspend themselves, the last active Super Admin can never be removed, and any downgrade or suspension signs out that admin's active sessions immediately.</p></div>
         <div class="sec-nav">
           <span></span>
           <a href="#a-stores-plans">2. Stores & Plans &rarr;</a>
@@ -564,9 +579,10 @@
         </div>
         
         <div class="grid-2">
-          <div class="card"><h3>Review &amp; Activate New Stores</h3><p>Verify shop identity, address/map link, opening hours, and UPI setup before marking a store live. Approve pending profile updates cleanly without breaking live orders.</p></div>
+          <div class="card"><h3>Review &amp; Activate New Stores</h3><p>Verify shop identity, address/map link, opening hours, and UPI setup before marking a store live. Approving eligible shops in a new Karnataka town automatically starts that town's launch clock (on the configured Nth approved store) and atomically assigns Launch Partner promo slots (default: first 20 shops) — never double-counting on later edits.</p></div>
           <div class="card"><h3>Manage Starter, Growth &amp; Power</h3><p>Keep pricing, item limits, and feature toggles aligned on the 3 canonical plans (Starter ₹0/365d, Growth ₹399/30d, Power ₹599/30d). Apply temporary grace overrides only when needed.</p></div>
         </div>
+        <div class="card-amber" style="margin-top:12px;"><p><strong>SOP — Town Demand Heatmap:</strong> Check the <em>Town Demand</em> card on the Admin Overview weekly. It ranks the top 25 Karnataka towns by waiting buyer "Notify Me" requests alongside active shops and claimed promo slots (for example, 14/20) so field teams can prioritize outreach where demand already exists.</p></div>
         <div class="sec-nav">
           <a href="#a-roles">&larr; 1. Roles & Access</a>
           <a href="#a-rules-payments">3. Rules & Payments &rarr;</a>
@@ -588,6 +604,7 @@
           <div class="fitem"><div class="fitem-head"><h3>Payment Grace Days</h3><span class="badge b-live">Validated 1–30d</span></div><p>Controls how many days sellers get before dues pause new orders (default 3 days). Keeps payment reminders fair and predictable.</p></div>
           <div class="fitem"><div class="fitem-head"><h3>Receiving UPI &amp; Seller Proofs</h3><span class="badge b-live">Live / Ready</span></div><p>Update HyloDirect's official receiving UPI/QR for dues or plan upgrades, and verify incoming 12-digit payment reference submissions cleanly.</p></div>
           <div class="fitem"><div class="fitem-head"><h3>Referral Rules</h3><span class="badge b-live">Live / Ready</span></div><p>Tune referral minimum orders, caps, and reward validity while keeping seller dues offsets accurate and non-duplicated.</p></div>
+          <div class="fitem"><div class="fitem-head"><h3>Unified Global Config (Visual Form + JSON Editor)</h3><span class="badge b-live">Settings Admin / Super Admin</span></div><p>Open <em>Platform Settings &rarr; Global Config JSON</em> to switch smoothly between the <strong>Visual Form</strong> and <strong>JSON Editor</strong>. Toggle feature switches, plan visibility, purchasable / <strong>Free on Launch</strong> flags, pilot-free features, and optional promo end dates. Use <strong>Download / Upload</strong> for backups, always check the <strong>Before &rarr; After Diff Preview</strong> before saving, and restore any of the last <strong>5 saved versions</strong> in one click via <strong>Rollback</strong> (or use <strong>Reset to Defaults</strong>).</p></div>
         </div>
         <div class="sec-nav">
           <a href="#a-stores-plans">&larr; 2. Stores & Plans</a>
@@ -718,7 +735,7 @@
               <li><span class="badge b-next">Pending Setup</span> Run final batch upload of local product photos to cloud storage.</li>
               <li><span class="badge b-next">Pending Setup</span> Apply final test-item cleanup and replace 3 placeholder product images.</li>
               <li><span class="badge b-next">Pending Setup</span> Finalize production environment settings, legal office placeholders, and automated backup policy.</li>
-              <li><span class="badge b-next">Pending Setup</span> Complete real-device mobile QA sign-off and publish flagged Town Hub / Fitness database rules.</li>
+              <li><span class="badge b-next">Pending Setup</span> Complete real-device mobile QA sign-off and run emulator verification on the hardened security rules (already deployed live).</li>
             </ul>
           </div>
         </div>
@@ -746,8 +763,8 @@
           </div>
         </div>
         <div class="tabular" style="text-align:right;">
-          Snapshot: <strong>f47df01</strong> · December 2026<br />
-          English &amp; Kannada: 1,763 matched labels · Starter / Growth / Power
+          Snapshot: <strong>07dc1aa</strong> · December 2026<br />
+          English &amp; Kannada: 1,906 matched labels · Starter / Growth / Power
         </div>
       </footer>
     </main>
