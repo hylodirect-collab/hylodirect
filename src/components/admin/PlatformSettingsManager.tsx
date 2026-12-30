@@ -472,26 +472,6 @@ export function PlatformSettingsManager({
   const activeSectionMeta = SETTINGS_SECTIONS_META.find((s) => s.id === section);
   const isEditableSection =
     section !== 'audit-log' && section !== 'towns' && section !== 'verification';
-  const verificationProvider = verificationSettings?.phoneOtpProvider || 'firebase';
-  const isSelectedSmsProvider =
-    verificationProvider === 'firebase' ||
-    verificationProvider === 'msg91' ||
-    verificationProvider === 'fast2sms';
-  const selectedDltReadiness =
-    verificationProvider === 'msg91'
-      ? providerReadiness?.msg91
-      : verificationProvider === 'fast2sms'
-        ? providerReadiness?.fast2sms
-        : null;
-  const showDltWarning =
-    Boolean(verificationSettings?.phoneOtpEnabled) &&
-    ((verificationProvider === 'firebase' &&
-      (!providerReadiness?.firebase?.configured ||
-        !providerReadiness?.firebase?.identityPlatformReady)) ||
-      ((verificationProvider === 'msg91' || verificationProvider === 'fast2sms') &&
-        !selectedDltReadiness?.ready));
-  const showMissingProviderWarning =
-    Boolean(verificationSettings?.phoneOtpEnabled) && verificationProvider === 'none';
 
   return (
     <StickyContainer hasBottomBar={isEditableSection && canManageSettings} className="space-y-4">

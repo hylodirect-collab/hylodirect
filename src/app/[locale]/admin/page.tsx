@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import {
-  BadgePercent,
   BellRing,
   BookOpen,
   ChevronRight,

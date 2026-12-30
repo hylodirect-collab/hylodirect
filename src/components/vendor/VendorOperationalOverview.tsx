@@ -106,7 +106,6 @@ export function VendorOperationalOverview({
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [ordersError, setOrdersError] = useState<string | null>(null);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
-  const [pendingAcceptanceCount, setPendingAcceptanceCount] = useState(0);
   const [cancellationRequestCount, setCancellationRequestCount] = useState(0);
   const [progressStats, setProgressStats] = useState<ProgressSummary | null>(null);
   const [progressError, setProgressError] = useState<string | null>(null);
@@ -138,7 +137,6 @@ export function VendorOperationalOverview({
       };
       if (!res.ok) throw new Error(data.error || 'Could not load store metrics.');
       setOrders(Array.isArray(data.orders) ? data.orders : []);
-      setPendingAcceptanceCount(Number(data.pendingAcceptanceCount || 0));
       setCancellationRequestCount(Number(data.cancellationRequestCount || 0));
     } catch (err) {
       setOrdersError(err instanceof Error ? err.message : 'Failed to load orders.');

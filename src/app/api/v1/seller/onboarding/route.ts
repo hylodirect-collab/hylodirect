@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import type { Query, QuerySnapshot } from 'firebase-admin/firestore';
+import type { Query } from 'firebase-admin/firestore';
 import { ApiAuthenticationError, getIdentityRoles, requireApiIdentity } from '@/lib/api/auth';
 import { pickPrimaryRole, sortRoles } from '@/lib/auth/rbac';
 import { getClientIp } from '@/lib/api/rate-limit';

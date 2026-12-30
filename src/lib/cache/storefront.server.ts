@@ -9,7 +9,6 @@ import {
   CACHE_TAGS_P4,
   getCachedApprovedBannersForStore,
   isBannerCurrentlyActive,
-  storeBannersTag,
   storeBundlesTag,
 } from '@/lib/cache/phase4-cache.server';
 import { adminDb } from '@/lib/firebase/admin';

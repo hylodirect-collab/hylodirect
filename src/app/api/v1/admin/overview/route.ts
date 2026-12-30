@@ -11,7 +11,7 @@ import {
   getCachedMasterItemCount,
 } from '@/lib/cache/firestore-cache.server';
 import { getCallerAdminPermissions } from '@/lib/auth/admin-permissions.server';
-import { getPromoPermissions, resolveAdminSubRole } from '@/lib/auth/promo-rbac';
+import { getPromoPermissions } from '@/lib/auth/promo-rbac';
 import { deriveStoreApprovalStatus, getPlatformSettings } from '@/lib/platform/settings.server';
 import { hasActivePendingChanges } from '@/lib/store/pending-changes';
 import { isActionablePendingOrder } from '@/lib/orders/order-queue';

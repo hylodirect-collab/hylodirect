@@ -34,7 +34,7 @@ import {
   StickySummary,
 } from '@/components/common/StickyActionSystem';
 import { useStickyBehavior } from '@/hooks/useStickyBehavior';
-import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
+import { resolveProductImage } from '@/lib/media/product-images';
 import { hasDisplayableRating } from '@/lib/ratings/constants';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { ShareProductButton } from '@/components/customer/ShareProductButton';

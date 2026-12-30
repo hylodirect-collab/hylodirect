@@ -170,7 +170,6 @@ export async function ensureUserReferralCode(uid: string): Promise<ReferralCodeR
   const [userSnap, storeSnap] = await Promise.all([userRef.get(), storeRef.get()]);
   const existingCode = sanitizeReferralCodeInput(userSnap.get('referralCode'));
   const hasStore = storeSnap.exists;
-  const type: 'customer' | 'store' = hasStore ? 'store' : 'customer';
 
   if (existingCode) {
     const codeRef = adminDb.collection('referral_codes').doc(existingCode);

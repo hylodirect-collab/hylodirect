@@ -94,7 +94,6 @@ import {
 } from '@/components/common/HyloSkeletons';
 import { PromotionalOffersCarousel } from '@/components/offers/PromotionalOffersCarousel';
 import { CategoryDiscoveryStrip } from '@/components/storefront/CategoryDiscoveryStrip';
-import { DealsAndOffersSection } from '@/components/storefront/DealsAndOffersSection';
 import { DiscoveryProductCard } from '@/components/storefront/DiscoveryProductCard';
 import { HowItWorksStrip } from '@/components/storefront/HowItWorksStrip';
 import { ProductCarouselSection } from '@/components/storefront/ProductCarouselSection';
@@ -196,7 +195,6 @@ export function HomeStorefrontClient({
     useState<RecommendationsShelvesPayload | null>(null);
   const [pastOrderedStoreIds, setPastOrderedStoreIds] = useState<string[]>([]);
   const [userRankingProfile, setUserRankingProfile] = useState<StoreRankingUserProfile>(null);
-  const [isPersonalized, setIsPersonalized] = useState(false);
   const [publicOffers, setPublicOffers] = useState<PublicOfferCard[]>(initialOffers);
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>([]);
   const [previewItem, setPreviewItem] = useState<CatalogSearchItem | null>(null);
@@ -526,7 +524,6 @@ export function HomeStorefrontClient({
           Array.isArray(data.pastOrderedStoreIds) ? data.pastOrderedStoreIds : []
         );
         setUserRankingProfile(data.userRankingProfile ?? null);
-        setIsPersonalized(Boolean(data.personalized));
       })
       .catch(() => {
         if (active) {
@@ -852,16 +849,6 @@ export function HomeStorefrontClient({
   }, [bundle?.categories, isKn]);
 
   const returnTo = getDiscoveryReturnPath();
-
-  // Enforce clean homepage hierarchy: Hero Banners -> Shop by Stores -> Value/Activity sections (no inline category strip or duplicate trust bar)
-  const orderedSections = useMemo(() => {
-    const active = merchandising.sections.filter(
-      (sec) => sec.enabled && sec.id !== 'categories'
-    );
-    const priorityRank = (id: string) =>
-      id === 'hero_banners' ? 0 : id === 'trusted_stores' ? 1 : 2;
-    return [...active].sort((a, b) => priorityRank(a.id) - priorityRank(b.id));
-  }, [merchandising.sections]);
 
   return (
     <div className="bg-canvas text-ink min-h-screen w-full max-w-full overflow-x-clip pb-32 sm:pb-24">
@@ -1529,7 +1516,6 @@ export function HomeStorefrontClient({
             setRecommendationShelves(null);
             setPastOrderedStoreIds([]);
             setUserRankingProfile(null);
-            setIsPersonalized(false);
             setRecentlyViewedIds([]);
             if (typeof window !== 'undefined') {
               window.sessionStorage.removeItem('hylodirect_logout_notice');

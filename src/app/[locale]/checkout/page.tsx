@@ -8,7 +8,6 @@ import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
   ArrowLeft,
-  ArrowRight,
   BadgeCheck,
   Check,
   CheckCircle2,
@@ -16,14 +15,12 @@ import {
   ChevronUp,
   Truck,
   ShoppingBag,
-  Minus,
   Plus,
   Clock,
   MapPin,
   Pencil,
   ShieldCheck,
   Store,
-  Trash2,
   RotateCcw,
   Wallet,
 } from 'lucide-react';
@@ -63,9 +60,7 @@ import {
   StickyButton,
   StickyContainer,
   StickySidebar,
-  StickySummary,
 } from '@/components/common/StickyActionSystem';
-import { CouponApplyBox } from '@/components/offers/CouponApplyBox';
 import type { CouponValidationResult } from '@/lib/offers/coupon-engine';
 import { readCart, writeCart } from '@/lib/cart/storage';
 import { getHyloMessage } from '@/lib/messages/catalog';
@@ -85,12 +80,6 @@ interface CachedCheckoutAddress {
   phone?: string;
   pincode?: string;
   deliveryLocation?: DeliveryLocation | null;
-}
-
-interface ReverseGeocodeResult {
-  address: string;
-  pincode?: string;
-  landmark?: string;
 }
 
 function isFulfillmentModeEnabled(
@@ -127,73 +116,6 @@ function getTodayPickupHours(store: StoreProfile, locale: 'en' | 'kn'): string {
         : 'Closed today';
   }
   return store.place?.openingHours || (locale === 'kn' ? 'ಅಂಗಡಿಯ ಸಮಯ' : 'Store hours');
-}
-
-async function reverseGeocodeDeliveryLocation(
-  location: DeliveryLocation
-): Promise<ReverseGeocodeResult | null> {
-  const cacheKey = `hylodirect:reverse-geocode:${location.lat.toFixed(5)},${location.lng.toFixed(5)}`;
-  try {
-    const cached = window.localStorage.getItem(cacheKey);
-    if (cached) {
-      const parsed = JSON.parse(cached) as ReverseGeocodeResult;
-      if (typeof parsed.address === 'string' && parsed.address) return parsed;
-    }
-  } catch {
-    // Continue with the on-demand lookup when browser storage is unavailable.
-  }
-
-  try {
-    const lastRequestKey = 'hylodirect:reverse-geocode:last-request';
-    let lastRequestAt = 0;
-    try {
-      lastRequestAt = Number(window.localStorage.getItem(lastRequestKey) || 0);
-    } catch {
-      lastRequestAt = 0;
-    }
-    const waitMs = Math.max(0, 1100 - (Date.now() - lastRequestAt));
-    if (waitMs > 0) {
-      await new Promise<void>((resolve) => window.setTimeout(resolve, waitMs));
-    }
-    try {
-      window.localStorage.setItem(lastRequestKey, String(Date.now()));
-    } catch {
-      // Continue without a cross-request throttle if storage is unavailable.
-    }
-    const url = new URL('https://nominatim.openstreetmap.org/reverse');
-    url.searchParams.set('format', 'jsonv2');
-    url.searchParams.set('lat', String(location.lat));
-    url.searchParams.set('lon', String(location.lng));
-    url.searchParams.set('zoom', '18');
-    const response = await fetch(url.toString(), { headers: { Accept: 'application/json' } });
-    if (!response.ok) return null;
-    const result = (await response.json()) as {
-      address?: Record<string, string>;
-    };
-    const parts = [
-      result.address?.house_number,
-      result.address?.road,
-      result.address?.neighbourhood,
-      result.address?.suburb,
-      result.address?.town || result.address?.village || result.address?.city,
-    ].filter((part): part is string => Boolean(part?.trim()));
-    if (parts.length === 0) return null;
-    const mapped: ReverseGeocodeResult = {
-      address: Array.from(new Set(parts)).join(', '),
-      ...(result.address?.postcode ? { pincode: result.address.postcode } : {}),
-      ...(result.address?.neighbourhood || result.address?.suburb
-        ? { landmark: result.address.neighbourhood || result.address.suburb }
-        : {}),
-    };
-    try {
-      window.localStorage.setItem(cacheKey, JSON.stringify(mapped));
-    } catch {
-      // The address is still usable even if the cache cannot be written.
-    }
-    return mapped;
-  } catch {
-    return null;
-  }
 }
 
 export default function CheckoutPage() {
@@ -241,8 +163,6 @@ export default function CheckoutPage() {
   const [pincode, setPincode] = useState('');
   const [deliveryLocation, setDeliveryLocation] = useState<DeliveryLocation | null>(null);
   const [mapModalOpen, setMapModalOpen] = useState(false);
-  const [locationPromptVisible, setLocationPromptVisible] = useState(false);
-  const [locationBusy, setLocationBusy] = useState(false);
   const [recipientNameOverride, setRecipientNameOverride] = useState<string | null>(null);
   const [addressLabel, setAddressLabel] = useState('Home');
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
@@ -315,24 +235,13 @@ export default function CheckoutPage() {
           });
         },
         () => {
-          if (active) setLocationPromptVisible(true);
+          // Ignore silent background geolocation errors on checkout load.
         },
         { enableHighAccuracy: false, timeout: 5000, maximumAge: 60_000 }
       );
     };
 
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      queueMicrotask(() => {
-        if (active) setLocationPromptVisible(true);
-      });
-      return () => {
-        active = false;
-      };
-    }
-    if (!navigator.permissions?.query) {
-      queueMicrotask(() => {
-        if (active) setLocationPromptVisible(true);
-      });
+    if (typeof navigator === 'undefined' || !navigator.geolocation || !navigator.permissions?.query) {
       return () => {
         active = false;
       };
@@ -345,15 +254,13 @@ export default function CheckoutPage() {
         if (!active) return;
         permissionStatus = status;
         if (status.state === 'granted') refreshGrantedLocation();
-        else setLocationPromptVisible(true);
         status.onchange = () => {
           if (!active) return;
           if (status.state === 'granted') refreshGrantedLocation();
-          else setLocationPromptVisible(true);
         };
       })
       .catch(() => {
-        if (active) setLocationPromptVisible(true);
+        // Ignore permissions API errors when unsupported.
       });
 
     return () => {
@@ -361,78 +268,6 @@ export default function CheckoutPage() {
       if (permissionStatus) permissionStatus.onchange = null;
     };
   }, []);
-
-  const requestCheckoutLocation = () => {
-    if (!navigator.geolocation) {
-      setAddressMessage(isKn ? 'ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಸ್ಥಳ ಲಭ್ಯವಿಲ್ಲ.' : 'Location is unavailable in this browser.');
-      return;
-    }
-    setLocationBusy(true);
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        const location = {
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        };
-        setDeliveryLocation(location);
-        setLocationPromptVisible(false);
-        setSelectedAddressId('');
-        const mappedAddress = await reverseGeocodeDeliveryLocation(location);
-        if (mappedAddress) {
-          setAddress(mappedAddress.address);
-          if (mappedAddress.pincode && /^\d{6}$/.test(mappedAddress.pincode)) {
-            setPincode(mappedAddress.pincode);
-          }
-          setAddressMessage(
-            isKn
-              ? 'ಸ್ಥಳದಿಂದ ವಿಳಾಸ ತುಂಬಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಪರಿಶೀಲಿಸಿ.'
-              : 'Address filled from your location. Please review it before ordering.'
-          );
-        } else {
-          setAddressMessage(
-            isKn
-              ? 'ಸ್ಥಳ ಪಿನ್ ಉಳಿಸಲಾಗಿದೆ; ವಿಳಾಸವನ್ನು ಕೈಯಾರೆ ನಮೂದಿಸಿ.'
-              : 'Location pin saved; enter the address manually if needed.'
-          );
-        }
-        setLocationBusy(false);
-      },
-      () => {
-        setLocationBusy(false);
-        setAddressMessage(
-          isKn
-            ? 'ಸ್ಥಳ ಅನುಮತಿ ಸಿಗಲಿಲ್ಲ. ವಿಳಾಸವನ್ನು ಕೈಯಾರೆ ನಮೂದಿಸಿ ಅಥವಾ ನಕ್ಷೆಯಲ್ಲಿ ಪಿನ್ ಮಾಡಿ.'
-            : 'Location permission was not granted. Enter the address manually or pin it on the map.'
-        );
-      },
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 }
-    );
-  };
-
-  const fillAddressFromPin = async () => {
-    if (!deliveryLocation) return;
-    setLocationBusy(true);
-    const mappedAddress = await reverseGeocodeDeliveryLocation(deliveryLocation);
-    if (mappedAddress) {
-      setAddress(mappedAddress.address);
-      if (mappedAddress.pincode && /^\d{6}$/.test(mappedAddress.pincode)) {
-        setPincode(mappedAddress.pincode);
-      }
-      setSelectedAddressId('');
-      setAddressMessage(
-        isKn
-          ? 'ಪಿನ್‌ನಿಂದ ವಿಳಾಸ ತುಂಬಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಪರಿಶೀಲಿಸಿ.'
-          : 'Address filled from the pin. Please review it before ordering.'
-      );
-    } else {
-      setAddressMessage(
-        isKn
-          ? 'ಈ ಪಿನ್‌ಗೆ ವಿಳಾಸ ಸಿಗಲಿಲ್ಲ. ವಿಳಾಸವನ್ನು ಕೈಯಾರೆ ನಮೂದಿಸಿ.'
-          : 'No address was found for this pin. Enter the address manually.'
-      );
-    }
-    setLocationBusy(false);
-  };
 
   useEffect(() => {
     if (!authReady) return;
@@ -805,13 +640,6 @@ export default function CheckoutPage() {
   );
   const activeCityLabel =
     (isKn ? liveCityRule.name?.kn : liveCityRule.name?.en) || liveCityRule.name?.en || liveCityRule.id || '';
-  const step2Ready =
-    isPhoneVerified &&
-    !editingVerifiedPhone &&
-    isValidIndianMobile(phone.trim()) &&
-    phone.trim() === verifiedUserPhone &&
-    (mode === 'SELF_PICKUP' ||
-      (address.trim().length >= 3 && /^\d{6}$/.test(pincode.trim())));
   const effectiveDeliveryContact = normalizeIndianMobile(
     deliveryContactPhone.trim() || phone.trim() || verifiedUserPhone
   );
@@ -1244,43 +1072,6 @@ export default function CheckoutPage() {
     }
     setActiveStep(3);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const updateCartQuantity = (storeItemId: string, delta: number) => {
-    if (!cart) return;
-    const items = cart.items
-      .map((item) =>
-        item.storeItemId === storeItemId
-          ? { ...item, qty: item.qty + delta }
-          : item
-      )
-      .filter((item) => item.qty > 0);
-    const nextCart = items.length ? { ...cart, items, updatedAt: new Date().toISOString() } : null;
-    setCart(nextCart);
-    try {
-      writeCart(user?.uid, nextCart);
-    } catch {
-      setError(isKn ? 'ಬುಟ್ಟಿಯನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ.' : 'Could not save your cart.');
-    }
-  };
-
-  const handleRemoveCartItem = (storeItemId: string) => {
-    if (!cart) return;
-    const removedItem = cart.items.find((item) => item.storeItemId === storeItemId);
-    if (!removedItem) return;
-    const remaining = cart.items.filter((item) => item.storeItemId !== storeItemId);
-    const nextCart = remaining.length
-      ? { ...cart, items: remaining, updatedAt: new Date().toISOString() }
-      : null;
-    setRemovedNotice({ item: removedItem, snapshotCart: cart });
-    setCart(nextCart);
-    try {
-      writeCart(user?.uid, nextCart);
-    } catch {
-      setCart(cart);
-      setRemovedNotice(null);
-      setError(isKn ? 'ವಸ್ತುವನ್ನು ತೆಗೆಯಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.' : 'Could not remove item right now. Please try again.');
-    }
   };
 
   return (

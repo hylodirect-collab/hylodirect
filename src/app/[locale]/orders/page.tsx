@@ -1261,7 +1261,6 @@ export default function CustomerOrdersPage() {
                     ? `91${whatsappPhone}`
                     : whatsappPhone;
                 const cancelled = isCancelledStatus(ord.status);
-                const paymentCaptured = ord.paymentStatus === 'PAID_CONFIRMED';
                 const isPickup = ord.fulfillmentMode === 'SELF_PICKUP';
                 const progressSteps = isPickup
                   ? isKn

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import {
   AlertCircle,
   ArrowLeft,
@@ -81,7 +81,6 @@ export default function StorefrontPage({
   const tMaps = useTranslations('maps');
   const params = useParams<{ storeId: string }>();
   const storeId = params.storeId;
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { user, ready: authReady } = useAuthSession();
   const { config: publicConfig } = usePublicConfig();

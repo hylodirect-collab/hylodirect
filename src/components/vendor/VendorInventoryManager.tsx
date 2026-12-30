@@ -44,7 +44,6 @@ import { SellerBasketTemplatesModal } from '@/components/vendor/SellerBasketTemp
 import { ShoppingBasket, Sparkles } from 'lucide-react';
 import { useVisualViewportHeight } from '@/hooks/useVisualViewportHeight';
 import {
-  StickyBar,
   StickyBulkActionBar,
   StickyButton,
   StickyContainer,
@@ -145,7 +144,6 @@ export function VendorInventoryManager({
   const [masterNextCursor, setMasterNextCursor] = useState<string | null>(null);
   const [masterHasMore, setMasterHasMore] = useState(false);
   const [masterLoading, setMasterLoading] = useState(false);
-  const [masterLoadingMore, setMasterLoadingMore] = useState(false);
   const [masterError, setMasterError] = useState<string | null>(null);
   const masterAbortRef = useRef<AbortController | null>(null);
   const masterSearchRef = useRef<HTMLInputElement | null>(null);
@@ -408,7 +406,6 @@ export function VendorInventoryManager({
         if (Array.isArray(cached.data.brands)) setMasterBrands(cached.data.brands);
         setMasterError(null);
         setMasterLoading(false);
-        setMasterLoadingMore(false);
         return;
       }
 
@@ -416,8 +413,7 @@ export function VendorInventoryManager({
       const controller = new AbortController();
       masterAbortRef.current = controller;
 
-      if (append) setMasterLoadingMore(true);
-      else setMasterLoading(true);
+      if (!append) setMasterLoading(true);
       setMasterError(null);
 
       try {
@@ -461,7 +457,6 @@ export function VendorInventoryManager({
       } finally {
         if (!controller.signal.aborted) {
           setMasterLoading(false);
-          setMasterLoadingMore(false);
         }
       }
     },

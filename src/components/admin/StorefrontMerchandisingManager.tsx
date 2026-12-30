@@ -11,8 +11,6 @@ import {
   Eye,
   EyeOff,
   Image as ImageIcon,
-  Layers,
-  Megaphone,
   Package,
   Palette,
   RefreshCw,

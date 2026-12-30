@@ -77,47 +77,6 @@ interface PersonalizedShelvesSectionProps {
 
 type ShelfKind = 'buyAgain' | 'popularInTown' | 'fastAcceptance' | 'newInTown';
 
-function toCatalogSearchItem(
-  dto: RecommendationShelfItemDto
-): CatalogSearchItem {
-  const mrp = Math.max(dto.sellingPrice, dto.mrp || dto.sellingPrice);
-  return {
-    id: dto.id,
-    storeId: dto.storeId,
-    masterItemId: dto.masterItemId,
-    stockQty: dto.stockQty,
-    inStock: dto.inStock,
-    storeNameEn: dto.storeNameEn,
-    storeNameKn: dto.storeNameKn,
-    storeIsOpen: dto.storeIsOpen,
-    hasOwnDelivery: Boolean(dto.hasOwnDelivery),
-    deliveryFee: Number(dto.deliveryFee ?? 0),
-    freeDeliveryMinCart: Number(dto.freeDeliveryMinCart ?? 0),
-    pickupPrepMinutes: dto.pickupPrepMinutes,
-    categoryId: dto.categoryId,
-    categoryNameEn: dto.categoryNameEn || 'General',
-    categoryNameKn: dto.categoryNameKn || 'ಸಾಮಾನ್ಯ',
-    nameEn: dto.nameEn,
-    nameKn: dto.nameKn,
-    unit: dto.unit,
-    imageUrl: dto.imageUrl,
-    searchTokensText: '',
-    mrp,
-    sellingPrice: dto.sellingPrice,
-    discountPercent: dto.discountPercent,
-    savingsInr: Math.max(0, dto.savingsInr ?? mrp - dto.sellingPrice),
-    searchBoostWeight: 1,
-    salesCount: 0,
-    recentSalesCount: 0,
-    viewCount: 0,
-    cartAddCount: 0,
-    averageRating: null,
-    reviewCount: 0,
-    updatedAt: '',
-    badges: dto.badges || [],
-  };
-}
-
 function ShelfProductTile({
   item,
   shelfKind,

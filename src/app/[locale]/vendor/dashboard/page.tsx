@@ -12,7 +12,6 @@ import {
   CheckCircle2,
   ChevronRight,
   ExternalLink,
-  Layers,
   LifeBuoy,
   LogOut,
   Megaphone,
@@ -49,7 +48,6 @@ import { SellerBannersManager } from '@/components/vendor/SellerBannersManager';
 import { TicketsBoard } from '@/components/tickets/TicketsBoard';
 import { AdminSectionErrorBoundary } from '@/components/admin/AdminSectionErrorBoundary';
 import { PageHeader } from '@/components/common/BrandUI';
-import { HyloButtonLoader } from '@/components/common/HyloLoaders';
 import { HyloAdminSkeleton } from '@/components/common/HyloSkeletons';
 import { normalizeUserRoles } from '@/lib/auth/rbac';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
@@ -175,7 +173,6 @@ export default function VendorDashboardPage() {
       window.removeEventListener('focus', onFocusOrVisible);
       document.removeEventListener('visibilitychange', onFocusOrVisible);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authReady, user?.uid]);
 
   const openStoreSubView = (
