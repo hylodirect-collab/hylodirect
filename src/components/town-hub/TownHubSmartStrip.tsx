@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { AlertTriangle, Dumbbell, Megaphone, Share2, Sun, Sunset, Tag } from 'lucide-react';
+import { Dumbbell, Megaphone, Share2, Sun, Sunset, Tag } from 'lucide-react';
 import { getCurrentIstMinutes } from '@/lib/fitness/validation';
 
 export interface TownHubSmartStripProps {
@@ -35,6 +35,11 @@ export function TownHubSmartStrip({
     return 'day' as const;
   }, []);
 
+  const formatAlertCount = (count: number) =>
+    count === 1
+      ? t('smartAlertsCountSingular', { town: townName })
+      : t('smartAlertsCount', { count, town: townName });
+
   if (activeTab === 'alert') {
     return (
       <div
@@ -59,7 +64,7 @@ export function TownHubSmartStrip({
           </p>
           <p className="mt-0.5 text-xs leading-[1.5] text-ink-secondary">
             {urgentAlertsCount > 0
-              ? t('smartAlertsCount', { count: urgentAlertsCount, town: townName })
+              ? formatAlertCount(urgentAlertsCount)
               : t('smartAlertsClear', { town: townName })}
           </p>
         </div>
@@ -159,23 +164,6 @@ export function TownHubSmartStrip({
     );
   }
 
-  // Calm daytime fallback only shown when urgent alerts exist
-  if (urgentAlertsCount > 0) {
-    return (
-      <button
-        type="button"
-        data-module="alerts"
-        onClick={() => onJumpToTab('alert')}
-        className="hd-press-surface flex min-h-[44px] w-full items-center gap-2.5 rounded-2xl border border-sf-accent-border bg-sf-accent-soft px-3 py-2.5 text-left"
-      >
-        <span aria-hidden="true" className="hd-live-dot h-2.5 w-2.5 shrink-0 rounded-full bg-sf-accent" />
-        <AlertTriangle className="h-4 w-4 shrink-0 text-sf-accent-ink" strokeWidth={2} aria-hidden="true" />
-        <span className="min-w-0 flex-1 text-xs font-semibold leading-[1.45] text-sf-accent-ink">
-          {t('smartAlertsCount', { count: urgentAlertsCount, town: townName })}
-        </span>
-      </button>
-    );
-  }
-
+  // Calm daytime fallback: alerts are surfaced directly via the Alert tab dot (CR-59)
   return null;
 }

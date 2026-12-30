@@ -202,7 +202,7 @@ export function buildHomeCategoryTiles(params: {
   tiles: HomeCategoryTile[];
   townHubTile: HomeCategoryTile;
 } {
-  const { categories, storeCounts, locale, labels, hasUrgentAlert } = params;
+  const { categories, storeCounts, locale, labels } = params;
   const isKn = locale === 'kn';
 
   const byId = new Map<string, CategoryConfig>();
@@ -273,7 +273,7 @@ export function buildHomeCategoryTiles(params: {
     label: labels.townHub,
     iconKey: 'megaphone',
     verticalId: null,
-    href: hasUrgentAlert ? `/${locale}/town-hub?tab=alert` : `/${locale}/town-hub`,
+    href: `/${locale}/town-hub`,
     categorySlug: null,
     pinned: true,
   };

@@ -646,25 +646,40 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             {tabs.map((tab) => {
               const active = activeTab === tab.id;
               const Icon = tab.icon;
+              const showAlertDot = tab.id === 'alert' && urgentAlertCount > 0;
               return (
                 <button
                   key={tab.id}
                   type="button"
                   tabIndex={isScrolled ? 0 : -1}
-                  aria-label={tab.label}
+                  aria-label={
+                    showAlertDot
+                      ? `${tab.label} (${t('alertDotAria', { count: urgentAlertCount })})`
+                      : tab.label
+                  }
                   aria-current={active ? 'page' : undefined}
                   onClick={() => selectTab(tab.id, { scrollTop: true })}
-                    className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                    className={`relative inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                       active
                         ? 'shrink-0 bg-sf-cta px-3.5 text-white shadow-xs'
                         : 'min-w-[36px] flex-1 text-ink-secondary hover:bg-surface-subtle hover:text-ink'
                     }`}
                 >
-                  <Icon
-                    className="h-4 w-4 shrink-0"
-                    strokeWidth={active ? 2 : 1.75}
-                    aria-hidden="true"
-                  />
+                  <span className="relative inline-flex shrink-0">
+                    <Icon
+                      className="h-4 w-4 shrink-0"
+                      strokeWidth={active ? 2 : 1.75}
+                      aria-hidden="true"
+                    />
+                    {showAlertDot && (
+                      <span
+                        aria-hidden="true"
+                        className={`hd-live-dot absolute -top-1 -right-1 h-2 w-2 rounded-full ring-2 ${
+                          active ? 'bg-white ring-sf-cta' : 'bg-danger ring-surface'
+                        }`}
+                      />
+                    )}
+                  </span>
                   {active && (
                     <span className="whitespace-nowrap text-xs font-semibold leading-[1.4]">
                       {tab.label}
@@ -677,11 +692,11 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl space-y-4 px-3.5 pt-3.5 sm:px-6 sm:pt-5">
-        {/* Balanced 4x2 Expressive Category Dock (8 modules including Gyms) */}
+      <main className="mx-auto max-w-4xl space-y-3 px-3.5 pt-2.5 sm:px-6 sm:pt-4">
+        {/* Compact Balanced 4x2 Expressive Category Dock (8 modules including Gyms) */}
         <nav
           aria-label={t('pageTitle')}
-          className={`rounded-3xl border border-line bg-surface p-1.5 shadow-sm transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`rounded-2xl border border-line bg-surface p-1.5 shadow-sm transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isScrolled ? 'opacity-70' : 'opacity-100'
           }`}
         >
@@ -690,27 +705,43 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
               const active = activeTab === tab.id;
               const Icon = tab.icon;
               const modKey = tabToModuleKey(tab.id);
+              const showAlertDot = tab.id === 'alert' && urgentAlertCount > 0;
               return (
                 <button
                   key={tab.id}
                   type="button"
                   data-module={modKey}
+                  aria-label={
+                    showAlertDot
+                      ? `${tab.label} (${t('alertDotAria', { count: urgentAlertCount })})`
+                      : undefined
+                  }
                   aria-current={active ? 'page' : undefined}
                   onClick={() => selectTab(tab.id)}
-                  className={`hd-press-surface flex min-h-[58px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1.5 py-2 text-center transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent ${
+                  className={`hd-press-surface relative flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-center transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent ${
                     active
                       ? 'bg-sf-cta text-white shadow-xs'
                       : 'text-ink-secondary hover:bg-sf-accent-soft hover:text-sf-accent-ink'
                   }`}
                 >
-                  <Icon
-                    className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
-                      active ? '-translate-y-0.5' : ''
-                    }`}
-                    strokeWidth={active ? 2 : 1.75}
-                    aria-hidden="true"
-                  />
-                  <span className="line-clamp-2 w-full text-xs font-semibold leading-[1.35]">
+                  <span className="relative inline-flex shrink-0">
+                    <Icon
+                      className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                        active ? '-translate-y-0.5' : ''
+                      }`}
+                      strokeWidth={active ? 2 : 1.75}
+                      aria-hidden="true"
+                    />
+                    {showAlertDot && (
+                      <span
+                        aria-hidden="true"
+                        className={`hd-live-dot absolute -top-1 -right-1.5 h-2 w-2 rounded-full ring-2 ${
+                          active ? 'bg-white ring-sf-cta' : 'bg-danger ring-surface'
+                        }`}
+                      />
+                    )}
+                  </span>
+                  <span className="line-clamp-2 w-full text-xs font-semibold leading-[1.25]">
                     {tab.label}
                   </span>
                 </button>
@@ -720,14 +751,16 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
         </nav>
 
         {/* Your Active Passes Top Rail (signed-in users with active Gym / Event passes) */}
-        <ActivePassesRail
-          locale={locale}
-          signedIn={Boolean(user)}
-          refreshKey={passesRefreshKey}
-        />
+        {activeTab !== 'alert' && (
+          <ActivePassesRail
+            locale={locale}
+            signedIn={Boolean(user)}
+            refreshKey={passesRefreshKey}
+          />
+        )}
 
-        {/* Zero-AI-Cost Time-of-Day Smart Personalization Strip */}
-        {townId && (
+        {/* Zero-AI-Cost Time-of-Day Smart Strip (hidden on Updates & Alerts to eliminate stacked duplicates — CR-59) */}
+        {townId && activeTab !== 'update' && activeTab !== 'alert' && (
           <TownHubSmartStrip
             townName={townName || '...'}
             activeTab={activeTab}
@@ -740,7 +773,8 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
           />
         )}
 
-        {activeTab !== 'gyms' && (!townId || (!summary && loading) ? (
+        {/* Town Pulse strip hidden on Updates, Alerts & Gyms (CR-59 de-duplication) */}
+        {activeTab !== 'gyms' && activeTab !== 'update' && activeTab !== 'alert' && (!townId || (!summary && loading) ? (
           <ListingSkeleton variant="strip" count={1} />
         ) : (
           <TodayInTownStrip
@@ -860,7 +894,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             />
           )
         ) : activeTab === 'update' ? (
-          <div key={`update-${townId}`} className="space-y-3">
+          <div key={`update-${townId}`} className="space-y-2.5">
             {items.map((item, idx) => {
               if (item.type !== 'update') return null;
               return (
@@ -1115,7 +1149,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             })}
           </div>
         ) : activeTab === 'alert' ? (
-          <div key={`alert-${townId}`} className="space-y-3">
+          <div key={`alert-${townId}`} className="space-y-2.5">
             {items.map((item, idx) => {
               if (item.type !== 'alert') return null;
               const isUrgent = item.alertTag === 'Blood Donor';
@@ -1129,21 +1163,21 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                 <article
                   key={item.id}
                   data-module="alerts"
-                  className={`relative overflow-hidden rounded-2xl border bg-surface p-4 pl-5 shadow-xs ${
+                  className={`relative overflow-hidden rounded-2xl border bg-surface p-3.5 pl-4 shadow-xs ${
                     isUrgent ? 'border-sf-accent-border' : 'border-line'
                   } ${getStaggerClass(idx)}`}
                 >
                   {/* Subtle breathing Coral/Rose left accent rail (reserved strictly for Urgent Alerts) */}
                   <span
                     aria-hidden="true"
-                    className={`absolute top-0 bottom-0 left-0 w-1.5 ${
+                    className={`absolute top-0 bottom-0 left-0 w-1 ${
                       isUrgent ? 'hd-alert-rail-breathe bg-sf-accent' : 'bg-sf-accent/55'
                     }`}
                   />
-                  <div className="space-y-3">
-                    <Link href={`/${locale}/town-hub/alert/${item.id}?fromTab=alert`} className="block space-y-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <StatusPill tone={tone} className="leading-[1.5]">
+                  <div className="space-y-2">
+                    <Link href={`/${locale}/town-hub/alert/${item.id}?fromTab=alert`} className="block space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <StatusPill tone={tone} className="leading-[1.35]">
                           {isUrgent && (
                             <span aria-hidden="true" className="hd-live-dot h-1.5 w-1.5 rounded-full bg-current" />
                           )}
@@ -1151,21 +1185,21 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                         </StatusPill>
                         <ExpiryBadge expiresAt={item.expiresAt} now={nowMs} labels={expiryLabels} />
                       </div>
-                      <h2 className="text-base font-bold leading-[1.5] text-ink">
+                      <h2 className="text-sm font-bold leading-[1.45] text-ink sm:text-base">
                         {item.title}
                       </h2>
-                      <p className="line-clamp-3 text-sm leading-[1.6] text-ink-secondary">
+                      <p className="line-clamp-3 text-sm leading-[1.5] text-ink-secondary">
                         {item.description}
                       </p>
-                      <p className="inline-flex items-center gap-1.5 text-xs font-medium leading-[1.5] text-muted">
+                      <p className="inline-flex items-center gap-1 text-xs font-medium leading-[1.4] text-muted">
                         <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                         <span>{item.area}</span>
                       </p>
                     </Link>
-                    <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line pt-2.5">
+                    <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line pt-2">
                       <Link
                         href={`/${locale}/town-hub/alert/${item.id}?fromTab=alert`}
-                        className="inline-flex min-h-[40px] min-w-0 items-center gap-1 rounded-lg text-xs font-semibold leading-[1.45] text-sf-accent-ink transition duration-150 ease-out hover:underline"
+                        className="inline-flex min-h-[36px] min-w-0 items-center gap-1 rounded-lg text-xs font-semibold leading-[1.4] text-sf-accent-ink transition duration-150 ease-out hover:underline"
                       >
                         <span className="truncate">{t('viewDetailsLink')}</span>
                         <ChevronRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -1176,18 +1210,18 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                           onClick={() => setShareListing(item)}
                           aria-label={t('shareLabel')}
                           title={t('shareLabel')}
-                          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface-subtle text-ink-secondary transition duration-150 ease-out hover:border-line-strong hover:text-ink active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface-subtle text-ink-secondary transition duration-150 ease-out hover:border-line-strong hover:text-ink active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
-                          <Share2 className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                          <Share2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleOpenReport(item.id)}
                           aria-label={t('reportAriaLabel')}
                           title={t('reportShortLabel')}
-                          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-muted transition duration-150 ease-out hover:bg-danger-surface hover:text-danger active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-muted transition duration-150 ease-out hover:bg-danger-surface hover:text-danger active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
-                          <Flag className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                          <Flag className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                         </button>
                       </div>
                     </div>

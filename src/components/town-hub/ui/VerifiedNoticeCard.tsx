@@ -95,52 +95,51 @@ export function VerifiedNoticeCard({
   return (
     <article
       data-module="updates"
-      className={`flex min-w-0 flex-col gap-3 rounded-2xl border border-line border-l-[3px] border-l-sf-accent bg-surface p-4 shadow-xs transition duration-150 ease-out hover:border-sf-accent-border ${
+      className={`flex min-w-0 flex-col gap-2 rounded-2xl border border-line border-l-[3px] border-l-sf-accent bg-surface p-3 shadow-xs transition duration-150 ease-out hover:border-sf-accent-border ${
         isInactive ? 'opacity-75' : ''
       } ${className}`}
     >
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span
-            className={`inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium leading-[1.5] ${NOTICE_CATEGORY_STYLES[category]}`}
+            className={`inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium leading-[1.35] ${NOTICE_CATEGORY_STYLES[category]}`}
           >
-            <CategoryIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <CategoryIcon className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span className="truncate">{categoryLabel}</span>
           </span>
 
-          <StatusPill tone={isInactive ? 'neutral' : 'success'} className="leading-[1.5]">
-            <BadgeCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <StatusPill tone={isInactive ? 'neutral' : 'success'} className="leading-[1.35]">
+            <BadgeCheck className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>{isInactive && inactiveLabel ? inactiveLabel : verifiedLabel}</span>
           </StatusPill>
         </div>
+        <span className="shrink-0 text-xs font-medium leading-[1.35] text-muted tabular-nums">
+          {verifiedAtLabel}
+        </span>
       </div>
 
-      <div className="min-w-0 space-y-1.5">
-        <h3 className="line-clamp-2 text-base font-semibold leading-[1.5] text-ink">
+      <div className="min-w-0 space-y-1">
+        <h3 className="line-clamp-2 text-sm font-bold leading-[1.45] text-ink sm:text-base">
           {title}
         </h3>
-        <p className="text-sm font-normal leading-[1.6] text-ink-secondary">
+        <p className="text-sm font-normal leading-[1.5] text-ink-secondary">
           {body}
         </p>
         {windowText && (
-          <p className="rounded-xl border border-line bg-surface-subtle px-3 py-2 text-xs font-semibold leading-[1.5] text-ink tabular-nums">
+          <p className="rounded-lg border border-line bg-surface-subtle px-2.5 py-1 text-xs font-semibold leading-[1.4] text-ink tabular-nums">
             {windowText}
           </p>
         )}
       </div>
 
-      <div className="min-w-0 space-y-1 border-t border-line pt-2.5 text-xs leading-[1.5] text-muted">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-          <span className="shrink-0 font-medium tabular-nums">{verifiedAtLabel}</span>
-          <span aria-hidden="true" className="h-1 w-1 shrink-0 rounded-full bg-line-strong" />
-          <span className="min-w-0 truncate">{sourceLabel}</span>
-        </div>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-t border-line pt-1.5 text-xs leading-[1.4] text-muted">
+        <span className="min-w-0 truncate">{sourceLabel}</span>
 
         {partnerCredit && (
           <button
             type="button"
             onClick={() => setDisclosureOpen(true)}
-            className="inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-lg text-left text-xs font-medium leading-[1.5] text-ink-secondary transition duration-150 ease-out hover:text-ink active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex min-h-[32px] max-w-full items-center gap-1 rounded-lg text-left text-xs font-medium leading-[1.4] text-ink-secondary transition duration-150 ease-out hover:text-ink active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <CheckCircle2
               className="h-3.5 w-3.5 shrink-0 text-success"
@@ -148,13 +147,13 @@ export function VerifiedNoticeCard({
               aria-hidden="true"
             />
             <span className="min-w-0 truncate underline decoration-line-strong underline-offset-2">
-              {partnerCredit.label}: {partnerCredit.name}
+              {partnerCredit.name}
             </span>
           </button>
         )}
       </div>
 
-      <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line pt-2.5">
+      <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line pt-1.5">
         {onVote && helpfulLabel && notHelpfulLabel ? (
           <div
             role="group"
@@ -167,7 +166,7 @@ export function VerifiedNoticeCard({
               aria-pressed={myVote === 'helpful'}
               aria-label={`${helpfulLabel} (${helpfulCount})`}
               onClick={() => onVote('helpful')}
-              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold leading-[1.45] transition-all duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              className={`inline-flex min-h-[36px] items-center gap-1 rounded-full px-2.5 text-xs font-semibold leading-[1.35] transition-all duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 myVote === 'helpful'
                   ? 'bg-brand text-white shadow-xs dark:bg-info dark:text-canvas'
                   : 'text-ink-secondary hover:text-ink'
@@ -181,7 +180,7 @@ export function VerifiedNoticeCard({
               <span className="tabular-nums">{helpfulCount}</span>
             </button>
 
-            <span aria-hidden="true" className="h-4 w-px bg-line-strong/60" />
+            <span aria-hidden="true" className="h-3.5 w-px bg-line-strong/60" />
 
             <button
               type="button"
@@ -189,7 +188,7 @@ export function VerifiedNoticeCard({
               aria-pressed={myVote === 'not_helpful'}
               aria-label={`${notHelpfulLabel} (${notHelpfulCount})`}
               onClick={() => onVote('not_helpful')}
-              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold leading-[1.45] transition-all duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              className={`inline-flex min-h-[36px] items-center gap-1 rounded-full px-2.5 text-xs font-semibold leading-[1.35] transition-all duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 myVote === 'not_helpful'
                   ? 'bg-danger text-white shadow-xs'
                   : 'text-ink-secondary hover:text-ink'
@@ -212,18 +211,18 @@ export function VerifiedNoticeCard({
             type="button"
             onClick={onShare}
             aria-label={shareLabel}
-            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold leading-[1.45] text-ink-secondary transition duration-150 ease-out hover:bg-surface-subtle hover:text-ink active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-full px-2.5 text-xs font-semibold leading-[1.35] text-ink-secondary transition duration-150 ease-out hover:bg-surface-subtle hover:text-ink active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            <Share2 className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <Share2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>{shareLabel}</span>
           </button>
           <button
             type="button"
             onClick={onReport}
             aria-label={reportLabel}
-            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-full px-2.5 text-xs font-semibold leading-[1.45] text-muted transition duration-150 ease-out hover:bg-danger-surface hover:text-danger active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1 rounded-full px-2 text-xs font-semibold leading-[1.35] text-muted transition duration-150 ease-out hover:bg-danger-surface hover:text-danger active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            <Flag className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <Flag className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span className="hidden sm:inline">{reportLabel}</span>
           </button>
         </div>

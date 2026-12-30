@@ -1,12 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import {
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   Dumbbell,
+  ExternalLink,
   ImagePlus,
   Loader2,
   Megaphone,
@@ -19,7 +21,7 @@ import {
 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
-import { StatusPill } from '@/components/common/BrandUI';
+import { StatusPill, type StatusTone } from '@/components/common/BrandUI';
 import { EmptyState } from '@/components/common/EmptyState';
 import { FieldInfoTooltip } from '@/components/common/FieldInfoTooltip';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
@@ -46,12 +48,21 @@ import {
   inferMonthsFromPlanLabel,
   isValidUpiId,
 } from '@/lib/fitness/validation';
+import { buildGoogleMapsUrl } from '@/lib/maps';
 import { uploadTownHubPhoto } from '@/lib/town-hub/compress-image';
-import { formatInrAmount } from '@/lib/town-hub/validation';
+import { formatInrAmount, normalizeIndianPhoneDigits } from '@/lib/town-hub/validation';
 
 interface GymOwnerPortalClientProps {
   locale: 'en' | 'kn';
 }
+
+type ProfileSectionId =
+  | 'basic'
+  | 'location'
+  | 'payment'
+  | 'batches'
+  | 'plans'
+  | 'trainers';
 
 const DEFAULT_BATCH: GymBatch = {
   label: 'Morning Batch',
@@ -67,6 +78,70 @@ const DEFAULT_PLANS: GymPlan[] = [
   { durationLabel: '12 Months', priceInr: 8500, months: 12 },
 ];
 
+// Standardized CR-58 Gym Partner form classes (data-surface="fitness" accents)
+const FIELD_LABEL = 'block text-xs font-semibold leading-[1.4] text-ink-secondary';
+const FIELD_BASE =
+  'min-h-[44px] w-full min-w-0 rounded-xl border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted transition-colors duration-150 focus:border-sf-accent focus:outline-none focus:ring-2 focus:ring-sf-accent/20';
+const FIELD_COMPACT =
+  'min-h-[40px] w-full min-w-0 rounded-lg border border-line bg-surface px-2.5 text-xs text-ink placeholder:text-muted transition-colors duration-150 focus:border-sf-accent focus:outline-none focus:ring-2 focus:ring-sf-accent/20';
+const SUBCARD = 'rounded-xl border border-line bg-surface-subtle p-2.5';
+
+function AccordionSection({
+  id,
+  open,
+  title,
+  pillLabel,
+  pillTone,
+  onToggle,
+  children,
+}: {
+  id: ProfileSectionId;
+  open: boolean;
+  title: string;
+  pillLabel: string;
+  pillTone: StatusTone;
+  onToggle: (id: ProfileSectionId) => void;
+  children: ReactNode;
+}) {
+  const panelId = `gym-sec-${id}`;
+  return (
+    <section className="overflow-hidden rounded-2xl border border-line bg-surface shadow-2xs">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => onToggle(id)}
+        className="flex min-h-[54px] w-full items-center justify-between gap-2.5 px-3.5 py-3 text-left transition-colors duration-150 hover:bg-surface-subtle/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sf-accent"
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="truncate text-sm font-bold leading-[1.35] text-ink">
+            {title}
+          </span>
+          <StatusPill tone={pillTone} className="shrink-0 tabular-nums">
+            {pillLabel}
+          </StatusPill>
+        </div>
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 text-muted transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            open ? 'rotate-180 text-sf-accent-ink' : ''
+          }`}
+          strokeWidth={2}
+          aria-hidden="true"
+        />
+      </button>
+
+      {open && (
+        <div
+          id={panelId}
+          className="space-y-3 border-t border-line px-3.5 py-3.5"
+        >
+          {children}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
   const t = useTranslations('fitness');
   const { user, ready: authReady } = useAuthSession();
@@ -75,6 +150,7 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
   const cities = Object.values(config.cities || {});
 
   const [tab, setTab] = useState<'profile' | 'leads' | 'members'>('profile');
+  const [openSection, setOpenSection] = useState<ProfileSectionId | null>('basic');
   const [loading, setLoading] = useState(true);
   const [existing, setExisting] = useState<PublicServiceBusiness | null>(null);
   const [leads, setLeads] = useState<ServiceLead[]>([]);
@@ -113,6 +189,10 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
   const [statusBusy, setStatusBusy] = useState(false);
   const [leadBusyId, setLeadBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  const toggleSection = (id: ProfileSectionId) => {
+    setOpenSection((prev) => (prev === id ? null : id));
+  };
 
   const hydrateFromGym = useCallback((gym: PublicServiceBusiness) => {
     setExisting(gym);
@@ -231,8 +311,38 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving) return;
-    setSaving(true);
     setFeedback(null);
+
+    // Client-side validation with automatic accordion expansion (CR-58)
+    if (!townId || name.trim().length < 2) {
+      setOpenSection('basic');
+      setFeedback({ kind: 'err', text: t('errFixBasic') });
+      return;
+    }
+    if (!landmark.trim() || !address.trim() || !normalizeIndianPhoneDigits(phone)) {
+      setOpenSection('location');
+      setFeedback({ kind: 'err', text: t('errFixLocation') });
+      return;
+    }
+    if (upiId.trim() && !isValidUpiId(upiId)) {
+      setOpenSection('payment');
+      setFeedback({ kind: 'err', text: t('errFixUpi') });
+      return;
+    }
+    const validBatches = batches.filter((b) => b.label.trim() && b.startTime && b.endTime);
+    if (validBatches.length === 0) {
+      setOpenSection('batches');
+      setFeedback({ kind: 'err', text: t('errFixBatches') });
+      return;
+    }
+    const validPlans = plans.filter((p) => p.durationLabel.trim() && Number(p.priceInr) >= 100);
+    if (validPlans.length === 0) {
+      setOpenSection('plans');
+      setFeedback({ kind: 'err', text: t('errFixPlans') });
+      return;
+    }
+
+    setSaving(true);
     const townObj = config.cities?.[townId];
     const townName = townObj?.name?.en || townId;
 
@@ -249,19 +359,17 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
       upiId: upiId.trim(),
       coverImage: coverImage.trim(),
       facilities,
-      batches: batches.map((b) => ({
+      batches: validBatches.map((b) => ({
         label: b.label.trim(),
         startTime: b.startTime,
         endTime: b.endTime,
         gender: b.gender,
       })),
-      plans: plans
-        .filter((p) => p.durationLabel.trim() && Number(p.priceInr) > 0)
-        .map((p) => ({
-          durationLabel: p.durationLabel.trim(),
-          priceInr: Math.round(Number(p.priceInr)),
-          ...(p.months ? { months: p.months } : {}),
-        })),
+      plans: validPlans.map((p) => ({
+        durationLabel: p.durationLabel.trim(),
+        priceInr: Math.round(Number(p.priceInr)),
+        ...(p.months ? { months: p.months } : {}),
+      })),
       coaches: coaches
         .filter((c) => c.name.trim())
         .map((c) => ({ name: c.name.trim(), specialty: c.specialty.trim() || 'Fitness Coach' })),
@@ -404,21 +512,39 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
   };
 
   const returnPath = `/${locale}/partner/fitness`;
+  const basicComplete = Boolean(townId && name.trim().length >= 2);
+  const locationComplete = Boolean(
+    landmark.trim() && address.trim() && normalizeIndianPhoneDigits(phone)
+  );
+  const validCoachCount = coaches.filter((c) => c.name.trim()).length;
+  const activeTownName = config.cities?.[townId]?.name?.en || townId;
+  const mapsPreviewHref =
+    address.trim() || landmark.trim()
+      ? buildGoogleMapsUrl({
+          name: name.trim() || 'Gym',
+          address: [address.trim(), landmark.trim()].filter(Boolean).join(', '),
+          townName: activeTownName,
+        })
+      : '';
 
   return (
-    <div data-surface="fitness" data-module="gyms" className="min-h-screen bg-canvas pb-20 text-ink">
+    <div
+      data-surface="fitness"
+      data-module="gyms"
+      className="min-h-screen w-full max-w-full overflow-x-clip bg-canvas pb-28 text-ink"
+    >
       <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <Link
               href={`/${locale}/town-hub?tab=gyms`}
               aria-label={t('ownerBackToGyms')}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink hover:bg-surface-subtle"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink hover:bg-surface-subtle"
             >
               <ChevronLeft className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
             </Link>
             <div className="min-w-0">
-              <h1 className="truncate text-base font-bold leading-[1.4] text-ink">
+              <h1 className="truncate text-base font-bold leading-[1.35] text-ink">
                 {t('ownerPortalTitle')}
               </h1>
               <p className="truncate text-xs leading-[1.4] text-ink-secondary">
@@ -430,7 +556,7 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl space-y-4 px-3.5 pt-4 sm:px-6">
+      <main className="mx-auto max-w-3xl space-y-3 px-3.5 pt-3.5 sm:px-6">
         {!authReady || loading ? (
           <div className="flex items-center justify-center py-16">
             <Loader2 className="h-6 w-6 animate-spin text-sf-accent-ink" strokeWidth={2} aria-hidden="true" />
@@ -452,7 +578,7 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
         ) : (
           <>
             {/* Status strip + Segmented Tabs */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-surface p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-surface p-2.5">
               <div className="flex items-center gap-2">
                 <StatusPill
                   tone={
@@ -478,20 +604,14 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
                     onClick={() =>
                       void handleToggleStatus(existing.status === 'active' ? 'pause' : 'activate')
                     }
-                    className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-line-strong bg-surface px-3 text-xs font-semibold text-ink hover:bg-surface-subtle disabled:opacity-50"
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-surface-subtle disabled:opacity-50"
                   >
                     {existing.status === 'active' ? (
                       <>
                         <Pause className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                         <span>{t('ownerPauseBtn')}</span>
                       </>
-                    ) : tab === 'members' && existing ? (
-              <GymMembersTrackerPanel
-                gym={existing}
-                locale={locale}
-                onFeedback={(kind, text) => setFeedback({ kind, text })}
-              />
-            ) : (
+                    ) : (
                       <>
                         <Play className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                         <span>{t('ownerActivateBtn')}</span>
@@ -501,11 +621,11 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
                 )}
               </div>
 
-              <div className="inline-flex rounded-xl bg-surface-subtle p-1">
+              <div className="grid w-full grid-cols-3 gap-1 rounded-xl bg-surface-subtle p-1 sm:w-auto sm:inline-flex">
                 <button
                   type="button"
                   onClick={() => setTab('profile')}
-                  className={`min-h-[36px] rounded-lg px-3 text-xs font-semibold ${
+                  className={`min-h-[36px] rounded-lg px-2.5 text-xs font-semibold transition-colors ${
                     tab === 'profile' ? 'bg-sf-cta text-white' : 'text-ink-secondary hover:text-ink'
                   }`}
                 >
@@ -515,29 +635,29 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
                   type="button"
                   disabled={!existing}
                   onClick={() => setTab('leads')}
-                  className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-3 text-xs font-semibold disabled:opacity-50 ${
+                  className={`inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
                     tab === 'leads' ? 'bg-sf-cta text-white' : 'text-ink-secondary hover:text-ink'
                   }`}
                 >
-                  <Users className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  <span>{t('ownerTabLeads')}</span>
+                  <Users className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="truncate">{t('ownerTabLeads')}</span>
                 </button>
                 <button
                   type="button"
                   disabled={!existing}
                   onClick={() => setTab('members')}
-                  className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-3 text-xs font-semibold disabled:opacity-50 ${
+                  className={`inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
                     tab === 'members' ? 'bg-sf-cta text-white' : 'text-ink-secondary hover:text-ink'
                   }`}
                 >
-                  <UserPlus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  <span>{t('ownerTabMembers')}</span>
+                  <UserPlus className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="truncate">{t('ownerTabMembers')}</span>
                 </button>
               </div>
             </div>
 
             {existing && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sf-accent-border bg-sf-accent-soft p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sf-accent-border bg-sf-accent-soft p-2.5">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   <Megaphone className="h-4 w-4 shrink-0 text-sf-accent-ink" strokeWidth={2} aria-hidden="true" />
                   <div className="min-w-0">
@@ -555,7 +675,7 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
                   <button
                     type="button"
                     onClick={() => setAnnouncementOpen(true)}
-                    className="min-h-[36px] rounded-xl bg-sf-cta px-3 text-xs font-semibold text-white hover:bg-sf-cta-hover"
+                    className="min-h-[34px] rounded-xl bg-sf-cta px-3 text-xs font-semibold text-white hover:bg-sf-cta-hover"
                   >
                     {existing.announcement ? t('announcementEditBtn') : t('announcementAddBtn')}
                   </button>
@@ -564,7 +684,7 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
                       type="button"
                       disabled={clearingAnn}
                       onClick={() => void handleClearAnnouncement()}
-                      className="min-h-[36px] rounded-xl border border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink-secondary hover:text-danger disabled:opacity-50"
+                      className="min-h-[34px] rounded-xl border border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink-secondary hover:text-danger disabled:opacity-50"
                     >
                       {t('announcementClearBtn')}
                     </button>
@@ -576,7 +696,7 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
             {feedback && (
               <div
                 role="status"
-                className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold leading-[1.5] ${
+                className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold leading-[1.45] ${
                   feedback.kind === 'ok'
                     ? 'border-sf-accent-border bg-sf-accent-soft text-sf-accent-ink'
                     : 'border-danger/30 bg-danger-surface text-danger'
@@ -588,302 +708,350 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
 
             {tab === 'profile' ? (
               <form
+                id="gym-profile-form"
+                noValidate
                 onSubmit={(e) => void handleSave(e)}
-                className="space-y-4 rounded-2xl border border-line bg-surface p-4"
+                className="space-y-2.5"
               >
-                <div className="flex items-center justify-between gap-2 border-b border-line pb-2.5">
-                  <div className="flex items-center gap-1.5">
-                    <h2 className="text-sm font-bold text-ink">{t('ownerTabProfile')}</h2>
-                    <FieldInfoTooltip
-                      text={t('ownerAutoTranslateTip')}
-                      ariaLabel="About automatic Kannada translation"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="block space-y-1">
-                    <span className="text-xs font-semibold text-ink-secondary">{t('ownerFieldTown')}</span>
-                    <select
-                      required
-                      value={townId}
-                      onChange={(e) => setTownId(e.target.value)}
-                      className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink"
-                    >
-                      {cities.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name?.en || c.id}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-xs font-semibold text-ink-secondary">{t('ownerFieldName')}</span>
-                    <input
-                      type="text"
-                      required
-                      minLength={2}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink"
-                    />
-                  </label>
-                </div>
-
-                <label className="block space-y-1">
-                  <span className="text-xs font-semibold text-ink-secondary">{t('ownerFieldAbout')}</span>
-                  <textarea
-                    rows={3}
-                    value={about}
-                    onChange={(e) => setAbout(e.target.value)}
-                    className="w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm leading-[1.55] text-ink"
-                  />
-                </label>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="block space-y-1">
-                    <span className="text-xs font-semibold text-ink-secondary">{t('ownerFieldLandmark')}</span>
-                    <input
-                      type="text"
-                      required
-                      value={landmark}
-                      onChange={(e) => setLandmark(e.target.value)}
-                      className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink"
-                    />
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-xs font-semibold text-ink-secondary">{t('ownerFieldAddress')}</span>
-                    <input
-                      type="text"
-                      required
-                      value={address}
-                      onChange={(e) => setAddress(e.target.value)}
-                      className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink"
-                    />
-                  </label>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <label className="block space-y-1">
-                    <span className="text-xs font-semibold text-ink-secondary">{t('ownerFieldPhone')}</span>
-                    <input
-                      type="tel"
-                      inputMode="numeric"
-                      required
-                      maxLength={10}
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                      className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink tabular-nums"
-                    />
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-xs font-semibold text-ink-secondary">{t('ownerFieldWhatsapp')}</span>
-                    <input
-                      type="tel"
-                      inputMode="numeric"
-                      maxLength={10}
-                      value={whatsapp}
-                      onChange={(e) => setWhatsapp(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                      className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink tabular-nums"
-                    />
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-xs font-semibold text-ink-secondary">{t('ownerFieldInstagram')}</span>
-                    <input
-                      type="text"
-                      value={instagram}
-                      onChange={(e) => setInstagram(e.target.value)}
-                      placeholder="@yourgym"
-                      className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted"
-                    />
-                  </label>
-                </div>
-
-                <label className="block max-w-sm space-y-1">
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-ink-secondary">
-                    <span>{t('ownerFieldUpi')}</span>
-                    <FieldInfoTooltip
-                      text={t('ownerFieldUpiTooltip')}
-                      ariaLabel={t('ownerFieldUpi')}
-                    />
+                <div className="flex items-center gap-1.5 px-1">
+                  <span className="text-xs font-medium text-muted">
+                    {t('ownerAutoTranslateTip')}
                   </span>
-                  <input
-                    type="text"
-                    value={upiId}
-                    onChange={(e) => setUpiId(e.target.value)}
-                    placeholder="mygym@ybl"
-                    className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted"
-                  />
-                  {upiId.trim() && !isValidUpiId(upiId) && (
-                    <span className="block text-xs font-medium text-danger">
-                      {t('ownerFieldUpiInvalid')}
-                    </span>
-                  )}
-                </label>
+                </div>
 
-                {/* Cover upload */}
-                <div className="flex flex-wrap items-center gap-3">
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => void handleCoverUpload(e.target.files?.[0] || null)}
-                    className="hidden"
-                  />
-                  <button
-                    type="button"
-                    disabled={uploading}
-                    onClick={() => fileRef.current?.click()}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line-strong bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-surface-subtle"
-                  >
-                    {uploading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
-                    ) : (
-                      <ImagePlus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                {/* Section 1: Basic Info (open by default) */}
+                <AccordionSection
+                  id="basic"
+                  open={openSection === 'basic'}
+                  title={t('secBasicTitle')}
+                  pillLabel={basicComplete ? t('pillComplete') : t('pillRequired')}
+                  pillTone={basicComplete ? 'success' : 'accent'}
+                  onToggle={toggleSection}
+                >
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="block space-y-1">
+                      <span className={FIELD_LABEL}>{t('ownerFieldTown')}</span>
+                      <select
+                        value={townId}
+                        onChange={(e) => setTownId(e.target.value)}
+                        className={FIELD_BASE}
+                      >
+                        {cities.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name?.en || c.id}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block space-y-1">
+                      <span className={FIELD_LABEL}>{t('ownerFieldName')}</span>
+                      <input
+                        type="text"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        className={FIELD_BASE}
+                      />
+                    </label>
+                  </div>
+
+                  <label className="block space-y-1">
+                    <span className={FIELD_LABEL}>{t('ownerFieldAbout')}</span>
+                    <textarea
+                      rows={3}
+                      value={about}
+                      onChange={(e) => setAbout(e.target.value)}
+                      className="w-full min-w-0 rounded-xl border border-line bg-surface px-3 py-2.5 text-sm leading-[1.55] text-ink placeholder:text-muted transition-colors duration-150 focus:border-sf-accent focus:outline-none focus:ring-2 focus:ring-sf-accent/20"
+                    />
+                  </label>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-0.5">
+                    <input
+                      ref={fileRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => void handleCoverUpload(e.target.files?.[0] || null)}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      disabled={uploading}
+                      onClick={() => fileRef.current?.click()}
+                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-line-strong bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-surface-subtle disabled:opacity-50"
+                    >
+                      {uploading ? (
+                        <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                      ) : (
+                        <ImagePlus className="h-4 w-4 text-sf-accent-ink" strokeWidth={1.75} aria-hidden="true" />
+                      )}
+                      <span>{t('ownerUploadCover')}</span>
+                    </button>
+                    {coverImage && (
+                      <button
+                        type="button"
+                        onClick={() => setCoverImage('')}
+                        className="min-h-[42px] text-xs font-semibold text-danger hover:underline"
+                      >
+                        {t('ownerRemoveCover')}
+                      </button>
                     )}
-                    <span>{t('ownerUploadCover')}</span>
-                  </button>
-                  {coverImage && (
-                    <button
-                      type="button"
-                      onClick={() => setCoverImage('')}
-                      className="min-h-[44px] text-xs font-semibold text-danger hover:underline"
+                  </div>
+                </AccordionSection>
+
+                {/* Section 2: Location & Contact */}
+                <AccordionSection
+                  id="location"
+                  open={openSection === 'location'}
+                  title={t('secLocationTitle')}
+                  pillLabel={locationComplete ? t('pillComplete') : t('pillRequired')}
+                  pillTone={locationComplete ? 'success' : 'accent'}
+                  onToggle={toggleSection}
+                >
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="block space-y-1">
+                      <span className={FIELD_LABEL}>{t('ownerFieldLandmark')}</span>
+                      <input
+                        type="text"
+                        value={landmark}
+                        onChange={(e) => setLandmark(e.target.value)}
+                        className={FIELD_BASE}
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className={FIELD_LABEL}>{t('ownerFieldAddress')}</span>
+                      <input
+                        type="text"
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        className={FIELD_BASE}
+                      />
+                    </label>
+                  </div>
+
+                  {mapsPreviewHref && (
+                    <a
+                      href={mapsPreviewHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-sf-accent-ink underline decoration-sf-accent-border underline-offset-2"
                     >
-                      {t('ownerRemoveCover')}
-                    </button>
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <span>{t('previewOnMaps')}</span>
+                    </a>
                   )}
-                </div>
 
-                {/* Facilities chips */}
-                <div className="space-y-2">
-                  <span className="text-xs font-semibold text-ink-secondary">{t('facilitiesTitle')}</span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {FITNESS_FACILITY_OPTIONS.map((opt) => {
-                      const active = facilities.includes(opt);
-                      return (
-                        <button
-                          key={opt}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() =>
-                            setFacilities((prev) =>
-                              prev.includes(opt) ? prev.filter((f) => f !== opt) : [...prev, opt]
-                            )
-                          }
-                          className={`min-h-[36px] rounded-full border px-3 text-xs font-medium ${
-                            active
-                              ? 'border-sf-cta bg-sf-cta text-white'
-                              : 'border-line bg-surface-subtle text-ink-secondary hover:text-ink'
-                          }`}
-                        >
-                          {opt}
-                        </button>
-                      );
-                    })}
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <label className="block space-y-1">
+                      <span className={FIELD_LABEL}>{t('ownerFieldPhone')}</span>
+                      <input
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                        className={`${FIELD_BASE} tabular-nums`}
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className={FIELD_LABEL}>{t('ownerFieldWhatsapp')}</span>
+                      <input
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        value={whatsapp}
+                        onChange={(e) => setWhatsapp(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                        className={`${FIELD_BASE} tabular-nums`}
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className={FIELD_LABEL}>{t('ownerFieldInstagram')}</span>
+                      <input
+                        type="text"
+                        value={instagram}
+                        onChange={(e) => setInstagram(e.target.value)}
+                        placeholder="@yourgym"
+                        className={FIELD_BASE}
+                      />
+                    </label>
                   </div>
-                </div>
+                </AccordionSection>
 
-                {/* Batches */}
-                <div className="space-y-2 border-t border-line pt-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-ink">{t('ownerBatchesTitle')}</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setBatches((prev) => [
-                          ...prev,
-                          { label: 'Evening Batch', labelKn: '', startTime: '16:30', endTime: '21:30', gender: 'unisex' },
-                        ])
-                      }
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-sf-accent-ink hover:bg-sf-accent-soft"
-                    >
-                      <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                      <span>{t('ownerAddBatch')}</span>
-                    </button>
+                {/* Section 3: Payment & Facilities */}
+                <AccordionSection
+                  id="payment"
+                  open={openSection === 'payment'}
+                  title={t('secPaymentTitle')}
+                  pillLabel={t('pillSelectedCount', { count: facilities.length })}
+                  pillTone={facilities.length > 0 ? 'info' : 'neutral'}
+                  onToggle={toggleSection}
+                >
+                  <label className="block max-w-sm space-y-1">
+                    <span className="flex items-center gap-1.5 text-xs font-semibold leading-[1.4] text-ink-secondary">
+                      <span>{t('ownerFieldUpi')}</span>
+                      <FieldInfoTooltip
+                        text={t('ownerFieldUpiTooltip')}
+                        ariaLabel={t('ownerFieldUpi')}
+                      />
+                    </span>
+                    <input
+                      type="text"
+                      value={upiId}
+                      onChange={(e) => setUpiId(e.target.value)}
+                      placeholder="mygym@ybl"
+                      className={FIELD_BASE}
+                    />
+                    {upiId.trim() && !isValidUpiId(upiId) && (
+                      <span className="block text-xs font-medium text-danger">
+                        {t('ownerFieldUpiInvalid')}
+                      </span>
+                    )}
+                  </label>
+
+                  <div className="space-y-2 pt-1">
+                    <span className={FIELD_LABEL}>{t('facilitiesTitle')}</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {FITNESS_FACILITY_OPTIONS.map((opt) => {
+                        const active = facilities.includes(opt);
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() =>
+                              setFacilities((prev) =>
+                                prev.includes(opt) ? prev.filter((f) => f !== opt) : [...prev, opt]
+                              )
+                            }
+                            className={`min-h-[36px] rounded-full border px-3 text-xs font-medium transition-colors ${
+                              active
+                                ? 'border-sf-cta bg-sf-cta text-white'
+                                : 'border-line bg-surface-subtle text-ink-secondary hover:text-ink'
+                            }`}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
+                </AccordionSection>
+
+                {/* Section 4: Workout Batches */}
+                <AccordionSection
+                  id="batches"
+                  open={openSection === 'batches'}
+                  title={t('secBatchesTitle')}
+                  pillLabel={
+                    batches.length === 1
+                      ? t('pillBatchCountOne')
+                      : t('pillBatchCountMany', { count: batches.length })
+                  }
+                  pillTone={batches.length > 0 ? 'success' : 'accent'}
+                  onToggle={toggleSection}
+                >
                   <div className="space-y-2">
                     {batches.map((b, idx) => (
-                      <div key={idx} className="grid grid-cols-1 gap-2 rounded-xl border border-line bg-surface-subtle p-2.5 sm:grid-cols-[1fr_auto_auto_auto_auto] sm:items-center">
-                        <input
-                          type="text"
-                          required
-                          value={b.label}
-                          onChange={(e) =>
-                            setBatches((prev) =>
-                              prev.map((row, i) => (i === idx ? { ...row, label: e.target.value } : row))
-                            )
-                          }
-                          placeholder="Batch label"
-                          className="min-h-[40px] rounded-lg border border-line bg-surface px-2.5 text-xs text-ink"
-                        />
-                        <input
-                          type="time"
-                          value={b.startTime}
-                          onChange={(e) =>
-                            setBatches((prev) =>
-                              prev.map((row, i) => (i === idx ? { ...row, startTime: e.target.value } : row))
-                            )
-                          }
-                          className="min-h-[40px] rounded-lg border border-line bg-surface px-2 text-xs text-ink tabular-nums"
-                        />
-                        <input
-                          type="time"
-                          value={b.endTime}
-                          onChange={(e) =>
-                            setBatches((prev) =>
-                              prev.map((row, i) => (i === idx ? { ...row, endTime: e.target.value } : row))
-                            )
-                          }
-                          className="min-h-[40px] rounded-lg border border-line bg-surface px-2 text-xs text-ink tabular-nums"
-                        />
-                        <select
-                          value={b.gender}
-                          onChange={(e) =>
-                            setBatches((prev) =>
-                              prev.map((row, i) =>
-                                i === idx ? { ...row, gender: e.target.value as GymBatchGender } : row
+                      <div key={idx} className={`${SUBCARD} space-y-2`}>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={b.label}
+                            onChange={(e) =>
+                              setBatches((prev) =>
+                                prev.map((row, i) => (i === idx ? { ...row, label: e.target.value } : row))
                               )
-                            )
-                          }
-                          className="min-h-[40px] rounded-lg border border-line bg-surface px-2 text-xs text-ink"
-                        >
-                          <option value="unisex">{t('genderUnisex')}</option>
-                          <option value="ladies">{t('genderLadies')}</option>
-                          <option value="men">{t('genderMen')}</option>
-                        </select>
-                        {batches.length > 1 && (
-                          <button
-                            type="button"
-                            aria-label="Remove batch"
-                            onClick={() => setBatches((prev) => prev.filter((_, i) => i !== idx))}
-                            className="flex h-10 w-10 items-center justify-center rounded-lg text-danger hover:bg-danger-surface"
+                            }
+                            placeholder="Batch label"
+                            className={FIELD_COMPACT}
+                          />
+                          {batches.length > 1 && (
+                            <button
+                              type="button"
+                              aria-label="Remove batch"
+                              onClick={() => setBatches((prev) => prev.filter((_, i) => i !== idx))}
+                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-danger hover:bg-danger-surface"
+                            >
+                              <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                            </button>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          <input
+                            type="time"
+                            value={b.startTime}
+                            onChange={(e) =>
+                              setBatches((prev) =>
+                                prev.map((row, i) => (i === idx ? { ...row, startTime: e.target.value } : row))
+                              )
+                            }
+                            className={`${FIELD_COMPACT} px-2 tabular-nums`}
+                          />
+                          <input
+                            type="time"
+                            value={b.endTime}
+                            onChange={(e) =>
+                              setBatches((prev) =>
+                                prev.map((row, i) => (i === idx ? { ...row, endTime: e.target.value } : row))
+                              )
+                            }
+                            className={`${FIELD_COMPACT} px-2 tabular-nums`}
+                          />
+                          <select
+                            value={b.gender}
+                            onChange={(e) =>
+                              setBatches((prev) =>
+                                prev.map((row, i) =>
+                                  i === idx ? { ...row, gender: e.target.value as GymBatchGender } : row
+                                )
+                              )
+                            }
+                            className={`${FIELD_COMPACT} px-2`}
                           >
-                            <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                          </button>
-                        )}
+                            <option value="unisex">{t('genderUnisex')}</option>
+                            <option value="ladies">{t('genderLadies')}</option>
+                            <option value="men">{t('genderMen')}</option>
+                          </select>
+                        </div>
                       </div>
                     ))}
                   </div>
-                </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBatches((prev) => [
+                        ...prev,
+                        { label: 'Evening Batch', labelKn: '', startTime: '16:30', endTime: '21:30', gender: 'unisex' },
+                      ])
+                    }
+                    className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-sf-accent-border bg-sf-accent-soft/60 px-3 text-xs font-semibold text-sf-accent-ink hover:bg-sf-accent-soft"
+                  >
+                    <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                    <span>{t('ownerAddBatch')}</span>
+                  </button>
+                </AccordionSection>
 
-                {/* Membership Plans */}
-                <div className="space-y-2 border-t border-line pt-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-ink">{t('ownerPlansTitle')}</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setPlans((prev) => [...prev, { durationLabel: '6 Months', priceInr: 4999, months: 6 }])
-                      }
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-sf-accent-ink hover:bg-sf-accent-soft"
-                    >
-                      <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                      <span>{t('ownerAddPlan')}</span>
-                    </button>
-                  </div>
+                {/* Section 5: Membership Plans & Fees (360px overflow fixed!) */}
+                <AccordionSection
+                  id="plans"
+                  open={openSection === 'plans'}
+                  title={t('secPlansTitle')}
+                  pillLabel={
+                    plans.length === 1
+                      ? t('pillPlanCountOne')
+                      : t('pillPlanCountMany', { count: plans.length })
+                  }
+                  pillTone={plans.length > 0 ? 'success' : 'accent'}
+                  onToggle={toggleSection}
+                >
                   <div className="space-y-2">
                     {plans.map((p, idx) => (
-                      <div key={idx} className="flex items-center gap-2 rounded-xl border border-line bg-surface-subtle p-2">
+                      <div
+                        key={idx}
+                        className={`${SUBCARD} grid items-center gap-2 ${
+                          plans.length > 1
+                            ? 'grid-cols-[minmax(0,1fr)_6.5rem_2.25rem]'
+                            : 'grid-cols-[minmax(0,1fr)_6.5rem]'
+                        }`}
+                      >
                         <input
                           type="text"
                           value={p.durationLabel}
@@ -892,26 +1060,38 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
                               prev.map((row, i) => (i === idx ? { ...row, durationLabel: e.target.value } : row))
                             )
                           }
-                          placeholder="1 Month"
-                          className="min-h-[40px] flex-1 rounded-lg border border-line bg-surface px-2.5 text-xs text-ink"
+                          placeholder={t('planLabelPlaceholder')}
+                          className={FIELD_COMPACT}
                         />
-                        <input
-                          type="number"
-                          min={100}
-                          value={p.priceInr}
-                          onChange={(e) =>
-                            setPlans((prev) =>
-                              prev.map((row, i) => (i === idx ? { ...row, priceInr: Number(e.target.value) } : row))
-                            )
-                          }
-                          className="min-h-[40px] w-28 rounded-lg border border-line bg-surface px-2.5 text-xs text-ink tabular-nums"
-                        />
+                        <div className="relative min-w-0">
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-xs font-semibold text-muted"
+                          >
+                            ₹
+                          </span>
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={100}
+                            value={p.priceInr}
+                            onChange={(e) =>
+                              setPlans((prev) =>
+                                prev.map((row, i) =>
+                                  i === idx ? { ...row, priceInr: Number(e.target.value) } : row
+                                )
+                              )
+                            }
+                            placeholder={t('planFeePlaceholder')}
+                            className={`${FIELD_COMPACT} pl-6 pr-2 tabular-nums`}
+                          />
+                        </div>
                         {plans.length > 1 && (
                           <button
                             type="button"
                             aria-label="Remove plan"
                             onClick={() => setPlans((prev) => prev.filter((_, i) => i !== idx))}
-                            className="flex h-10 w-10 items-center justify-center rounded-lg text-danger hover:bg-danger-surface"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-danger hover:bg-danger-surface"
                           >
                             <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                           </button>
@@ -919,80 +1099,89 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
                       </div>
                     ))}
                   </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPlans((prev) => [...prev, { durationLabel: '6 Months', priceInr: 4999, months: 6 }])
+                    }
+                    className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-sf-accent-border bg-sf-accent-soft/60 px-3 text-xs font-semibold text-sf-accent-ink hover:bg-sf-accent-soft"
+                  >
+                    <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                    <span>{t('ownerAddPlan')}</span>
+                  </button>
+
                   <label className="block max-w-xs space-y-1 pt-1">
-                    <span className="text-xs font-semibold text-ink-secondary">{t('ownerFieldAdmission')}</span>
+                    <span className={FIELD_LABEL}>{t('ownerFieldAdmission')}</span>
                     <input
                       type="number"
+                      inputMode="numeric"
                       min={0}
                       value={admissionFeeInr}
                       onChange={(e) => setAdmissionFeeInr(e.target.value)}
                       placeholder="0"
-                      className="min-h-[42px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink tabular-nums"
+                      className={`${FIELD_BASE} tabular-nums`}
                     />
                   </label>
-                </div>
+                </AccordionSection>
 
-                {/* Coaches */}
-                <div className="space-y-2 border-t border-line pt-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-ink">{t('ownerCoachesTitle')}</span>
-                    <button
-                      type="button"
-                      onClick={() => setCoaches((prev) => [...prev, { name: '', specialty: '' }])}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-sf-accent-ink hover:bg-sf-accent-soft"
-                    >
-                      <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                      <span>{t('ownerAddCoach')}</span>
-                    </button>
-                  </div>
-                  {coaches.map((c, idx) => (
-                    <div key={idx} className="flex items-center gap-2 rounded-xl border border-line bg-surface-subtle p-2">
-                      <input
-                        type="text"
-                        value={c.name}
-                        onChange={(e) =>
-                          setCoaches((prev) =>
-                            prev.map((row, i) => (i === idx ? { ...row, name: e.target.value } : row))
-                          )
-                        }
-                        placeholder="Trainer name"
-                        className="min-h-[40px] flex-1 rounded-lg border border-line bg-surface px-2.5 text-xs text-ink"
-                      />
-                      <input
-                        type="text"
-                        value={c.specialty}
-                        onChange={(e) =>
-                          setCoaches((prev) =>
-                            prev.map((row, i) => (i === idx ? { ...row, specialty: e.target.value } : row))
-                          )
-                        }
-                        placeholder="Specialty"
-                        className="min-h-[40px] flex-1 rounded-lg border border-line bg-surface px-2.5 text-xs text-ink"
-                      />
-                      <button
-                        type="button"
-                        aria-label="Remove trainer"
-                        onClick={() => setCoaches((prev) => prev.filter((_, i) => i !== idx))}
-                        className="flex h-10 w-10 items-center justify-center rounded-lg text-danger hover:bg-danger-surface"
-                      >
-                        <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={saving || uploading}
-                  className="hd-press-surface flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-sf-cta px-4 text-sm font-semibold text-white hover:bg-sf-cta-hover disabled:opacity-50"
+                {/* Section 6: Trainers (Optional) */}
+                <AccordionSection
+                  id="trainers"
+                  open={openSection === 'trainers'}
+                  title={t('secTrainersTitle')}
+                  pillLabel={
+                    validCoachCount > 0
+                      ? t('pillTrainerCount', { count: validCoachCount })
+                      : t('pillOptional')
+                  }
+                  pillTone={validCoachCount > 0 ? 'info' : 'neutral'}
+                  onToggle={toggleSection}
                 >
-                  {saving ? (
-                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
-                  ) : (
-                    <CheckCircle2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                  )}
-                  <span>{saving ? t('ownerSaving') : t('ownerSaveBtn')}</span>
-                </button>
+                  <div className="space-y-2">
+                    {coaches.map((c, idx) => (
+                      <div key={idx} className={`${SUBCARD} grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-2`}>
+                        <input
+                          type="text"
+                          value={c.name}
+                          onChange={(e) =>
+                            setCoaches((prev) =>
+                              prev.map((row, i) => (i === idx ? { ...row, name: e.target.value } : row))
+                            )
+                          }
+                          placeholder="Trainer name"
+                          className={FIELD_COMPACT}
+                        />
+                        <input
+                          type="text"
+                          value={c.specialty}
+                          onChange={(e) =>
+                            setCoaches((prev) =>
+                              prev.map((row, i) => (i === idx ? { ...row, specialty: e.target.value } : row))
+                            )
+                          }
+                          placeholder="Specialty"
+                          className={FIELD_COMPACT}
+                        />
+                        <button
+                          type="button"
+                          aria-label="Remove trainer"
+                          onClick={() => setCoaches((prev) => prev.filter((_, i) => i !== idx))}
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-danger hover:bg-danger-surface"
+                        >
+                          <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCoaches((prev) => [...prev, { name: '', specialty: '' }])}
+                    className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line-strong bg-surface-subtle px-3 text-xs font-semibold text-ink-secondary hover:text-ink"
+                  >
+                    <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                    <span>{t('ownerAddCoach')}</span>
+                  </button>
+                </AccordionSection>
               </form>
             ) : tab === 'members' && existing ? (
               <GymMembersTrackerPanel
@@ -1012,13 +1201,7 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
                     title={t('ownerLeadsEmpty')}
                     description={t('ownerLeadsEmptyDesc')}
                   />
-                ) : tab === 'members' && existing ? (
-              <GymMembersTrackerPanel
-                gym={existing}
-                locale={locale}
-                onFeedback={(kind, text) => setFeedback({ kind, text })}
-              />
-            ) : (
+                ) : (
                   leads.map((lead) => (
                     <div
                       key={lead.id}
@@ -1117,7 +1300,7 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
                   {convertLead && (
                     <form id="convert-lead-member-form" onSubmit={(e) => void handleConvertSubmit(e)} className="space-y-3">
                       <label className="block space-y-1">
-                        <span className="text-xs font-semibold text-ink-secondary">{t('membersFieldPlan')}</span>
+                        <span className={FIELD_LABEL}>{t('membersFieldPlan')}</span>
                         <select
                           value={convertPlan}
                           onChange={(e) => {
@@ -1126,7 +1309,7 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
                             const found = existing.plans.find((p) => p.durationLabel === val);
                             if (found) setConvertAmount(String(found.priceInr));
                           }}
-                          className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink"
+                          className={FIELD_BASE}
                         >
                           {existing.plans.map((p) => (
                             <option key={p.durationLabel} value={p.durationLabel}>
@@ -1136,29 +1319,29 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
                         </select>
                       </label>
                       <label className="block space-y-1">
-                        <span className="text-xs font-semibold text-ink-secondary">{t('membersFieldAmount')}</span>
+                        <span className={FIELD_LABEL}>{t('membersFieldAmount')}</span>
                         <input
                           type="number"
                           required
                           min={0}
                           value={convertAmount}
                           onChange={(e) => setConvertAmount(e.target.value)}
-                          className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink tabular-nums"
+                          className={`${FIELD_BASE} tabular-nums`}
                         />
                       </label>
                       <div className="grid grid-cols-2 gap-2.5">
                         <label className="block space-y-1">
-                          <span className="text-xs font-semibold text-ink-secondary">{t('membersFieldStart')}</span>
+                          <span className={FIELD_LABEL}>{t('membersFieldStart')}</span>
                           <input
                             type="date"
                             required
                             value={convertStart}
                             onChange={(e) => setConvertStart(e.target.value)}
-                            className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-2.5 text-sm text-ink tabular-nums"
+                            className={`${FIELD_BASE} px-2.5 tabular-nums`}
                           />
                         </label>
                         <div className="space-y-1">
-                          <span className="block text-xs font-semibold text-ink-secondary">{t('membersFieldExpiry')}</span>
+                          <span className={FIELD_LABEL}>{t('membersFieldExpiry')}</span>
                           <p className="flex min-h-[44px] items-center rounded-xl border border-sf-accent-border bg-sf-accent-soft px-3 text-sm font-bold text-sf-accent-ink tabular-nums">
                             {formatYmdDisplay(
                               addMonthsToYmd(convertStart, inferMonthsFromPlanLabel(convertPlan)),
@@ -1185,6 +1368,27 @@ export function GymOwnerPortalClient({ locale }: GymOwnerPortalClientProps) {
           </>
         )}
       </main>
+
+      {/* Sticky Bottom Save Footer (Profile Tab only, safe-area padded) */}
+      {authReady && user && tab === 'profile' && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-3.5 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md">
+          <div className="mx-auto max-w-3xl">
+            <button
+              type="submit"
+              form="gym-profile-form"
+              disabled={saving || uploading}
+              className="hd-press-surface flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-sf-cta px-4 text-sm font-semibold text-white hover:bg-sf-cta-hover disabled:opacity-50"
+            >
+              {saving ? (
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              )}
+              <span>{saving ? t('ownerSaving') : t('ownerSaveBtn')}</span>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
