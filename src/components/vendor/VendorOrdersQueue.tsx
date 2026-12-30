@@ -22,12 +22,14 @@ import {
   ChevronDown,
   ChevronUp,
   Calendar,
+  FileText,
   LifeBuoy,
   Repeat2,
   ShieldCheck,
   ShoppingBag,
 } from 'lucide-react';
 import { PickupCounterModeView } from '@/components/vendor/PickupCounterModeView';
+import { ParchiScannerModal } from '@/components/storefront/ParchiScannerModal';
 import { SubstituteSuggestModal } from '@/components/vendor/SubstituteSuggestModal';
 import {
   StickyBar,
@@ -92,7 +94,9 @@ export function VendorOrdersQueue({
   const tPay = useTranslations('ordersPayment');
   const tCounter = useTranslations('counterMode');
   const tSub = useTranslations('substitutes');
+  const tParchi = useTranslations('parchi');
   const [counterMode, setCounterMode] = useState(false);
+  const [parchiOpen, setParchiOpen] = useState(false);
   const [substituteTarget, setSubstituteTarget] = useState<{
     order: OrderRecord;
     itemIndex: number;
@@ -610,6 +614,14 @@ export function VendorOrdersQueue({
                 {tCounter('activeSubtitle')}
               </span>
             )}
+            <button
+              type="button"
+              onClick={() => setParchiOpen(true)}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line bg-surface-subtle px-3 text-xs font-semibold leading-[1.4] text-ink transition hover:border-brand hover:text-brand dark:hover:border-accent dark:hover:text-accent"
+            >
+              <FileText className="h-4 w-4 shrink-0 text-brand dark:text-accent" aria-hidden="true" />
+              <span>{tParchi('sellerOpenBtn')}</span>
+            </button>
           </div>
 
           {!counterMode && (
@@ -1438,6 +1450,17 @@ export function VendorOrdersQueue({
         message={busyLoaderInfo?.message || (isKn ? 'ಆರ್ಡರ್ ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ...' : 'Updating order status...')}
         submessage={busyLoaderInfo?.submessage || ''}
       />
+      {parchiOpen && (
+        <ParchiScannerModal
+          open={parchiOpen}
+          onClose={() => setParchiOpen(false)}
+          role="seller"
+          storeId={store.id}
+          storeNameEn={store.name?.en || ''}
+          storeNameKn={store.name?.kn}
+          cityId={store.cityId || ''}
+        />
+      )}
     </StickyContainer>
   );
 }

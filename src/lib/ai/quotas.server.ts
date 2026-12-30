@@ -3,7 +3,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { resolveEffectivePlan, type StorePlanLike } from '@/lib/plans/entitlements';
 import type { CanonicalPlanId } from '@/lib/plans/labels';
 
-export type AiQuotaFeature = 'photoPolish' | 'titleCleanup';
+export type AiQuotaFeature = 'photoPolish' | 'titleCleanup' | 'parchiScan';
 
 export interface AiQuotaBucket {
   used: number;
@@ -17,11 +17,12 @@ export interface StoreAiQuotaSummary {
   plan: CanonicalPlanId;
   photoPolish: AiQuotaBucket;
   titleCleanup: AiQuotaBucket;
+  parchiScan: AiQuotaBucket;
 }
 
 /**
- * Locked US-26 monthly per-store AI quotas by canonical plan ID.
- * Local sharp Normal Studio mode never consumes quota.
+ * Locked US-26 / US-24 monthly per-store AI quotas by canonical plan ID.
+ * Local sharp Normal Studio mode, Text Paste parses, and cache hits never consume quota.
  */
 export const MONTHLY_AI_QUOTAS: Readonly<
   Record<CanonicalPlanId, Record<AiQuotaFeature, number>>
@@ -29,14 +30,17 @@ export const MONTHLY_AI_QUOTAS: Readonly<
   starter: {
     photoPolish: 2,
     titleCleanup: 5,
+    parchiScan: 3,
   },
   growth: {
     photoPolish: 15,
     titleCleanup: 50,
+    parchiScan: 50,
   },
   power: {
     photoPolish: 50,
     titleCleanup: 1000, // high cap treated as unlimited for normal shop operations
+    parchiScan: 500,
   },
 };
 
@@ -81,6 +85,7 @@ export async function getStoreAiQuotaSummary(
     plan,
     photoPolish: buildBucket(data.photoPolishCount, limits.photoPolish),
     titleCleanup: buildBucket(data.titleCleanupCount, limits.titleCleanup),
+    parchiScan: buildBucket(data.parchiScanCount, limits.parchiScan),
   };
 }
 
@@ -97,20 +102,20 @@ export async function recordStoreAiQuotaSuccess(
   const plan = resolveCanonicalPlanId(store);
   const limits = MONTHLY_AI_QUOTAS[plan];
   const ref = getQuotaDocRef(storeId, monthKey);
-  const fieldName = feature === 'photoPolish' ? 'photoPolishCount' : 'titleCleanupCount';
   const nowIso = new Date().toISOString();
 
   return adminDb.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const data = snap.exists ? snap.data() || {} : {};
     const nextPhoto =
-      feature === 'photoPolish'
-        ? Math.max(0, Math.floor(Number(data.photoPolishCount) || 0)) + 1
-        : Math.max(0, Math.floor(Number(data.photoPolishCount) || 0));
+      Math.max(0, Math.floor(Number(data.photoPolishCount) || 0)) +
+      (feature === 'photoPolish' ? 1 : 0);
     const nextTitle =
-      feature === 'titleCleanup'
-        ? Math.max(0, Math.floor(Number(data.titleCleanupCount) || 0)) + 1
-        : Math.max(0, Math.floor(Number(data.titleCleanupCount) || 0));
+      Math.max(0, Math.floor(Number(data.titleCleanupCount) || 0)) +
+      (feature === 'titleCleanup' ? 1 : 0);
+    const nextParchi =
+      Math.max(0, Math.floor(Number(data.parchiScanCount) || 0)) +
+      (feature === 'parchiScan' ? 1 : 0);
 
     tx.set(
       ref,
@@ -118,9 +123,9 @@ export async function recordStoreAiQuotaSuccess(
         storeId,
         monthKey,
         plan,
-        [fieldName]: feature === 'photoPolish' ? nextPhoto : nextTitle,
         photoPolishCount: nextPhoto,
         titleCleanupCount: nextTitle,
+        parchiScanCount: nextParchi,
         lastActorUid: actorUid,
         updatedAt: nowIso,
       },
@@ -132,6 +137,7 @@ export async function recordStoreAiQuotaSuccess(
       plan,
       photoPolish: buildBucket(nextPhoto, limits.photoPolish),
       titleCleanup: buildBucket(nextTitle, limits.titleCleanup),
+      parchiScan: buildBucket(nextParchi, limits.parchiScan),
     };
   });
 }

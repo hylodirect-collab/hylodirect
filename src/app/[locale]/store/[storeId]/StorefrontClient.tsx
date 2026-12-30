@@ -8,6 +8,7 @@ import {
   AlertCircle,
   ArrowLeft,
   Clock,
+  FileText,
   LayoutGrid,
   LayoutList,
   MapPin,
@@ -38,6 +39,7 @@ import {
 } from '@/components/storefront/PersonalizedShelvesSection';
 import { StoreTemplateCatalogue } from '@/components/storefront/StoreTemplateCatalogue';
 import { StickyCartBar } from '@/components/storefront/StickyCartBar';
+import { ParchiScannerModal } from '@/components/storefront/ParchiScannerModal';
 import { HorizontalScrollArrows } from '@/components/common/HorizontalScrollArrows';
 import { LiveSearchPill, ShareBloom } from '@/components/ui/glass-controls';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
@@ -79,6 +81,8 @@ export default function StorefrontPage({
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
   const tMaps = useTranslations('maps');
+  const tParchi = useTranslations('parchi');
+  const [parchiOpen, setParchiOpen] = useState(false);
   const params = useParams<{ storeId: string }>();
   const storeId = params.storeId;
   const searchParams = useSearchParams();
@@ -914,7 +918,8 @@ export default function StorefrontPage({
           <div className="mx-auto max-w-4xl space-y-2 px-3.5 py-2 sm:px-6">
           {/* Sticky In-Store Search & Category Jump Bar */}
           <div className="space-y-2">
-            <div>
+            <div className="flex items-center gap-1.5">
+              <div className="min-w-0 flex-1">
               <LiveSearchPill
                 value={filterText}
                 matchCount={
@@ -936,6 +941,21 @@ export default function StorefrontPage({
                   />
                 }
               />
+              </div>
+              {!isAuthorizedPreview && (
+                <button
+                  type="button"
+                  onClick={() => setParchiOpen(true)}
+                  aria-label={tParchi('openBtn')}
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-semibold text-brand transition hover:bg-surface-subtle dark:text-accent"
+                >
+                  <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline [&:lang(kn)]:leading-[1.4]">
+                    {tParchi('openBtnShort')}
+                  </span>
+                </button>
+              )}
+            </div>
               {filterText.trim() && (
                 <p className="px-1 text-xs font-semibold text-slate-600 dark:text-slate-300" aria-live="polite">
                   {isKn
@@ -943,7 +963,6 @@ export default function StorefrontPage({
                     : `Showing ${menuGroups.length + visibleBundles.length} results for “${filterText.trim()}”`}
                 </p>
               )}
-            </div>
 
             <HorizontalScrollArrows
               locale={locale}
@@ -1376,6 +1395,18 @@ export default function StorefrontPage({
 
       {!isAuthorizedPreview && (
         <StickyCartBar locale={locale} hasBottomDock={true} storeId={displayStore.id} />
+      )}
+
+      {!isAuthorizedPreview && parchiOpen && (
+        <ParchiScannerModal
+          open={parchiOpen}
+          onClose={() => setParchiOpen(false)}
+          role="buyer"
+          storeId={displayStore.id}
+          storeNameEn={displayStore.name?.en || ''}
+          storeNameKn={displayStore.name?.kn}
+          cityId={displayStore.cityId || ''}
+        />
       )}
 
       {/* BUG-53 Fix: Keep `fixed` outside `.hd-seller-rich` so unlayered `position: relative` never traps the dock */}

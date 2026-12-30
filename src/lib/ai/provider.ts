@@ -256,6 +256,155 @@ export async function generateStructuredJson<T>(options: {
   }
 }
 
+export async function generateVisionJson<T>(options: {
+  systemPrompt: string;
+  userPrompt: string;
+  sourceBuffer: Buffer;
+  sourceMime: string;
+  timeoutMs?: number;
+  maxOutputTokens?: number;
+}): Promise<AiResult<T>> {
+  const cfg = resolveAiProviderConfig();
+  if (!cfg.textConfigured) {
+    return {
+      ok: false,
+      reason: 'aiUnavailable',
+      provider: cfg.provider,
+      message: 'No AI provider API key is configured on the server.',
+    };
+  }
+
+  const timeoutMs = options.timeoutMs ?? 25000;
+  const maxOutputTokens = options.maxOutputTokens ?? 800;
+  const base64Data = options.sourceBuffer.toString('base64');
+
+  try {
+    let rawText = '';
+
+    if (cfg.provider === 'gemini') {
+      const endpoint = `${cfg.baseUrl}/v1beta/models/${encodeURIComponent(cfg.textModel)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(timeoutMs),
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: options.systemPrompt }] },
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  inline_data: {
+                    mime_type: options.sourceMime,
+                    data: base64Data,
+                  },
+                },
+                { text: options.userPrompt },
+              ],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.1,
+            maxOutputTokens,
+            responseMimeType: 'application/json',
+          },
+        }),
+      });
+      if (!res.ok) {
+        return {
+          ok: false,
+          reason: 'upstreamError',
+          provider: cfg.provider,
+          message: `AI provider returned HTTP ${res.status}.`,
+        };
+      }
+      const json = (await res.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      rawText = json.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    } else {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${cfg.apiKey}`,
+      };
+      if (cfg.provider === 'openrouter') {
+        headers['HTTP-Referer'] = (
+          process.env.NEXT_PUBLIC_SITE_URL || 'https://hylodirect.vercel.app'
+        ).trim();
+        headers['X-Title'] = 'HyloDirect';
+      }
+      const res = await fetch(`${cfg.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers,
+        signal: AbortSignal.timeout(timeoutMs),
+        body: JSON.stringify({
+          model: cfg.textModel,
+          temperature: 0.1,
+          max_tokens: maxOutputTokens,
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: options.systemPrompt },
+            {
+              role: 'user',
+              content: [
+                { type: 'text', text: options.userPrompt },
+                {
+                  type: 'image_url',
+                  image_url: { url: `data:${options.sourceMime};base64,${base64Data}` },
+                },
+              ],
+            },
+          ],
+        }),
+      });
+      if (!res.ok) {
+        return {
+          ok: false,
+          reason: 'upstreamError',
+          provider: cfg.provider,
+          message: `AI provider returned HTTP ${res.status}.`,
+        };
+      }
+      const json = (await res.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      rawText = json.choices?.[0]?.message?.content || '';
+    }
+
+    const parsed = extractJsonObject(rawText);
+    if (!parsed || typeof parsed !== 'object') {
+      return {
+        ok: false,
+        reason: 'invalidOutput',
+        provider: cfg.provider,
+        message: 'AI provider did not return valid JSON.',
+      };
+    }
+
+    return {
+      ok: true,
+      data: parsed as T,
+      provider: cfg.provider,
+      model: cfg.textModel,
+    };
+  } catch (err) {
+    if (isTimeoutError(err)) {
+      return {
+        ok: false,
+        reason: 'timeout',
+        provider: cfg.provider,
+        message: 'AI vision request timed out.',
+      };
+    }
+    return {
+      ok: false,
+      reason: 'upstreamError',
+      provider: cfg.provider,
+      message: err instanceof Error ? err.message : 'AI vision request failed.',
+    };
+  }
+}
+
 function extractGeminiImage(payload: unknown): { data: string; mimeType: string } | null {
   if (!payload || typeof payload !== 'object') return null;
   const obj = payload as Record<string, unknown>;
