@@ -41,7 +41,9 @@ import { BundleBuilderModalOrPanel } from '@/components/vendor/BundleBuilderModa
 import { LowCatalogueWarningBanner } from '@/components/vendor/LowCatalogueWarningBanner';
 import { OfferPosterModal } from '@/components/vendor/OfferPosterModal';
 import { SellerBasketTemplatesModal } from '@/components/vendor/SellerBasketTemplatesModal';
-import { ShoppingBasket, Sparkles } from 'lucide-react';
+import { StudioPolishModal } from '@/components/vendor/StudioPolishModal';
+import { TitleCleanupButton } from '@/components/vendor/TitleCleanupButton';
+import { ShoppingBasket, Sparkles, Wand2 } from 'lucide-react';
 import { useVisualViewportHeight } from '@/hooks/useVisualViewportHeight';
 import {
   StickyBulkActionBar,
@@ -97,8 +99,11 @@ export function VendorInventoryManager({
   const tImageSubmissions = useTranslations('imageSubmissions');
   const tPoster = useTranslations('offerPoster');
   const tBasket = useTranslations('usualBaskets');
+  const tStudio = useTranslations('studioPolish');
   const [posterModalOpen, setPosterModalOpen] = useState(false);
   const [basketModalOpen, setBasketModalOpen] = useState(false);
+  const [studioPolishOpen, setStudioPolishOpen] = useState(false);
+  const [studioInitialItem, setStudioInitialItem] = useState<StoreItem | null>(null);
   const [subTab, setSubTab] = useState<'shelf' | 'master' | 'create_sku' | 'bundles' | 'restock'>(initialSubTab);
   const [masterItems, setMasterItems] = useState<MasterItem[]>([]);
   const [storeItems, setStoreItems] = useState<StoreItem[]>([]);
@@ -1524,6 +1529,19 @@ export function VendorInventoryManager({
                 <button
                   type="button"
                   disabled={storeItems.length === 0}
+                  onClick={() => {
+                    setStudioInitialItem(null);
+                    setStudioPolishOpen(true);
+                  }}
+                  aria-label={tStudio('openBtn')}
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl border border-line bg-surface-subtle px-2.5 text-xs font-semibold whitespace-nowrap text-ink transition hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-45 sm:min-h-9"
+                >
+                  <Wand2 className="h-3.5 w-3.5 shrink-0 text-brand dark:text-accent" aria-hidden="true" />
+                  <span className="hidden md:inline">{tStudio('openBtn')}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={storeItems.length === 0}
                   onClick={() => setBasketModalOpen(true)}
                   aria-label={tBasket('sellerOpenBtn')}
                   className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl border border-line bg-surface-subtle px-2.5 text-xs font-semibold whitespace-nowrap text-ink transition hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-45 sm:min-h-9"
@@ -2636,6 +2654,17 @@ export function VendorInventoryManager({
                       : undefined
                   }
                 />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStudioInitialItem(editingItem);
+                    setStudioPolishOpen(true);
+                  }}
+                  className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-brand/25 bg-surface px-3 text-xs font-semibold text-brand transition hover:bg-surface-subtle dark:border-accent/30 dark:text-accent"
+                >
+                  <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="[&:lang(kn)]:leading-[1.4]">{tStudio('polishThisPhotoBtn')}</span>
+                </button>
               </div>
 
               {/* Guided 3-Slot Studio Photo Submission (Admin reviewed before live swap) */}
@@ -2650,6 +2679,21 @@ export function VendorInventoryManager({
                       row.id === editingItem.id ? { ...row, ...patch, imageSubmissionNote: '' } : row
                     )
                   );
+                }}
+              />
+
+              {/* AI Bilingual Title Cleanup (US-26) */}
+              <TitleCleanupButton
+                titleEn={editNameEn}
+                titleKn={editNameKn}
+                brand={editBrand}
+                unit={editUnit}
+                categoryName={categories.find((c) => c.id === editCategoryId)?.name?.en}
+                onApply={(next) => {
+                  setEditNameEn(next.titleEn);
+                  setEditNameKn(next.titleKn);
+                  if (next.brand) setEditBrand(next.brand);
+                  if (next.unit) setEditUnit(next.unit);
                 }}
               />
 
@@ -3146,6 +3190,35 @@ export function VendorInventoryManager({
           onClose={() => setBasketModalOpen(false)}
           store={store}
           items={storeItems}
+        />
+      )}
+
+      {studioPolishOpen && (
+        <StudioPolishModal
+          open={studioPolishOpen}
+          onClose={() => {
+            setStudioPolishOpen(false);
+            setStudioInitialItem(null);
+          }}
+          items={storeItems}
+          initialItem={studioInitialItem}
+          onItemApplied={(storeItemId, imageUrl, images) => {
+            setStoreItems((prev) =>
+              prev.map((row) =>
+                row.id === storeItemId
+                  ? { ...row, imageUrl, images, hasVerifiedImage: true }
+                  : row
+              )
+            );
+            setEditingItem((prev) =>
+              prev && prev.id === storeItemId
+                ? { ...prev, imageUrl, images, hasVerifiedImage: true }
+                : prev
+            );
+            if (editingItem?.id === storeItemId) {
+              setEditImages(images);
+            }
+          }}
         />
       )}
     </StickyContainer>
