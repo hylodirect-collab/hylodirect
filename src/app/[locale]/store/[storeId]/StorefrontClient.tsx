@@ -702,44 +702,43 @@ export default function StorefrontPage({
           </div>
         </div>
       )}
-      {/* Trimmed Decorative Seller Accent Cap + Pure Crisp Identity Body (CR-64) */}
-      <header className="border-b border-line bg-surface">
-        {/* Compact 14px Seller Gradient Accent Cap with Animated 3.5px Top Sheen */}
-        <div
-          aria-hidden="true"
-          className="hd-seller-hero-band hd-border-sheen h-3.5 w-full"
-        />
-
-        {/* Pure Crisp White/Dark Identity Section */}
-        <div className="mx-auto max-w-4xl space-y-2.5 bg-surface px-3.5 pt-3.5 pb-3.5 sm:px-6 sm:pt-4 sm:pb-4">
-          {/* Identity Row: Elevated 54x54 Logo Badge + Badges + Airy Name + Tagline + Clickable Address */}
-          <div className="flex items-start gap-3">
-            {themeLogo ? (
-              <img
-                src={themeLogo}
-                alt={storeDisplayName}
-                className="hd-store-logo-ring h-[54px] w-[54px] shrink-0 rounded-2xl bg-surface object-cover"
-              />
-            ) : (
-              <div
-                className="hd-store-logo-ring flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-2xl bg-brand"
-                style={{ backgroundColor: themeAccent, color: themeAccentFg }}
-              >
-                <StoreIcon className="h-6 w-6" aria-hidden="true" />
-              </div>
-            )}
+      {/* Unified Rich Bold Diagonal Seller-Theme Gradient Hero Header (CR-64) */}
+      <header className="hd-seller-rich rounded-b-3xl shadow-sm">
+        <div className="relative z-10 mx-auto max-w-4xl space-y-3 px-3.5 pt-[calc(1rem+env(safe-area-inset-top))] pb-4 sm:px-6 sm:pt-5 sm:pb-5">
+          {/* Identity Row: Elevated 56x56 White-Backed Logo Badge + Badges + Airy Name + Tagline + Address */}
+          <div className="flex items-start gap-3.5">
+            <div className="hd-rich-logo-badge h-14 w-14 shrink-0 overflow-hidden rounded-2xl">
+              {themeLogo ? (
+                <img
+                  src={themeLogo}
+                  alt={storeDisplayName}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div
+                  className="flex h-full w-full items-center justify-center"
+                  style={{ color: themeAccent }}
+                >
+                  <StoreIcon className="h-6 w-6" aria-hidden="true" />
+                </div>
+              )}
+            </div>
             <div className="min-w-0 flex-1">
-              <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                <span className="hd-store-chip whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold leading-[1.4]">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="hd-rich-frosted whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold leading-[1.4]">
                   {isKn ? verticalMeta.labelKn : verticalMeta.labelEn}
                 </span>
                 <span
                   className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold leading-[1.4] ${
-                    storeAvailability.isOpen
-                      ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300'
-                      : 'bg-rose-100 dark:bg-rose-900/45 text-rose-800 dark:text-rose-300'
+                    storeAvailability.isOpen ? 'hd-band-status-open' : 'hd-band-status-closed'
                   }`}
                 >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      storeAvailability.isOpen ? 'bg-success' : 'bg-accent'
+                    }`}
+                    aria-hidden="true"
+                  />
                   {storeAvailability.isOpen
                     ? isKn
                       ? `ತೆರೆದಿದೆ`
@@ -756,14 +755,14 @@ export default function StorefrontPage({
                       {displayStore.averageRating!.toFixed(1)} ({orderRatingCount})
                     </span>
                   ) : (
-                    <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-surface-subtle px-2.5 py-0.5 text-xs font-semibold leading-[1.4] text-ink-secondary">
+                    <span className="hd-rich-frosted inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold leading-[1.4]">
                       {isKn ? 'ಹೊಸದು' : 'New'}
                     </span>
                   );
                 })()}
               </div>
               <h1
-                className={`font-store-display mt-1.5 text-[20.5px] font-bold tracking-[-0.008em] text-ink ${
+                className={`font-store-display mt-1.5 text-[21px] font-bold tracking-[-0.008em] ${
                   isKn ? 'leading-[1.4]' : 'leading-[1.28]'
                 }`}
               >
@@ -785,7 +784,7 @@ export default function StorefrontPage({
                 return (
                   <div className="mt-1 space-y-0.5">
                     {activeTheme.tagline && (
-                      <p className="text-xs font-medium leading-relaxed text-ink-secondary">
+                      <p className="text-xs font-medium leading-relaxed opacity-95">
                         {activeTheme.tagline}
                       </p>
                     )}
@@ -795,7 +794,7 @@ export default function StorefrontPage({
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={tMaps('openInGoogleMaps')}
-                        className="hd-store-link inline-flex max-w-full items-center gap-1 text-xs font-medium leading-relaxed underline decoration-line-strong underline-offset-2"
+                        className="inline-flex max-w-full items-center gap-1 text-xs font-medium leading-relaxed underline decoration-current/55 underline-offset-2 opacity-95 hover:opacity-100"
                       >
                         <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                         <span className="truncate">{addressText}</span>
@@ -808,7 +807,7 @@ export default function StorefrontPage({
           </div>
 
           {!storeAvailability.isOpen && (
-            <div className="flex items-center gap-2 rounded-xl bg-rose-50/90 dark:bg-rose-950/50 px-3 py-1.5 text-xs font-semibold text-rose-800 dark:text-rose-300">
+            <div className="hd-rich-frosted flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>
                 {isKn
@@ -818,10 +817,10 @@ export default function StorefrontPage({
             </div>
           )}
 
-          {/* Single Compact Horizontal Metadata Rail */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs font-semibold whitespace-nowrap text-ink-secondary tabular-nums [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {/* Frosted Horizontal Metadata Rail */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs font-semibold whitespace-nowrap tabular-nums [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {displayStore.hasOwnDelivery ? (
-              <span className="hd-store-chip inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1">
+              <span className="hd-rich-frosted inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1">
                 <Truck className="h-3.5 w-3.5" />
                 {displayStore.freeDeliveryMinCart > 0
                   ? isKn
@@ -832,19 +831,19 @@ export default function StorefrontPage({
                     : `Delivery ₹${displayStore.deliveryFee}`}
               </span>
             ) : (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line bg-surface-subtle px-2 py-1 text-accent-ink">
+              <span className="hd-rich-frosted inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1">
                 <Truck className="h-3.5 w-3.5" />
                 {isKn ? 'ರನ್ನರ್ ಡೆಲಿವರಿ' : 'Runner Delivery'}
               </span>
             )}
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line bg-surface-subtle px-2 py-1 text-success">
+            <span className="hd-rich-frosted inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1">
               <ShoppingBag className="h-3.5 w-3.5" />
               {isKn
                 ? `ಉಚಿತ ಪಿಕಪ್ ~${displayStore.pickupPrepMinutes} ನಿ.`
                 : `~${displayStore.pickupPrepMinutes}m pickup`}
             </span>
             {displayStore.minOrderValue > 0 && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line bg-surface-subtle px-2 py-1 text-ink-secondary">
+              <span className="hd-rich-frosted inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1">
                 <Clock className="h-3.5 w-3.5" />
                 {isKn ? `ಕನಿಷ್ಠ ₹${displayStore.minOrderValue}` : `Min ₹${displayStore.minOrderValue}`}
               </span>
@@ -1352,50 +1351,52 @@ export default function StorefrontPage({
         <StickyCartBar locale={locale} hasBottomDock={true} storeId={displayStore.id} />
       )}
 
-      {/* CR-64 Floating 1-Row Storefront Bottom Dock */}
+      {/* CR-64 Theme-Colored Floating 1-Row Storefront Bottom Dock */}
       <nav
         aria-label={isKn ? 'ಅಂಗಡಿ ಕ್ರಿಯೆಗಳು' : 'Store actions'}
-        className="hd-store-dock fixed right-3 bottom-[calc(0.65rem+env(safe-area-inset-bottom))] left-3 z-40 mx-auto flex max-w-md items-center justify-between gap-2 rounded-full border border-line/90 bg-surface/95 p-1.5 shadow-lg backdrop-blur-md"
+        className="hd-seller-rich fixed right-3 bottom-[calc(0.65rem+env(safe-area-inset-bottom))] left-3 z-40 mx-auto max-w-md rounded-full p-1.5 shadow-lg"
       >
-        <Link
-          href={`/${locale}/stores`}
-          className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full border border-line-strong bg-surface-subtle px-3.5 text-xs font-semibold leading-[1.4] text-ink transition hover:bg-surface active:scale-[0.97]"
-        >
-          <ArrowLeft className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-          <span>{isKn ? 'ಎಲ್ಲಾ ಮಳಿಗೆಗಳು' : 'All Stores'}</span>
-        </Link>
-
-        <div className="flex shrink-0 items-center gap-1.5">
-          <a
-            href={buildGoogleMapsUrl({
-              googleMapsUrl: displayStore.place?.googleMapsUrl,
-              location: displayStore.place?.location,
-              name: storeDisplayName,
-              address: [displayStore.place?.addressLine, displayStore.place?.landmark]
-                .filter(Boolean)
-                .join(', '),
-              townName: storeCityName,
-            })}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={tMaps('openInGoogleMaps')}
-            title={tMaps('directions')}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface-subtle text-ink transition hover:bg-surface active:scale-[0.96]"
+        <div className="relative z-10 flex items-center justify-between gap-2">
+          <Link
+            href={`/${locale}/stores`}
+            className="hd-rich-pill-white inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-bold leading-[1.4] transition active:scale-[0.97]"
           >
-            <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-          </a>
-          <ShareBloom
-            url={`/${locale}/store/${encodeURIComponent(displayStore.id)}`}
-            title={storeDisplayName}
-            text={
-              activeTheme.tagline ||
-              (isKn
-                ? `HyloDirect ನಲ್ಲಿ ${storeDisplayName} ಸ್ಥಳೀಯ ಉತ್ಪನ್ನಗಳನ್ನು ನೋಡಿ.`
-                : `Shop local products from ${storeDisplayName} on HyloDirect.`)
-            }
-            locale={locale}
-            className="hd-store-dock-share"
-          />
+            <ArrowLeft className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+            <span>{isKn ? 'ಎಲ್ಲಾ ಮಳಿಗೆಗಳು' : 'All Stores'}</span>
+          </Link>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <a
+              href={buildGoogleMapsUrl({
+                googleMapsUrl: displayStore.place?.googleMapsUrl,
+                location: displayStore.place?.location,
+                name: storeDisplayName,
+                address: [displayStore.place?.addressLine, displayStore.place?.landmark]
+                  .filter(Boolean)
+                  .join(', '),
+                townName: storeCityName,
+              })}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={tMaps('openInGoogleMaps')}
+              title={tMaps('directions')}
+              className="hd-rich-frosted inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition hover:opacity-90 active:scale-[0.96]"
+            >
+              <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            </a>
+            <ShareBloom
+              url={`/${locale}/store/${encodeURIComponent(displayStore.id)}`}
+              title={storeDisplayName}
+              text={
+                activeTheme.tagline ||
+                (isKn
+                  ? `HyloDirect ನಲ್ಲಿ ${storeDisplayName} ಸ್ಥಳೀಯ ಉತ್ಪನ್ನಗಳನ್ನು ನೋಡಿ.`
+                  : `Shop local products from ${storeDisplayName} on HyloDirect.`)
+              }
+              locale={locale}
+              className="hd-rich-dock-share"
+            />
+          </div>
         </div>
       </nav>
     </div>

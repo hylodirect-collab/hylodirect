@@ -1435,10 +1435,10 @@ body {
 }
 
 /* ==========================================================================
-   CR-60 Store Cards & Storefront Hero — Crisp Gradient Header Band
+   CR-64 Unified Rich Bold Diagonal Seller-Theme Gradient & Themed Controls
    Strictly driven by inline `--store-accent` & luminance-checked
    `--store-accent-fg` (falls back to platform brand / white).
-   Zero raw hex utilities in TSX; honors prefers-reduced-motion.
+   Zero raw hex utilities in TSX; zero thin top line strips.
    ========================================================================== */
 :root {
   --store-accent: var(--hd-brand);
@@ -1454,127 +1454,82 @@ body {
   line-height: 1.4;
 }
 
-@keyframes topBorderRun {
-  0% {
-    background-position: -140% 0, 0 0;
-  }
-  100% {
-    background-position: 240% 0, 0 0;
-  }
-}
-
-.hd-seller-band,
-.hd-seller-hero-band {
+.hd-seller-rich {
   position: relative;
   overflow: hidden;
-  background-image:
-    linear-gradient(
-      120deg,
-      transparent 28%,
-      rgb(255 255 255 / 14%) 46%,
-      transparent 64%
-    ),
-    linear-gradient(
-      135deg,
-      var(--store-accent) 0%,
-      color-mix(in srgb, var(--store-accent) 78%, #0f172a) 55%,
-      color-mix(in srgb, var(--store-accent) 92%, #000000) 100%
-    );
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--store-accent) 82%, #000000) 0%,
+    var(--store-accent) 44%,
+    color-mix(in srgb, var(--store-accent) 78%, #ffffff) 58%,
+    var(--store-accent) 74%,
+    color-mix(in srgb, var(--store-accent) 82%, #000000) 100%
+  );
   color: var(--store-accent-fg, #ffffff);
 }
 
-/* Subtle diagonally masked micro-dot grid for Storefront hero band */
-.hd-seller-hero-band::before {
+/* Subtle diagonally masked micro-dot texture overlay */
+.hd-seller-rich::before {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
   background-image: radial-gradient(
-    color-mix(in srgb, var(--store-accent-fg, #ffffff) 26%, transparent) 1px,
+    color-mix(in srgb, var(--store-accent-fg, #ffffff) 22%, transparent) 1px,
     transparent 1px
   );
   background-size: 14px 14px;
-  -webkit-mask-image: linear-gradient(135deg, rgb(0 0 0 / 60%) 0%, rgb(0 0 0 / 10%) 50%, rgb(0 0 0 / 48%) 100%);
-  mask-image: linear-gradient(135deg, rgb(0 0 0 / 60%) 0%, rgb(0 0 0 / 10%) 50%, rgb(0 0 0 / 48%) 100%);
+  -webkit-mask-image: linear-gradient(135deg, rgb(0 0 0 / 55%) 0%, rgb(0 0 0 / 12%) 52%, rgb(0 0 0 / 48%) 100%);
+  mask-image: linear-gradient(135deg, rgb(0 0 0 / 55%) 0%, rgb(0 0 0 / 12%) 52%, rgb(0 0 0 / 48%) 100%);
 }
 
-/* Static subtle 3.5px top accent edge on all store bands */
-.hd-seller-band::after,
-.hd-seller-hero-band::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: 3.5px;
-  pointer-events: none;
-  background-image: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--store-accent-fg, #ffffff) 48%, transparent) 0%,
-    color-mix(in srgb, var(--store-accent-fg, #ffffff) 18%, transparent) 55%,
-    transparent 100%
-  );
+.hd-rich-frosted {
+  background-color: color-mix(in srgb, var(--store-accent-fg, #ffffff) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--store-accent-fg, #ffffff) 28%, transparent);
+  color: var(--store-accent-fg, #ffffff);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
-/* Scoped traveling light sheen: ONLY Storefront hero + top 2 open/featured cards */
-.hd-border-sheen::after {
-  background-image:
-    linear-gradient(
-      90deg,
-      transparent 0%,
-      rgb(255 255 255 / 92%) 48%,
-      transparent 100%
-    ),
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--store-accent-fg, #ffffff) 48%, transparent) 0%,
-      color-mix(in srgb, var(--store-accent-fg, #ffffff) 18%, transparent) 60%,
-      transparent 100%
-    );
-  background-size: 42% 100%, 100% 100%;
-  background-repeat: no-repeat;
-  background-position: -140% 0, 0 0;
-  animation: topBorderRun 4.2s ease-in-out infinite;
+.hd-rich-pill-white {
+  background-color: rgb(255 255 255 / 96%);
+  color: color-mix(in srgb, var(--store-accent) 80%, #0f172a);
+  box-shadow: 0 2px 8px -4px rgb(0 0 0 / 28%);
 }
 
-.hd-band-frosted {
-  background-color: var(--hd-surface);
-  border: 1px solid color-mix(in srgb, var(--hd-ink) 12%, transparent);
-  color: var(--hd-ink);
-  box-shadow: 0 1px 3px rgb(15 23 42 / 14%);
+.hd-rich-pill-white:hover {
+  background-color: #ffffff;
 }
 
-:is(.dark) .hd-band-frosted {
-  background-color: var(--hd-surface-subtle);
-  border-color: var(--hd-line-strong);
-  color: var(--hd-ink);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 34%);
-}
-
-.hd-seller-hero-band button.hd-band-frosted-share {
+.hd-seller-rich button.hd-rich-dock-share {
   min-height: 2.5rem;
   min-width: 2.5rem;
-  background-color: var(--hd-surface);
-  border: 1px solid color-mix(in srgb, var(--hd-ink) 12%, transparent);
-  color: var(--hd-ink);
-  box-shadow: 0 1px 3px rgb(15 23 42 / 14%);
+  background-color: color-mix(in srgb, var(--store-accent-fg, #ffffff) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--store-accent-fg, #ffffff) 28%, transparent);
+  color: var(--store-accent-fg, #ffffff);
+  box-shadow: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
-:is(.dark) .hd-seller-hero-band button.hd-band-frosted-share {
-  background-color: var(--hd-surface-subtle);
-  border-color: var(--hd-line-strong);
-  color: var(--hd-ink);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 34%);
+.hd-seller-rich button.hd-rich-dock-share:hover {
+  background-color: color-mix(in srgb, var(--store-accent-fg, #ffffff) 28%, transparent);
 }
 
 .hd-band-status-open {
-  background-color: rgb(255 255 255 / 94%);
+  background-color: rgb(220 252 231 / 96%);
   color: #065f46;
 }
 
 .hd-band-status-closed {
   background-color: rgb(15 23 42 / 72%);
   color: #f8fafc;
+}
+
+.hd-rich-logo-badge {
+  background-color: #ffffff;
+  border: 1.5px solid rgb(255 255 255 / 92%);
+  box-shadow: 0 6px 14px -6px rgb(0 0 0 / 32%);
 }
 
 .hd-store-chip {
@@ -1623,17 +1578,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hd-border-sheen::after {
-    animation: none;
-    background-position: 0 0, 0 0;
-    background-image: linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--store-accent-fg, #ffffff) 48%, transparent) 0%,
-      color-mix(in srgb, var(--store-accent-fg, #ffffff) 18%, transparent) 100%
-    );
-    background-size: 100% 100%;
-  }
-
   .hd-dock-sheet-enter {
     animation: none;
   }
@@ -1650,23 +1594,6 @@ body {
     scroll-behavior: auto !important;
     transition: none !important;
   }
-}
-
-/* ==========================================================================
-   CR-64 Storefront Floating Bottom Dock Share Button Override
-   Matches high-contrast semantic surface tokens on Light & Dark modes.
-   ========================================================================== */
-.hd-store-dock button.hd-store-dock-share {
-  min-height: 2.5rem;
-  min-width: 2.5rem;
-  background-color: var(--hd-surface-subtle);
-  border: 1px solid var(--hd-line-strong);
-  color: var(--hd-ink);
-  box-shadow: none;
-}
-
-.hd-store-dock button.hd-store-dock-share:hover {
-  background-color: var(--hd-surface);
 }
 
 /* ==========================================================================
