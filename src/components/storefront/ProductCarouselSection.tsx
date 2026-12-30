@@ -65,8 +65,8 @@ export function ProductCarouselSection({
         <div
           className={
             compactGrid
-              ? 'grid grid-cols-3 gap-1.5 sm:gap-3 lg:grid-cols-4'
-              : 'grid grid-cols-2 gap-2 min-[390px]:grid-cols-3 sm:gap-3 lg:grid-cols-4'
+              ? 'grid grid-cols-3 gap-x-2 gap-y-4 sm:gap-3 lg:grid-cols-4'
+              : 'grid grid-cols-2 gap-x-3 gap-y-4 min-[390px]:grid-cols-3 sm:gap-4 lg:grid-cols-4'
           }
         >
           {items.map((item) => (
@@ -88,7 +88,7 @@ export function ProductCarouselSection({
       ) : (
         <HorizontalScrollArrows
           locale={locale}
-          scrollClassName="flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1.5 sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-4"
+          scrollClassName="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1.5 sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-4"
         >
           {items.map((item) => (
             <DiscoveryProductCard

@@ -1351,51 +1351,53 @@ export default function StorefrontPage({
         <StickyCartBar locale={locale} hasBottomDock={true} storeId={displayStore.id} />
       )}
 
-      {/* CR-64 Theme-Colored Floating 1-Row Storefront Bottom Dock */}
+      {/* BUG-53 Fix: Keep `fixed` outside `.hd-seller-rich` so unlayered `position: relative` never traps the dock */}
       <nav
         aria-label={isKn ? 'ಅಂಗಡಿ ಕ್ರಿಯೆಗಳು' : 'Store actions'}
-        className="hd-seller-rich fixed right-3 bottom-[calc(0.65rem+env(safe-area-inset-bottom))] left-3 z-40 mx-auto max-w-md rounded-full p-1.5 shadow-lg"
+        className="pointer-events-none fixed right-3 bottom-[calc(0.65rem+env(safe-area-inset-bottom))] left-3 z-40 mx-auto max-w-md"
       >
-        <div className="relative z-10 flex items-center justify-between gap-2">
-          <Link
-            href={`/${locale}/stores`}
-            className="hd-rich-pill-white inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-bold leading-[1.4] transition active:scale-[0.97]"
-          >
-            <ArrowLeft className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-            <span>{isKn ? 'ಎಲ್ಲಾ ಮಳಿಗೆಗಳು' : 'All Stores'}</span>
-          </Link>
-
-          <div className="flex shrink-0 items-center gap-1.5">
-            <a
-              href={buildGoogleMapsUrl({
-                googleMapsUrl: displayStore.place?.googleMapsUrl,
-                location: displayStore.place?.location,
-                name: storeDisplayName,
-                address: [displayStore.place?.addressLine, displayStore.place?.landmark]
-                  .filter(Boolean)
-                  .join(', '),
-                townName: storeCityName,
-              })}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={tMaps('openInGoogleMaps')}
-              title={tMaps('directions')}
-              className="hd-rich-frosted inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition hover:opacity-90 active:scale-[0.96]"
+        <div className="hd-seller-rich pointer-events-auto rounded-full p-1.5 shadow-lg">
+          <div className="relative z-10 flex items-center justify-between gap-2">
+            <Link
+              href={`/${locale}/stores`}
+              className="hd-rich-pill-white inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-bold leading-[1.4] transition active:scale-[0.97]"
             >
-              <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            </a>
-            <ShareBloom
-              url={`/${locale}/store/${encodeURIComponent(displayStore.id)}`}
-              title={storeDisplayName}
-              text={
-                activeTheme.tagline ||
-                (isKn
-                  ? `HyloDirect ನಲ್ಲಿ ${storeDisplayName} ಸ್ಥಳೀಯ ಉತ್ಪನ್ನಗಳನ್ನು ನೋಡಿ.`
-                  : `Shop local products from ${storeDisplayName} on HyloDirect.`)
-              }
-              locale={locale}
-              className="hd-rich-dock-share"
-            />
+              <ArrowLeft className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+              <span>{isKn ? 'ಎಲ್ಲಾ ಮಳಿಗೆಗಳು' : 'All Stores'}</span>
+            </Link>
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              <a
+                href={buildGoogleMapsUrl({
+                  googleMapsUrl: displayStore.place?.googleMapsUrl,
+                  location: displayStore.place?.location,
+                  name: storeDisplayName,
+                  address: [displayStore.place?.addressLine, displayStore.place?.landmark]
+                    .filter(Boolean)
+                    .join(', '),
+                  townName: storeCityName,
+                })}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={tMaps('openInGoogleMaps')}
+                title={tMaps('directions')}
+                className="hd-rich-frosted inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition hover:opacity-90 active:scale-[0.96]"
+              >
+                <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              </a>
+              <ShareBloom
+                url={`/${locale}/store/${encodeURIComponent(displayStore.id)}`}
+                title={storeDisplayName}
+                text={
+                  activeTheme.tagline ||
+                  (isKn
+                    ? `HyloDirect ನಲ್ಲಿ ${storeDisplayName} ಸ್ಥಳೀಯ ಉತ್ಪನ್ನಗಳನ್ನು ನೋಡಿ.`
+                    : `Shop local products from ${storeDisplayName} on HyloDirect.`)
+                }
+                locale={locale}
+                className="hd-rich-dock-share"
+              />
+            </div>
           </div>
         </div>
       </nav>

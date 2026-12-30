@@ -193,120 +193,69 @@ function ShelfProductTile({
       : null;
 
   return (
-    <article className="group flex w-[156px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-[var(--hd-surface)] shadow-2xs transition hover:border-[var(--hd-shelf-accent,var(--hd-navy))]/45 motion-reduce:transition-none min-[375px]:w-[168px] sm:w-[188px]">
-      <Link
-        href={productHref}
-        prefetch
-        onClick={() => {
-          trackView();
-          if (onQuickPreview) {
-            // Allow normal navigation; quick preview stays on dedicated trigger
-          }
-        }}
-        className="relative block bg-slate-50/90 dark:bg-slate-800/80 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--hd-shelf-accent,var(--hd-navy))]"
-      >
-        <div className="relative flex aspect-square w-full items-center justify-center p-2.5">
+    <article className="group flex w-[42%] shrink-0 snap-start flex-col bg-transparent sm:w-[152px]">
+      {/* Compact Image Frame + Floating + Add / - qty + Control (CR-66) */}
+      <div className="relative mb-3">
+        <Link
+          href={productHref}
+          prefetch
+          onClick={() => {
+            trackView();
+            if (onQuickPreview) {
+              // Allow normal navigation; quick preview stays on dedicated trigger
+            }
+          }}
+          className="relative flex h-[112px] w-full items-center justify-center overflow-hidden rounded-2xl border border-line bg-surface p-2 transition hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:h-[120px]"
+        >
           <SmoothImage
             src={resolveProductImage(item.imageUrl, 'medium')}
             fallbackSrc={DEFAULT_PRODUCT_PLACEHOLDER}
             alt={displayName}
-            className="h-full w-full rounded-xl"
+            className="h-full w-full"
             imageClassName="object-contain transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           />
-        </div>
 
-        {shelfKind === 'newInTown' ? (
-          <span className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-0.5 whitespace-nowrap rounded-md bg-[var(--hd-saffron)] px-1.5 py-0.5 text-[10px] font-extrabold leading-tight text-[var(--hd-navy-deep)] dark:text-blue-200 shadow-2xs">
-            <Sparkles className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-            {t('newBadge')}
-          </span>
-        ) : shelfKind === 'fastAcceptance' && acceptancePct !== null ? (
-          <span
-            className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-0.5 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[10px] font-extrabold leading-tight shadow-2xs"
-            style={{
-              backgroundColor: 'var(--hd-shelf-accent, var(--hd-navy))',
-              color: 'var(--hd-shelf-accent-fg, #FFFFFF)',
-            }}
-          >
-            <ShieldCheck className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-            {t('fastBadge', { rate: acceptancePct })}
-          </span>
-        ) : item.discountPercent > 0 ? (
-          <span className="pointer-events-none absolute top-2 left-2 whitespace-nowrap rounded-md bg-emerald-700 px-1.5 py-0.5 text-[10px] font-extrabold leading-tight text-white shadow-2xs">
-            {item.discountPercent}% {isKn ? 'ರಿಯಾಯಿತಿ' : 'OFF'}
-          </span>
-        ) : null}
-      </Link>
-
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-2.5">
-        <Link
-          href={productHref}
-          onClick={trackView}
-          className="block min-w-0 focus-visible:outline-2 focus-visible:outline-[var(--hd-navy)]"
-        >
-          <h3
-            title={displayName}
-            className="line-clamp-2 min-h-[2.25rem] text-xs font-extrabold leading-snug text-slate-950 dark:text-slate-50 group-hover:text-[var(--hd-navy)] dark:group-hover:text-blue-300 sm:text-sm"
-          >
-            {displayName}
-          </h3>
-        </Link>
-
-        {!hideStoreLabel && (
-          <div className="flex min-w-0 items-center justify-between gap-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-            <span className="inline-flex min-w-0 items-center gap-1 truncate">
-              <Store className="h-3 w-3 shrink-0 text-[var(--hd-navy)] dark:text-blue-300" aria-hidden="true" />
-              <span className="truncate">{storeName}</span>
+          {shelfKind === 'newInTown' ? (
+            <span className="pointer-events-none absolute top-1.5 left-1.5 inline-flex items-center gap-0.5 whitespace-nowrap rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-bold leading-tight text-ink">
+              <Sparkles className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+              {t('newBadge')}
             </span>
-            {typeof item.pickupPrepMinutes === 'number' && item.pickupPrepMinutes > 0 && (
-              <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
-                <Clock3 className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-                {t('prepBadge', { mins: item.pickupPrepMinutes })}
-              </span>
-            )}
-          </div>
-        )}
-
-        <div className="flex min-h-[1.375rem] items-center gap-1.5">
-          {showUnit ? (
-            <span className="max-w-full truncate whitespace-nowrap rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[11px] font-bold text-slate-700 dark:text-slate-300">
-              {unitLabel}
+          ) : shelfKind === 'fastAcceptance' && acceptancePct !== null ? (
+            <span
+              className="pointer-events-none absolute top-1.5 left-1.5 inline-flex items-center gap-0.5 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[10px] font-bold leading-tight"
+              style={{
+                backgroundColor: 'var(--hd-shelf-accent, var(--hd-brand))',
+                color: 'var(--hd-shelf-accent-fg, #FFFFFF)',
+              }}
+            >
+              <ShieldCheck className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+              {t('fastBadge', { rate: acceptancePct })}
+            </span>
+          ) : item.discountPercent > 0 ? (
+            <span className="pointer-events-none absolute top-1.5 left-1.5 whitespace-nowrap rounded-md bg-success px-1.5 py-0.5 text-[10px] font-bold leading-tight text-white tabular-nums">
+              {item.discountPercent}% {isKn ? 'ರಿಯಾಯಿತಿ' : 'OFF'}
             </span>
           ) : null}
-        </div>
+        </Link>
 
-        <div className="mt-auto space-y-2 border-t border-slate-100 dark:border-slate-800 pt-2">
-          <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0">
-            <span className="whitespace-nowrap text-sm font-extrabold text-slate-950 dark:text-slate-50 tabular-nums">
-              ₹{item.sellingPrice}
-            </span>
-            {item.mrp > item.sellingPrice && (
-              <span className="whitespace-nowrap text-[11px] font-medium text-slate-500 dark:text-slate-400 line-through tabular-nums">
-                ₹{item.mrp}
-              </span>
-            )}
-          </div>
-
+        {/* Floating + Add / - qty + Pill overlapping bottom-right corner */}
+        <div className="absolute -bottom-2.5 right-1.5 z-10">
           {!item.storeIsOpen ? (
-            <span className="inline-flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-xl bg-slate-100 dark:bg-slate-800 px-2 text-xs font-bold text-slate-700 dark:text-slate-300">
+            <span className="inline-flex h-7 items-center whitespace-nowrap rounded-full border border-line bg-surface-subtle px-2.5 text-[11px] font-semibold text-muted shadow-xs">
               {t('closed')}
             </span>
           ) : !item.inStock || item.stockQty === 0 ? (
-            <button
-              type="button"
-              disabled
-              className="inline-flex min-h-[44px] w-full cursor-not-allowed items-center justify-center whitespace-nowrap rounded-xl bg-rose-50 dark:bg-rose-950/40 px-2 text-xs font-bold text-rose-800 dark:text-rose-300 opacity-90"
-            >
+            <span className="inline-flex h-7 items-center whitespace-nowrap rounded-full border border-danger/30 bg-danger-surface px-2.5 text-[11px] font-semibold text-danger shadow-xs">
               {t('soldOut')}
-            </button>
+            </span>
           ) : qty > 0 ? (
             <div
               role="group"
               aria-live="polite"
               aria-label={t('inCartAria', { count: qty })}
-              className="flex min-h-[44px] w-full items-center justify-between rounded-xl shadow-2xs"
+              className="flex h-7 items-center rounded-full shadow-xs"
               style={{
-                backgroundColor: 'var(--hd-shelf-accent, var(--hd-navy))',
+                backgroundColor: 'var(--hd-shelf-accent, var(--hd-brand))',
                 color: 'var(--hd-shelf-accent-fg, #FFFFFF)',
               }}
             >
@@ -318,11 +267,11 @@ function ShelfProductTile({
                   e.stopPropagation();
                   updateQty(item.id, -1);
                 }}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-l-xl transition hover:opacity-85 active:scale-95 motion-reduce:transition-none motion-reduce:transform-none"
+                className="flex h-7 w-7 items-center justify-center rounded-l-full transition hover:opacity-85 active:scale-95"
               >
-                <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                <Minus className="h-3 w-3" strokeWidth={2.25} aria-hidden="true" />
               </button>
-              <span className="min-w-[1.25rem] text-center text-xs font-extrabold tabular-nums">
+              <span className="min-w-[1.1rem] text-center text-xs font-bold tabular-nums">
                 {qty}
               </span>
               <button
@@ -333,9 +282,9 @@ function ShelfProductTile({
                   e.stopPropagation();
                   updateQty(item.id, 1);
                 }}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-xl transition hover:opacity-85 active:scale-95 motion-reduce:transition-none motion-reduce:transform-none"
+                className="flex h-7 w-7 items-center justify-center rounded-r-full transition hover:opacity-85 active:scale-95"
               >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <Plus className="h-3 w-3" strokeWidth={2.25} aria-hidden="true" />
               </button>
             </div>
           ) : (
@@ -343,17 +292,67 @@ function ShelfProductTile({
               type="button"
               onClick={handleAdd}
               aria-label={t('addAria', { name: displayName, unit: unitLabel || item.unit || 'item' })}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 whitespace-nowrap rounded-xl px-3 text-xs font-extrabold shadow-2xs transition hover:opacity-90 active:scale-95 motion-reduce:transition-none motion-reduce:transform-none"
+              className="inline-flex h-7 items-center justify-center gap-0.5 whitespace-nowrap rounded-full border bg-surface px-2.5 text-xs font-bold shadow-xs transition hover:bg-surface-subtle active:scale-95"
               style={{
-                backgroundColor: 'var(--hd-shelf-accent, var(--hd-navy))',
-                color: 'var(--hd-shelf-accent-fg, #FFFFFF)',
+                borderColor: 'var(--hd-shelf-accent, var(--hd-brand))',
+                color: 'var(--hd-shelf-accent, var(--hd-brand))',
               }}
             >
-              <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="whitespace-nowrap">{t('add')}</span>
+              <Plus className="h-3 w-3 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+              <span>{t('add')}</span>
             </button>
           )}
         </div>
+      </div>
+
+      {/* Clean 3-line Text Stack Below Image */}
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 px-0.5">
+        <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0">
+          <span className="whitespace-nowrap text-sm font-bold leading-tight text-ink tabular-nums">
+            ₹{item.sellingPrice}
+          </span>
+          {item.mrp > item.sellingPrice && (
+            <span className="whitespace-nowrap text-[11px] font-medium leading-tight text-muted line-through tabular-nums">
+              ₹{item.mrp}
+            </span>
+          )}
+        </div>
+
+        <Link
+          href={productHref}
+          onClick={trackView}
+          className="block min-w-0 focus-visible:outline-2 focus-visible:outline-brand"
+        >
+          <h3
+            title={displayName}
+            className={`line-clamp-2 text-xs font-semibold text-ink group-hover:text-brand dark:group-hover:text-info ${
+              isKn ? 'leading-[1.4]' : 'leading-snug'
+            }`}
+          >
+            {displayName}
+          </h3>
+        </Link>
+
+        {showUnit && (
+          <p className="truncate text-[11px] font-medium leading-tight text-muted tabular-nums">
+            {unitLabel}
+          </p>
+        )}
+
+        {!hideStoreLabel && (
+          <div className="mt-0.5 flex min-w-0 items-center justify-between gap-1 text-[11px] font-medium text-ink-secondary">
+            <span className="inline-flex min-w-0 items-center gap-1 truncate">
+              <Store className="h-3 w-3 shrink-0 text-muted" aria-hidden="true" />
+              <span className="truncate">{storeName}</span>
+            </span>
+            {typeof item.pickupPrepMinutes === 'number' && item.pickupPrepMinutes > 0 && (
+              <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[10px] font-semibold text-success tabular-nums">
+                <Clock3 className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                {t('prepBadge', { mins: item.pickupPrepMinutes })}
+              </span>
+            )}
+          </div>
+        )}
       </div>
     </article>
   );
@@ -481,7 +480,7 @@ export function PersonalizedShelvesSection({
 
           <HorizontalScrollArrows
             locale={locale}
-            scrollClassName="flex w-full max-w-full snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-smooth pb-1 motion-reduce:scroll-auto"
+            scrollClassName="flex w-full max-w-full snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-1 motion-reduce:scroll-auto"
           >
             {shelf.items.map((item) => (
               <ShelfProductTile
