@@ -854,38 +854,65 @@ export default function StorefrontPage({
 
       <div ref={headerSentinelRef} aria-hidden="true" className="h-px w-full" />
 
-      {/* Sticky Search Bar + Category Pills (Stays pinned when store details collapse) */}
-      <div
-        className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-2xs"
-        style={{ borderBottomColor: `${themeAccent}33` }}
-      >
-        <div className="mx-auto max-w-4xl space-y-2 px-3.5 py-2 sm:px-6">
-          {headerCollapsed && (
-            <div className="flex items-center justify-between gap-2 motion-safe:transition-opacity">
-              <div className="flex min-w-0 items-center gap-2">
-                <Link
-                  href={`/${locale}`}
-                  aria-label={isKn ? 'ಎಲ್ಲಾ ಮಳಿಗೆಗಳು' : 'All Stores'}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-subtle text-brand hover:bg-info-surface dark:text-info"
+      {/* Sticky Compact Gradient Header (CR-67) + Search Bar + Category Pills */}
+      <div className="sticky top-0 z-30">
+        {/* Smoothly revealed Rich Bold diagonal seller-theme sticky bar (never shares element with `sticky`) */}
+        <div
+          aria-hidden={!headerCollapsed}
+          className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            headerCollapsed ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div
+              className={`hd-seller-rich shadow-sm transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:transform-none ${
+                headerCollapsed
+                  ? 'translate-y-0 opacity-100'
+                  : 'pointer-events-none -translate-y-2 opacity-0'
+              }`}
+            >
+              <div className="relative z-10 mx-auto flex max-w-4xl items-center justify-between gap-2.5 px-3.5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:px-6">
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <Link
+                    href={`/${locale}/stores`}
+                    tabIndex={headerCollapsed ? 0 : -1}
+                    aria-label={isKn ? 'ಎಲ್ಲಾ ಮಳಿಗೆಗಳು' : 'All Stores'}
+                    className="hd-rich-frosted flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition hover:opacity-90 active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+                  >
+                    <ArrowLeft className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+                  </Link>
+                  <span
+                    className={`font-store-display truncate text-sm font-bold tracking-[-0.005em] ${
+                      isKn ? 'leading-[1.4]' : 'leading-[1.3]'
+                    }`}
+                  >
+                    {storeDisplayName}
+                  </span>
+                </div>
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold leading-none ${
+                    storeAvailability.isOpen ? 'hd-band-status-open' : 'hd-band-status-closed'
+                  }`}
                 >
-                  <ArrowLeft className="h-4 w-4" />
-                </Link>
-                <span className="truncate text-xs font-semibold leading-[1.5] text-ink">
-                  {storeDisplayName}
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      storeAvailability.isOpen ? 'bg-success' : 'bg-accent'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  {storeAvailability.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open') : isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
                 </span>
               </div>
-              <span
-                className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold leading-[1.5] ${
-                  storeAvailability.isOpen
-                    ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300'
-                    : 'bg-rose-100 dark:bg-rose-900/45 text-rose-800 dark:text-rose-300'
-                }`}
-              >
-                {storeAvailability.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open') : isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
-              </span>
             </div>
-          )}
+          </div>
+        </div>
 
+        {/* Sticky In-Store Search & Category Jump Bar */}
+        <div
+          className="border-b border-line bg-surface/95 backdrop-blur-md shadow-2xs"
+          style={{ borderBottomColor: `${themeAccent}33` }}
+        >
+          <div className="mx-auto max-w-4xl space-y-2 px-3.5 py-2 sm:px-6">
           {/* Sticky In-Store Search & Category Jump Bar */}
           <div className="space-y-2">
             <div>
@@ -997,6 +1024,7 @@ export default function StorefrontPage({
               ))}
             </HorizontalScrollArrows>
           </div>
+        </div>
         </div>
       </div>
 
