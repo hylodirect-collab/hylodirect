@@ -582,6 +582,7 @@
     "b6Desc": "Keep 100% profit on every order.",
     "footerLine": "Built for local shopkeepers · Direct UPI · 0% commission",
     "claimedBanner": "Claiming store: {name} — sign in to prefill your store onboarding.",
+    "claimInvalidOrExpired": "This store claim link is invalid or has expired. Your entered details are still safe — reopen the latest invite link from HyloDirect support to continue.",
     "referralBanner": "Referral code {code} applied — reward activates after store approval.",
     "onboardingReadyNew": "Register as a Seller on HyloDirect",
     "onboardingReadyExisting": "Complete Your Store Registration",

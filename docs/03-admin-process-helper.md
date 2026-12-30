@@ -193,7 +193,7 @@ Follow **least privilege**:
 > **Current Code Status:** **Partial** — automatic dues accrual and auto-pause work; settlement API/UI is **Planned**.
 
 1. **How Dues Accrue:**
-   - Every delivered/completed order adds **3% of pre-discount `itemsSubtotal`** + platform `deliveryFee` (if `deliveryFeeOwner === 'PLATFORM'`) to `stores/{storeId}.duesBalance` and logs an immutable `ledger_entries` row.
+   - Every delivered/completed order logs an immutable `ledger_entries` row adding commission (`platform_settings/global.commissionRate`, default **0%**) + platform `deliveryFee` (if `deliveryFeeOwner === 'PLATFORM'`) to `stores/{storeId}.duesBalance`.
    - At **80%** of `maxPendingDuesInr` (default ₹2,000 / ₹2,500), the seller sees an amber warning banner.
    - At **100%** (₹2,500), `isPausedForDues` becomes `true` and the store is hidden from shoppers.
 2. **Pilot Workaround for Settlement (Until Settlement API Ships):**

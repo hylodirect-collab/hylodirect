@@ -114,14 +114,14 @@
 ### 2.4 Configurable Platform Commission, Global Dark Mode & Kannada Admin Parity
 - **Goal:** Move hardcoded business numbers to `platform_settings` and finish bilingual/theme polish.
 - **Exact Files / Collections Touched:**
-  - `src/lib/orders/order-lifecycle.server.ts` (replace hardcoded `0.03` with `platformSettings.commissionRate`)
+  - `src/lib/orders/order-lifecycle.server.ts` (reads `platformSettings.commissionRate`, defaulting safely to `0`)
   - `src/lib/platform/settings.server.ts` & `src/components/admin/PlatformSettingsManager.tsx`
   - `src/lib/platform/plans.server.ts` (configurable grace days instead of hardcoded `3`)
   - `src/components/vendor/VendorPlanAndReferralCard.tsx` (bilingual WhatsApp share text)
   - `src/components/common/HyloTrustFooter.tsx`, `src/app/[locale]/account/page.tsx` (expose `ThemeModeSwitch` beyond store pages)
   - `messages/{en,kn}.json` + `src/components/admin/*` (incremental Kannada translation of Admin UI)
 - **Step-by-Step Tasks:**
-  1. Move commission rate (`0.03`), grace days (`3`), and referral coupon expiry (`60`) into `platform_settings` / `platform_config`.
+  1. Move commission rate (`0` default under 0% Commission policy), grace days (`3`), and referral coupon expiry (`60`) into `platform_settings` / `platform_config`.
   2. Add Kannada copy for `VendorPlanAndReferralCard.tsx` WhatsApp share message and `VendorOrdersQueue.tsx` buttons.
   3. Gradually migrate inline `isKn` strings and Admin labels into `messages/{en,kn}.json`.
 - **Effort:** **M–L** | **Dependencies:** None.

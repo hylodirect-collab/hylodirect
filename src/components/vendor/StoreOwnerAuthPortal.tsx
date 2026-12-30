@@ -62,7 +62,12 @@ import { mapAuthError } from '@/lib/auth/auth-errors';
 import { clientAuth } from '@/lib/firebase/client';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import { captureReferralCodeFromQuery, registerPendingReferralIfPresent } from '@/lib/referrals/client';
-import { getClaimedLeadPrefill, saveClaimedLeadPrefill } from '@/lib/leads/claim-client';
+import {
+  clearClaimedLeadPrefill,
+  getClaimedLeadPrefill,
+  saveClaimedLeadPrefill,
+  saveClaimedLeadToken,
+} from '@/lib/leads/claim-client';
 import type { ClaimedLeadPrefill } from '@/types/seller-lead';
 
 type AuthEntryTab = 'seller' | 'owner';
@@ -201,6 +206,10 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
   const [capturedRefCode, setCapturedRefCode] = useState<string | null>(null);
   const [claimedStoreName, setClaimedStoreName] = useState<string | null>(null);
   const [banner, setBanner] = useState<SellerBannerState>({ type: 'idle' });
+  const claimInvalidMsgRef = useRef(t('claimInvalidOrExpired'));
+  useEffect(() => {
+    claimInvalidMsgRef.current = t('claimInvalidOrExpired');
+  }, [t]);
 
   // Verify signed lead-claim links directly on canonical /vendor (absorbed from legacy /partner)
   useEffect(() => {
@@ -211,14 +220,16 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
       return;
     }
 
+    const parsedExp = Number(expParam);
+    const cleanPlaceId = placeIdParam || '';
     let active = true;
     void fetch('/api/v1/partner/claim-lead', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         leadId: leadIdParam,
-        placeId: placeIdParam || '',
-        exp: Number(expParam),
+        placeId: cleanPlaceId,
+        exp: parsedExp,
         sig: sigParam,
       }),
     })
@@ -231,19 +242,29 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
         if (!active) return;
         if (res.ok && json?.ok && json.prefill) {
           saveClaimedLeadPrefill(json.prefill);
+          saveClaimedLeadToken({
+            leadId: json.prefill.leadId,
+            placeId: cleanPlaceId,
+            exp: parsedExp,
+            sig: sigParam,
+          });
           setClaimedStoreName(json.prefill.name);
         } else {
+          clearClaimedLeadPrefill();
+          setClaimedStoreName(null);
           setBanner({
             type: 'error',
-            message: json?.error || 'Could not verify this store claim link.',
+            message: claimInvalidMsgRef.current,
           });
         }
       })
       .catch(() => {
         if (active) {
+          clearClaimedLeadPrefill();
+          setClaimedStoreName(null);
           setBanner({
             type: 'error',
-            message: 'Could not verify this store claim link right now.',
+            message: claimInvalidMsgRef.current,
           });
         }
       });
@@ -725,9 +746,19 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
             </div>
 
             {banner.type === 'info' && (
-              <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium leading-[1.4] text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-                <span>{banner.message}</span>
+                <span className="min-w-0 break-words">{banner.message}</span>
+              </div>
+            )}
+
+            {banner.type === 'error' && (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs font-medium leading-[1.4] text-rose-900 dark:border-rose-700/70 dark:bg-rose-950/50 dark:text-rose-200"
+              >
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+                <span className="min-w-0 break-words">{banner.message}</span>
               </div>
             )}
 

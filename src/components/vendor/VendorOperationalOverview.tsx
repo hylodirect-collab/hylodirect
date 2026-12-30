@@ -1090,19 +1090,21 @@ export function VendorOperationalOverview({
                               : isKn ? 'ದಿನಾಂಕ ಲಭ್ಯವಿಲ್ಲ' : 'Date unavailable'}
                           </p>
                         </div>
-                        <p className="shrink-0 text-sm font-extrabold text-slate-900 dark:text-slate-100">
-                          ₹{Number(entry.totalAddedDues ?? 0).toLocaleString('en-IN')}
+                        <p className="shrink-0 text-sm font-extrabold tabular-nums text-slate-900 dark:text-slate-100">
+                          ₹{(Number.isFinite(Number(entry.totalAddedDues)) ? Math.max(0, Number(entry.totalAddedDues)) : 0).toLocaleString('en-IN')}
                         </p>
                       </div>
-                      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
-                        <span>Fee ₹{Number(entry.commissionDue ?? 0).toLocaleString('en-IN')}</span>
+                      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-slate-600 dark:text-slate-300">
                         <span>
-                          Delivery ₹{Number(entry.platformDeliveryDue ?? 0).toLocaleString('en-IN')}
+                          Fee ₹{(Number.isFinite(Number(entry.commissionDue)) ? Math.max(0, Number(entry.commissionDue)) : 0).toLocaleString('en-IN')}
+                        </span>
+                        <span>
+                          Delivery ₹{(Number.isFinite(Number(entry.platformDeliveryDue)) ? Math.max(0, Number(entry.platformDeliveryDue)) : 0).toLocaleString('en-IN')}
                         </span>
                         {entry.duesBalanceAfter !== undefined && (
                           <span>
                             {isKn ? 'ಉಳಿಕೆ' : 'Balance'} ₹
-                            {Number(entry.duesBalanceAfter).toLocaleString('en-IN')}
+                            {(Number.isFinite(Number(entry.duesBalanceAfter)) ? Number(entry.duesBalanceAfter) : 0).toLocaleString('en-IN')}
                           </span>
                         )}
                       </div>

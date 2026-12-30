@@ -152,7 +152,7 @@ Open the **Orders** tab. New orders show a badge count and use short sequential 
 Open the **Home** tab to see your **Platform Dues** progress bar.
 
 - **How Dues Work:** Each delivered or completed order adds:
-  - **3% platform fee** on the item subtotal (before coupons).
+  - **0% platform commission** on the item subtotal (defaults to `0%`; any future override is read safely from platform settings).
   - Plus any **platform delivery fee** (only if a HyloDirect runner was used).
 - **Warning at 80%:** When your pending dues reach **80%** of your limit (default limit is **₹2,500**, so warning starts at **₹2,000**), the bar turns amber.
 - **Auto-Pause at 100% (₹2,500):** If dues hit the full limit, your shop is **paused automatically** and hidden from shoppers until settled.

@@ -18,7 +18,22 @@ import {
 
 type OrderData = FirebaseFirestore.DocumentData;
 
-const PLATFORM_COMMISSION_RATE = 0.03;
+const DEFAULT_PLATFORM_COMMISSION_RATE = 0;
+
+function safeNonNegativeAmount(value: unknown): number {
+  const num = Number(value ?? 0);
+  return Number.isFinite(num) && num > 0 ? num : 0;
+}
+
+function safeCommissionRate(value: unknown): number {
+  if (value === undefined || value === null || value === '') {
+    return DEFAULT_PLATFORM_COMMISSION_RATE;
+  }
+  const rate = Number(value);
+  return Number.isFinite(rate) && rate >= 0 && rate <= 1
+    ? rate
+    : DEFAULT_PLATFORM_COMMISSION_RATE;
+}
 
 function toMillis(value: unknown): number {
   if (value && typeof value === 'object' && 'toMillis' in value) {
@@ -177,18 +192,22 @@ export async function postOrderDuesInTransaction(
   }
 
   const storeRef = adminDb.collection('stores').doc(String(order.storeId || ''));
-  const storeSnap = await tx.get(storeRef);
+  const [storeSnap, platformSettings] = await Promise.all([
+    tx.get(storeRef),
+    getPlatformSettings(),
+  ]);
   const storeData = storeSnap.exists ? storeSnap.data()! : {};
-  const subtotal = Number(order.itemsSubtotal || 0);
-  const commissionDue = Math.round(subtotal * PLATFORM_COMMISSION_RATE);
+  const subtotal = safeNonNegativeAmount(order.itemsSubtotal);
+  const commissionRate = safeCommissionRate(platformSettings.commissionRate);
+  const commissionDue = Math.max(0, Math.round(subtotal * commissionRate));
   const platformDeliveryDue =
-    order.deliveryFeeOwner === 'PLATFORM' ? Number(order.deliveryFee || 0) : 0;
+    order.deliveryFeeOwner === 'PLATFORM' ? safeNonNegativeAmount(order.deliveryFee) : 0;
   const totalAddedDues = commissionDue + platformDeliveryDue;
-  const currentDues = Number(storeData.duesBalance || 0);
+  const currentDues = safeNonNegativeAmount(storeData.duesBalance);
   const nextDues = currentDues + totalAddedDues;
-  const maxPendingDuesInr = Number(
-    (await getPlatformSettings()).storeSuspensionRules?.maxPendingDuesInr ?? 2500
-  );
+  const maxPendingDuesRaw = Number(platformSettings.storeSuspensionRules?.maxPendingDuesInr ?? 2500);
+  const maxPendingDuesInr =
+    Number.isFinite(maxPendingDuesRaw) && maxPendingDuesRaw >= 0 ? maxPendingDuesRaw : 2500;
   const shouldPause = maxPendingDuesInr > 0 && nextDues >= maxPendingDuesInr;
 
   const spentReferralCredit =

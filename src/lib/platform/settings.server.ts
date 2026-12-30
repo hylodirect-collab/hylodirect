@@ -29,6 +29,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   trashRetentionDays: 30,
   sessionDurationDays: 7,
   platformFeeInr: 0,
+  commissionRate: 0,
   launchAnimation: {
     enabled: true,
     mode: 'auto',
@@ -106,6 +107,15 @@ export const getPlatformSettings = unstable_cache(
         Number.isFinite(Number(raw.platformFeeInr)) && Number(raw.platformFeeInr) >= 0 && Number(raw.platformFeeInr) <= 100
           ? Number(raw.platformFeeInr)
           : DEFAULT_PLATFORM_SETTINGS.platformFeeInr,
+      commissionRate:
+        raw.commissionRate !== undefined &&
+        raw.commissionRate !== null &&
+        raw.commissionRate !== '' &&
+        Number.isFinite(Number(raw.commissionRate)) &&
+        Number(raw.commissionRate) >= 0 &&
+        Number(raw.commissionRate) <= 1
+          ? Number(raw.commissionRate)
+          : DEFAULT_PLATFORM_SETTINGS.commissionRate,
       launchAnimation: {
         enabled:
           typeof (raw.launchAnimation as { enabled?: unknown } | undefined)?.enabled === 'boolean'

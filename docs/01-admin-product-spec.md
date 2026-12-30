@@ -122,7 +122,7 @@ Across list-heavy Admin sections (`MasterItemManager`, `CategoriesManager`, `Use
 ### 2.10 Order Payment Verification, Referral Offset & Atomic Dues Ledger — Implemented
 - **Order Payment Verification (`orders.paymentVerification`):** Preserves `orders.paymentStatus` (`PAY_AFTER_ACCEPTANCE`, `UPI_REQUESTED`, etc.) while tracking additive verification state (`UNPAID` → `MARKED_PAID` with optional `utrLast4` → `VERIFIED` by `storeOwnerUid`/Admin only; direct UPI deep-links validate store UPI format; `CASH` allowed only when `allowCashOnPickup` is true on self-pickup).
 - **Atomic Referral Offset & Refund:** Customer orders `>= ₹149` can reserve `referralCreditUsed` (capped by `min(walletBalance, maxPerOrder, floor(subtotal * 0.20))`). Credit settles atomically **once** at `ACCEPTED` (re-checking `walletBalance >= referralCreditUsed` to block concurrent double-spend, posting credit to `ledger_entries`/`stores.duesBalance` or `planCreditBalance`), and refunds atomically on `REJECTED` / `CANCELLED` / `AUTO_CANCELLED` before `COMPLETED`.
-- **Order Dues Accrual:** Automatically appends immutable records to `ledger_entries` whenever an order hits `DELIVERED`, `COMPLETED`, or auto-complete timeout (`PLATFORM_COMMISSION_RATE = 0.03` + `deliveryFee` if `deliveryFeeOwner === 'PLATFORM'`).
+- **Order Dues Accrual:** Automatically appends immutable records to `ledger_entries` whenever an order hits `DELIVERED`, `COMPLETED`, or auto-complete timeout (`commissionRate` from `platform_settings/global`, defaulting to `0` under HyloDirect's locked **0% Commission** policy, + `deliveryFee` if `deliveryFeeOwner === 'PLATFORM'`).
 - **Dynamic Auto-Pause Threshold:** Always reads `getPlatformSettings().storeSuspensionRules.maxPendingDuesInr` (default **₹2,500**, never hardcoded ₹500). When `nextDues >= maxPendingDuesInr`, sets `stores/{storeId}.isPausedForDues = true`.
 - **Seller Dues Settlement Proof & Admin Queue:** Sellers pay via **"Pay HyloDirect via UPI"** (`tn=DUES-<storeId>`) and submit 12-digit UTRs (`POST /api/v1/vendor/payments`, global duplicate `409 DUPLICATE_UTR` guard via `seller_payment_utrs`, max 5/hour/store). Admin approval (`AdminPaymentsQueue` → `PATCH /api/v1/admin/payments`) atomically credits `ledger_entries`, updates `stores.duesBalance`, auto-clears `isPausedForDues` when `< maxPendingDuesInr`, writes `admin_audit_logs`, notifies the seller, and invalidates caches.
 
@@ -239,7 +239,7 @@ flowchart TD
 
     Tx --> Idemp{"order.duesPostedAt set<br/>OR ledger_entries exists<br/>for orderId?"}
     Idemp -- "Yes" --> Skip["No-Op (Idempotent Return)"]
-    Idemp -- "No" --> Calc["Calculate Dues:<br/>commissionDue = round(itemsSubtotal * 0.03)<br/>platformDeliveryDue = deliveryFee if PLATFORM else 0<br/>totalAddedDues = commissionDue + platformDeliveryDue"]
+    Idemp -- "No" --> Calc["Calculate Dues:<br/>commissionDue = round(itemsSubtotal * commissionRate /* default 0 */)<br/>platformDeliveryDue = deliveryFee if PLATFORM else 0<br/>totalAddedDues = commissionDue + platformDeliveryDue"]
 
     Calc --> Update["nextDues = currentDues + totalAddedDues<br/>Write ledger_entries/{autoId}<br/>Update order.duesPostedAt"]
     Update --> Warn{"nextDues >= 80% of<br/>maxPendingDuesInr?"}
@@ -312,4 +312,4 @@ flowchart TD
 | Admin Kannada localization | **Partial** | Language switcher exists in Admin header, but most admin screens are English-only. |
 | Customer risk strike dismissal UI/API | **Partial** | `dismissCustomerRiskIncident()` helper exists in `customer-risk.server.ts`, unused by any route/UI. |
 | Email & SMS notification channels | **Stubbed** | Preferences UI/API persist `email`/`sms` toggles, but dispatcher only sends **in-app + FCM Web Push**. |
-| Configurable platform commission % | **Planned** | Hardcoded at `0.03` (3% of pre-discount subtotal) in `order-lifecycle.server.ts`. |
+| Configurable platform commission % | **Implemented** | Reads `platform_settings/global.commissionRate` in `order-lifecycle.server.ts`, defaulting safely to `0` (0% Commission policy; `[0, 1]` bounds). |

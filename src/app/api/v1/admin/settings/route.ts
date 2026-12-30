@@ -302,6 +302,14 @@ export async function PUT(req: NextRequest) {
       );
     }
 
+    const commissionRate = Number(body.commissionRate ?? current.commissionRate ?? 0);
+    if (!Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 1) {
+      return NextResponse.json(
+        { error: 'Commission rate must be a decimal between 0 and 1.' },
+        { status: 400 }
+      );
+    }
+
     const rawCustomerOrderRestrictions =
       body.customerOrderRestrictions ?? current.customerOrderRestrictions;
     if (!isRecord(rawCustomerOrderRestrictions)) {
@@ -438,6 +446,7 @@ export async function PUT(req: NextRequest) {
       trashRetentionDays,
       sessionDurationDays,
       platformFeeInr,
+      commissionRate,
       launchAnimation: nextLaunchAnimation,
       policyOverrides: nextPolicyOverrides,
       footerCreditCopy:
@@ -520,6 +529,7 @@ export async function PUT(req: NextRequest) {
       'trashRetentionDays',
       'sessionDurationDays',
       'platformFeeInr',
+      'commissionRate',
       'launchAnimation',
       'policyOverrides',
       'footerCreditCopy',

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -38,7 +39,12 @@ import { GoogleMapsPlaceImporter, type ImportedGooglePlace } from '@/components/
 import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
 import { UpiQrUploadField } from '@/components/vendor/UpiQrUploadField';
 import { apiFetch } from '@/lib/api/client';
-import { clearClaimedLeadPrefill, getClaimedLeadPrefill } from '@/lib/leads/claim-client';
+import {
+  clearClaimedLeadPrefill,
+  clearClaimedLeadToken,
+  getClaimedLeadPrefill,
+  getClaimedLeadToken,
+} from '@/lib/leads/claim-client';
 import {
   evaluateNonGstEligibility,
   extractPincodeFromAddress,
@@ -107,6 +113,7 @@ const BUSINESS_TYPES: Array<{ id: NonGstBusinessType; en: string; kn: string }> 
 
 export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
   const isKn = locale === 'kn';
+  const tAuth = useTranslations('sellerAuth');
   const { config: publicConfig, ready: publicConfigReady } = usePublicConfig();
   const fulfillmentSettings = publicConfig.fulfillment;
   const defaultStoreSetup = useMemo<SellerStoreSetupDraft>(
@@ -166,6 +173,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
   const [eligibility, setEligibility] = useState<EligibilityDeclarationDraft>(DEFAULT_ELIGIBILITY);
 
   const [storeSetup, setStoreSetup] = useState<SellerStoreSetupDraft>(defaultStoreSetup);
+  const [leadClaimToken, setLeadClaimToken] = useState<{ exp: number; sig: string } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
 
@@ -358,8 +366,22 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
         }
         if (sSetup && sSetup.storeNameEn) {
           setStoreSetup({ ...defaultStoreSetupRef.current, ...sSetup });
+          const existingLeadId =
+            typeof sSetup.claimedLeadId === 'string' ? sSetup.claimedLeadId.trim() : '';
+          if (existingLeadId) {
+            const storedToken = getClaimedLeadToken(existingLeadId);
+            setLeadClaimToken(
+              storedToken ? { exp: storedToken.exp, sig: storedToken.sig } : null
+            );
+          } else {
+            setLeadClaimToken(null);
+          }
         } else if (claimed && !sSetup?.storeNameEn) {
           const digits10 = claimed.phoneE164.replace(/\D/g, '').slice(-10);
+          const storedToken = getClaimedLeadToken(claimed.leadId);
+          setLeadClaimToken(
+            storedToken ? { exp: storedToken.exp, sig: storedToken.sig } : null
+          );
           setStoreSetup({
             ...defaultStoreSetupRef.current,
             ...(sSetup || {}),
@@ -373,7 +395,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
             placePhone: digits10 || claimed.phoneE164 || undefined,
             vertical: claimed.vertical || undefined,
             claimedLeadId: claimed.leadId,
-            claimedPlaceId: claimed.placeId || undefined,
+            claimedPlaceId: storedToken ? storedToken.placeId : claimed.placeId || undefined,
             ...(typeof claimed.lat === 'number' && typeof claimed.lng === 'number'
               ? {
                   location: { lat: claimed.lat, lng: claimed.lng },
@@ -382,6 +404,16 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
               : {}),
           });
         } else if (sSetup) {
+          const existingLeadId =
+            typeof sSetup.claimedLeadId === 'string' ? sSetup.claimedLeadId.trim() : '';
+          if (existingLeadId) {
+            const storedToken = getClaimedLeadToken(existingLeadId);
+            setLeadClaimToken(
+              storedToken ? { exp: storedToken.exp, sig: storedToken.sig } : null
+            );
+          } else {
+            setLeadClaimToken(null);
+          }
           setStoreSetup({
             ...defaultStoreSetupRef.current,
             ...sSetup,
@@ -390,11 +422,13 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
               : {}),
           });
         } else if (pendingSignup?.shopName) {
+          setLeadClaimToken(null);
           setStoreSetup({
             ...defaultStoreSetupRef.current,
             storeNameEn: pendingSignup.shopName,
           });
         } else {
+          setLeadClaimToken(null);
           setStoreSetup((prev) => ({
             ...defaultStoreSetupRef.current,
             ...prev,
@@ -820,7 +854,22 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
     setSubmitting(true);
     setErrorMsg(null);
     try {
-      const payload = buildCurrentDraftPayload(5);
+      const basePayload = buildCurrentDraftPayload(5);
+      const activeClaimLeadId =
+        typeof storeSetup.claimedLeadId === 'string' ? storeSetup.claimedLeadId.trim() : '';
+      const effectiveClaimToken = activeClaimLeadId
+        ? leadClaimToken ?? getClaimedLeadToken(activeClaimLeadId)
+        : null;
+      const payload =
+        activeClaimLeadId && effectiveClaimToken
+          ? {
+              ...basePayload,
+              leadClaimToken: {
+                exp: effectiveClaimToken.exp,
+                sig: effectiveClaimToken.sig,
+              },
+            }
+          : basePayload;
       const res = await apiFetch('/api/v1/seller/onboarding', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -836,6 +885,11 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
       } | null;
 
       if (!res.ok || !data?.ok) {
+        if (data?.code === 'INVALID_LEAD_CLAIM_TOKEN') {
+          clearClaimedLeadToken();
+          setLeadClaimToken(null);
+          throw new Error(tAuth('claimInvalidOrExpired'));
+        }
         const message =
           data?.code === 'DUPLICATE_STORE'
             ? isKn
@@ -855,6 +909,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
         window.localStorage.removeItem(draftStorageKey);
       }
       clearClaimedLeadPrefill();
+      setLeadClaimToken(null);
 
       setCompletedWelcome({
         storeName: data.store?.name?.en || storeSetup.storeNameEn,
@@ -1029,10 +1084,10 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
       {errorMsg && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 text-xs font-semibold text-rose-800 dark:text-rose-300"
+          className="flex items-start gap-2.5 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs font-medium leading-[1.4] text-rose-900 dark:border-rose-700/70 dark:bg-rose-950/50 dark:text-rose-200"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-          <span>{errorMsg}</span>
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+          <span className="min-w-0 break-words">{errorMsg}</span>
         </div>
       )}
 

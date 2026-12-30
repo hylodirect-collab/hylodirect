@@ -148,6 +148,8 @@ export interface PlatformSettings {
   trashRetentionDays?: number;
   sessionDurationDays?: number;
   platformFeeInr?: number;
+  /** Decimal commission rate on order item subtotal (0 = 0%, 0.03 = 3%). */
+  commissionRate?: number;
   launchAnimation?: LaunchAnimationConfig;
   policyOverrides?: PolicyOverridesConfig;
   footerCreditCopy?: string;

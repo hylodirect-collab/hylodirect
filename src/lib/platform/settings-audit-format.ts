@@ -31,6 +31,7 @@ const FIELD_LABEL_MAP: Record<string, string> = {
   trashRetentionDays: 'Trash Retention (Days)',
   sessionDurationDays: 'Persistent Session Duration (Days)',
   platformFeeInr: 'Customer Platform Fee (₹)',
+  commissionRate: 'Platform Commission Rate (0 = 0%)',
   allowedImageMimeTypes: 'Allowed Image MIME Types',
   enabled: 'Launch Animation Enabled',
   mode: 'Launch Motion Mode',
