@@ -1996,5 +1996,29 @@
     "cancel": "Cancel",
     "saving": "Saving...",
     "confirmSave": "Confirm & Publish"
+  },
+  "selfActivatingTowns": {
+    "emptyHeading": "No shops are live in {town} yet — we're onboarding local stores.",
+    "emptySub": "Get notified when your town goes live, or invite a trusted local shop to join first.",
+    "contactPlaceholder": "Phone number or email for launch alert",
+    "notifyBtn": "Notify me when {town} launches",
+    "notifySaving": "Saving...",
+    "notifySaved": "You're on the list! We'll alert you when {town} goes live.",
+    "notifyError": "Could not save your launch alert request.",
+    "whatsappInviteText": "Join HyloDirect in {town} and start taking local orders at 0% commission!",
+    "inviteShopBtn": "Invite a Local Shop",
+    "registerShopBtn": "Register Your Shop",
+    "launchPartnerBanner": "{remaining} of {total} Launch Partner spots left in {town} ({plan} plan)",
+    "planGrowth": "Growth",
+    "planPower": "Power",
+    "demandTitle": "Town Demand",
+    "demandSubtitle": "Top 25 towns ranked by waiting buyer interest.",
+    "demandRefresh": "Refresh town demand",
+    "demandError": "Could not load town demand.",
+    "demandEmpty": "No town interest requests recorded yet.",
+    "statusLive": "Live",
+    "statusOpen": "Open for Sellers",
+    "demandWaiting": "{count} waiting",
+    "demandShops": "{count} shops"
   }
 }

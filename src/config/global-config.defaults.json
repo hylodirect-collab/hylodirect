@@ -84,7 +84,22 @@
       "stampCards"
     ],
     "promoEndsAt": null,
-    "showPilotBadge": true
+    "showPilotBadge": true,
+    "openStatewideRegistration": true,
+    "minSellersToStartTownClock": 1,
+    "townPromoDefault": {
+      "enabled": true,
+      "promoPlan": "growth",
+      "mode": "both",
+      "firstNSellers": 20,
+      "launchWindowDays": 90,
+      "grantDurationType": "rolling_from_approval",
+      "rollingFreeDays": 90
+    },
+    "emptyTownBuyerActions": {
+      "notifyMeEnabled": true,
+      "inviteShopWhatsappEnabled": true
+    }
   },
   "portalUi": {
     "defaultLocale": "en",

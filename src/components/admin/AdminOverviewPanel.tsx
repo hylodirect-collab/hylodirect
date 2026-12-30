@@ -15,6 +15,7 @@ import {
 import { apiFetch } from '@/lib/api/client';
 import { formatInr } from '@/lib/format/currency';
 import type { CityConfig } from '@/types/admin';
+import { TownDemandCard } from '@/components/admin/TownDemandCard';
 import { ChartSkeleton, DashboardCardSkeleton, PageSectionSkeleton } from '@/components/common/HyloSkeletons';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 
@@ -655,6 +656,8 @@ export function AdminOverviewPanel({
               </div>
             </section>
           </div>
+
+          <TownDemandCard />
         </>
       )}
     </div>

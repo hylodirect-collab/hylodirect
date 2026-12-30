@@ -7,6 +7,7 @@ import { apiFetch } from '@/lib/api/client';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloActionLoader } from '@/components/common/HyloLoaders';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
+import { LaunchPartnerBanner } from '@/components/vendor/LaunchPartnerBanner';
 import { SellerPaymentProofSheet } from '@/components/vendor/SellerPaymentProofSheet';
 import { isLaunchPromoActive, type CanonicalConfigPlanKey } from '@/lib/config/globalConfigSchema';
 import { formatInr } from '@/lib/format/currency';
@@ -421,6 +422,9 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
           <span>{tPay('payHyloViaUpi')}</span>
         </button>
       </div>
+
+      {/* Launch Partner Promo Banner */}
+      {store.cityId && <LaunchPartnerBanner townId={store.cityId} />}
 
       {/* Plan Comparison Cards with Progressive Budget-Scaled Glow */}
       {loading ? (

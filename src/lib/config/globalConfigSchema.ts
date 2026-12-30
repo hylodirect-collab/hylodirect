@@ -77,6 +77,25 @@ export const globalPlanConfigSchema = z
   })
   .strict();
 
+export const townPromoConfigSchema = z
+  .object({
+    enabled: z.boolean(),
+    promoPlan: z.enum(['growth', 'power']),
+    mode: z.enum(['first_n_sellers', 'days_from_town_launch', 'both']),
+    firstNSellers: z.number().int().finite().min(1).max(500),
+    launchWindowDays: z.number().int().finite().min(1).max(365),
+    grantDurationType: z.enum(['fixed_town_end', 'rolling_from_approval']),
+    rollingFreeDays: z.number().int().finite().min(1).max(365),
+  })
+  .strict();
+
+export const emptyTownBuyerActionsSchema = z
+  .object({
+    notifyMeEnabled: z.boolean(),
+    inviteShopWhatsappEnabled: z.boolean(),
+  })
+  .strict();
+
 export const globalConfigSchema = z
   .object({
     schemaVersion: z.literal(1),
@@ -102,6 +121,10 @@ export const globalConfigSchema = z
         pilotFreeFeatures: z.array(z.enum(GLOBAL_FEATURE_KEYS)).max(GLOBAL_FEATURE_KEYS.length),
         promoEndsAt: isoTimestampSchema.nullable(),
         showPilotBadge: z.boolean(),
+        openStatewideRegistration: z.boolean(),
+        minSellersToStartTownClock: z.number().int().finite().min(1).max(20),
+        townPromoDefault: townPromoConfigSchema,
+        emptyTownBuyerActions: emptyTownBuyerActionsSchema,
       })
       .strict(),
     portalUi: z
@@ -234,6 +257,8 @@ export function pickPublicGlobalConfig(
     launch: {
       ...src.launch,
       pilotFreeFeatures: [...src.launch.pilotFreeFeatures],
+      townPromoDefault: { ...src.launch.townPromoDefault },
+      emptyTownBuyerActions: { ...src.launch.emptyTownBuyerActions },
     },
     portalUi: { ...src.portalUi },
   };

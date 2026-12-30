@@ -13,7 +13,10 @@ import {
 } from '@/lib/cache/firestore-cache.server';
 import { notifyAdminsStoreEvent } from '@/lib/notifications/admin-alerts.server';
 import { sanitizeDeliveryLocation } from '@/lib/location/delivery-pin';
+import { getGlobalConfig } from '@/lib/config/globalConfig.server';
 import { getFulfillmentSettings } from '@/lib/platform/fulfillment-settings.server';
+import { isValidKarnatakaPin, normalizeKarnatakaTown } from '@/lib/towns/karnataka';
+import { ensureTownDoc } from '@/lib/towns/towns.server';
 import { getPhoneOtpVerificationSettings } from '@/lib/platform/verification-settings.server';
 import { getConfiguredCloudinaryCloudName, isTrustedCloudinaryUrl } from '@/lib/payments/upi';
 import { verifyLeadClaimToken } from '@/lib/leads/claim-token.server';
@@ -513,15 +516,30 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    const cityId = (storeSetup.cityId || 'shiggaon').trim();
-    const citySnap = await adminDb.collection('cities').doc(cityId).get();
-    if (!citySnap.exists || citySnap.get('isActive') !== true) {
-      return NextResponse.json(
-        { error: 'Please choose an active city for your store.', code: 'INVALID_CITY' },
-        { status: 400 }
-      );
-    }
+    const globalConfig = await getGlobalConfig();
+    const rawCityInput = (storeSetup.cityId || '').trim();
     const cleanPincode = String(storeSetup.pincode || '').replace(/\D/g, '');
+    const normTown = normalizeKarnatakaTown({
+      townId: rawCityInput,
+      townName: rawCityInput,
+      pinCode: cleanPincode,
+    });
+    const cityId = normTown.townId || rawCityInput.toLowerCase();
+    const citySnap = cityId ? await adminDb.collection('cities').doc(cityId).get() : null;
+    const isActiveCity = Boolean(citySnap && citySnap.exists && citySnap.get('isActive') === true);
+    if (!isActiveCity) {
+      if (!globalConfig.launch.openStatewideRegistration || !normTown.valid || !isValidKarnatakaPin(cleanPincode)) {
+        return NextResponse.json(
+          { error: 'Please choose an active city or valid Karnataka town and PIN code.', code: 'INVALID_CITY' },
+          { status: 400 }
+        );
+      }
+      await ensureTownDoc(cityId, {
+        name: normTown.name,
+        district: normTown.district,
+        pinCode: cleanPincode,
+      });
+    }
     if (!/^\d{6}$/.test(cleanPincode)) {
       return NextResponse.json(
         { error: 'Please enter a valid 6-digit store pincode.', code: 'INVALID_PINCODE' },

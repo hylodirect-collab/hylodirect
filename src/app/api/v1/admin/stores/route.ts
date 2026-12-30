@@ -12,6 +12,10 @@ import {
   revalidateCacheTags,
   storeTag,
 } from '@/lib/cache/firestore-cache.server';
+import { getGlobalConfig } from '@/lib/config/globalConfig.server';
+import { normalizeKarnatakaTown } from '@/lib/towns/karnataka';
+import { evaluateTownApprovalTransition, type TownClockState } from '@/lib/towns/launch-promo';
+import { TOWNS_COLLECTION } from '@/lib/towns/towns.server';
 import {
   bumpPublicConfigVersion,
   deriveStoreApprovalStatus,
@@ -365,9 +369,10 @@ export async function PATCH(req: NextRequest) {
     const internalNote =
       typeof body.internalNote === 'string' ? body.internalNote.trim().slice(0, 500) : '';
 
-    const [settings, referralConfig] = await Promise.all([
+    const [settings, referralConfig, globalConfig] = await Promise.all([
       getPlatformSettings(),
       action === 'APPROVE' ? getCachedReferralConfig() : Promise.resolve(null),
+      action === 'APPROVE' ? getGlobalConfig() : Promise.resolve(null),
     ]);
     const targetStatus = ACTION_TO_STATUS[action as Exclude<StoreAction, 'EDIT_STORE'>];
     const nowIso = new Date().toISOString();
@@ -447,6 +452,52 @@ export async function PATCH(req: NextRequest) {
                 referredUid: ownerUid,
                 event: 'STORE_APPROVED',
                 config: referralConfig,
+              })
+            : null;
+
+        // Read towns/{townId} before any writes for atomic town clock + first-N promo slot grant.
+        const shouldEvalTownPromo =
+          action === 'APPROVE' &&
+          Boolean(globalConfig) &&
+          store.isApproved !== true;
+        const rawTargetCityId =
+          pendingChanges && typeof pendingChanges.cityId === 'string' && pendingChanges.cityId.trim()
+            ? pendingChanges.cityId.trim()
+            : oldCityId;
+        const normTown = normalizeKarnatakaTown({
+          townId: rawTargetCityId,
+          townName: rawTargetCityId,
+        });
+        const promoTownId = normTown.townId || rawTargetCityId.toLowerCase();
+        const townRef = shouldEvalTownPromo
+          ? adminDb.collection(TOWNS_COLLECTION).doc(promoTownId)
+          : null;
+        const townSnap = townRef ? await tx.get(townRef) : null;
+        const townTransition =
+          shouldEvalTownPromo && globalConfig && townRef
+            ? evaluateTownApprovalTransition({
+                town: (() => {
+                  const td = townSnap && townSnap.exists ? townSnap.data() || {} : {};
+                  return {
+                    townId: promoTownId,
+                    name: typeof td.name === 'string' && td.name ? td.name : normTown.name,
+                    district: typeof td.district === 'string' ? td.district : normTown.district,
+                    state: 'Karnataka',
+                    status: td.status === 'live' ? 'live' : 'open_for_sellers',
+                    launchedAt: typeof td.launchedAt === 'string' ? td.launchedAt : null,
+                    activeStoreCount: Math.max(0, Math.floor(Number(td.activeStoreCount) || 0)),
+                    promoSlotsClaimed: Math.max(0, Math.floor(Number(td.promoSlotsClaimed) || 0)),
+                    launchPromoOverride:
+                      td.launchPromoOverride && typeof td.launchPromoOverride === 'object'
+                        ? (td.launchPromoOverride as TownClockState['launchPromoOverride'])
+                        : null,
+                  };
+                })(),
+                storeAlreadyApproved: store.isApproved === true,
+                storeAlreadyGranted: Boolean(store.launchPromoGranted),
+                promoDefault: globalConfig.launch.townPromoDefault,
+                minSellersToStartTownClock: globalConfig.launch.minSellersToStartTownClock,
+                nowIso,
               })
             : null;
 
@@ -591,6 +642,7 @@ export async function PATCH(req: NextRequest) {
                   pendingChanges: null,
                   pendingChangesMeta: null,
                   hasPendingChanges: false,
+                  ...(townTransition?.storePromoPatch ? townTransition.storePromoPatch : {}),
                 }
               : {}),
             storeVersion: nextVersion,
@@ -633,6 +685,21 @@ export async function PATCH(req: NextRequest) {
             nowIso,
             storeId,
           });
+        }
+
+        if (townRef && townTransition) {
+          const td = townSnap && townSnap.exists ? townSnap.data() || {} : {};
+          tx.set(
+            townRef,
+            {
+              name: typeof td.name === 'string' && td.name ? td.name : normTown.name || promoTownId,
+              district: typeof td.district === 'string' ? td.district : normTown.district || '',
+              state: 'Karnataka',
+              ...townTransition.nextTownState,
+              ...(townSnap && townSnap.exists ? {} : { interestCount: 0, createdAt: nowIso }),
+            },
+            { merge: true }
+          );
         }
 
         tx.set(adminDb.collection('admin_audit_logs').doc(), {

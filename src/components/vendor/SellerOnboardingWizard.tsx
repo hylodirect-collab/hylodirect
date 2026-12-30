@@ -36,7 +36,9 @@ import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { GstinAssistanceDrawer } from '@/components/vendor/GstinAssistanceDrawer';
 import { GoogleMapsPlaceImporter, type ImportedGooglePlace } from '@/components/vendor/GoogleMapsPlaceImporter';
+import { LaunchPartnerBanner } from '@/components/vendor/LaunchPartnerBanner';
 import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
+import { KARNATAKA_TOWNS } from '@/lib/towns/karnataka';
 import { UpiQrUploadField } from '@/components/vendor/UpiQrUploadField';
 import { apiFetch } from '@/lib/api/client';
 import {
@@ -1853,16 +1855,35 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                 onChange={(cityId) => setStoreSetup({ ...storeSetup, cityId })}
                 title={isKn ? 'ನಗರ ಆಯ್ಕೆಮಾಡಿ' : 'Select city'}
                 searchable
-                options={
-                  cities.length === 0
-                    ? [{ value: 'shiggaon', label: 'Shiggaon (ಶಿಗ್ಗಾಂವ್)' }]
-                    : cities.map((city) => ({
-                        value: city.id,
-                        label: `${city.name?.en || city.id}${city.name?.kn ? ` (${city.name.kn})` : ''}`,
-                      }))
-                }
+                options={(() => {
+                  const seen = new Set<string>();
+                  const merged: Array<{ value: string; label: string }> = [];
+                  for (const city of cities) {
+                    const key = city.id.trim().toLowerCase();
+                    if (!key || seen.has(key)) continue;
+                    seen.add(key);
+                    merged.push({
+                      value: city.id,
+                      label: `${city.name?.en || city.id}${city.name?.kn ? ` (${city.name.kn})` : ''}`,
+                    });
+                  }
+                  for (const kt of KARNATAKA_TOWNS) {
+                    if (seen.has(kt.townId)) continue;
+                    seen.add(kt.townId);
+                    merged.push({
+                      value: kt.townId,
+                      label: `${kt.name} — ${kt.district}`,
+                    });
+                  }
+                  return merged;
+                })()}
                 className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100"
               />
+              {storeSetup.cityId && (
+                <div className="mt-2">
+                  <LaunchPartnerBanner townId={storeSetup.cityId} />
+                </div>
+              )}
             </div>
 
             <div>

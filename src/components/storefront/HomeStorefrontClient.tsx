@@ -49,6 +49,7 @@ import {
   type HomeCategoryLabels,
   type HomeCategoryTile,
 } from '@/lib/catalog/home-category-tiles';
+import { EmptyTownLaunchCard } from '@/components/storefront/EmptyTownLaunchCard';
 import { StoreDirectoryCard, type StorePopularPreview } from '@/components/storefront/StoreDirectoryCard';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { useCart } from '@/components/customer/CartProvider';
@@ -1290,7 +1291,12 @@ export function HomeStorefrontClient({
                 })}
               </HorizontalScrollArrows>
 
-              {filteredStores.length === 0 ? (
+              {bundle && bundle.stores.length === 0 ? (
+                <EmptyTownLaunchCard
+                  townId={selectedCityId}
+                  townName={activeCityName}
+                />
+              ) : filteredStores.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 text-center">
                   <Store className="mx-auto h-8 w-8 text-slate-400" aria-hidden="true" />
                   <p className="mt-2 text-sm font-bold leading-[1.5] text-ink">
