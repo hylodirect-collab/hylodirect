@@ -7,6 +7,12 @@ import { validateCouponEligibility } from '@/lib/offers/coupon-engine';
 import { evaluateOfferActiveWindow } from '@/lib/offers/coupon-active';
 import { computeDeliveryPricing } from '@/lib/orders/pricing';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
+import { resolveEffectivePlan } from '@/lib/plans/entitlements';
+import {
+  computeClosedLoopLoyaltyDiscount,
+  normalizeLoyaltyConfigForPlan,
+} from '@/lib/loyalty/stamp-cards';
+import { getLoyaltyCardRef } from '@/lib/loyalty/stamp-cards.server';
 import { logServerEvent } from '@/lib/observability/logger.server';
 import { getFulfillmentSettings } from '@/lib/platform/fulfillment-settings.server';
 import { notifyOrderParticipants } from '@/lib/notifications/dispatcher.server';
@@ -52,6 +58,7 @@ interface CreateOrderBody {
   pincode?: string;
   couponCode?: string;
   referralCreditUsed?: number;
+  applyStampReward?: boolean;
   paymentMethod?: OrderPaymentMethod;
   items: Array<{ storeItemId: string; qty: number; isCombo?: boolean; bundleId?: string }>;
 }
@@ -762,10 +769,14 @@ export async function POST(req: NextRequest) {
           };
         }
 
-        const [txStoreSnap, customerRiskSnap, txUserSnap] = await Promise.all([
+        const loyaltyCardRef = body.applyStampReward
+          ? getLoyaltyCardRef(body.storeId, decoded.uid)
+          : null;
+        const [txStoreSnap, customerRiskSnap, txUserSnap, txLoyaltyCardSnap] = await Promise.all([
           tx.get(storeRef),
           tx.get(customerRiskRef),
           tx.get(buyerUserRef),
+          loyaltyCardRef ? tx.get(loyaltyCardRef) : Promise.resolve(null),
         ]);
 
         if (!txStoreSnap.exists) {
@@ -1074,8 +1085,55 @@ export async function POST(req: NextRequest) {
           orderSequence: nextOrderSeq,
         });
 
+        let loyaltyDiscountAmount = 0;
+        let loyaltyDiscountApplied = false;
+        if (body.applyStampReward && loyaltyCardRef && txLoyaltyCardSnap?.exists) {
+          try {
+            const txPlan = resolveEffectivePlan(txStoreData);
+            const txLoyaltyConfig = normalizeLoyaltyConfigForPlan(
+              txStoreData.loyaltyConfig,
+              txPlan
+            );
+            const cardData = txLoyaltyCardSnap.data() || {};
+            const calc = computeClosedLoopLoyaltyDiscount({
+              config: txLoyaltyConfig,
+              card: {
+                rewardReady: cardData.rewardReady === true,
+                expiresAt: typeof cardData.expiresAt === 'string' ? cardData.expiresAt : '',
+              },
+              orderSubtotal: itemsSubtotal,
+              nowMs: nowDate.getTime(),
+            });
+            if (calc.eligible && calc.discountAmount > 0) {
+              loyaltyDiscountAmount = Math.min(grandTotal, calc.discountAmount);
+              if (loyaltyDiscountAmount > 0) {
+                loyaltyDiscountApplied = true;
+                tx.set(
+                  loyaltyCardRef,
+                  {
+                    stamps: 0,
+                    rewardReady: false,
+                    updatedAt: nowDate.toISOString(),
+                  },
+                  { merge: true }
+                );
+              }
+            }
+          } catch {
+            // Fail-soft: loyalty errors never block checkout
+          }
+        }
+
+        const adjustedGrandTotal = Math.max(0, grandTotal - loyaltyDiscountAmount);
         const finalOrderDoc = {
           ...orderDoc,
+          grandTotal: adjustedGrandTotal,
+          ...(loyaltyDiscountApplied
+            ? {
+                loyaltyDiscountApplied: true,
+                loyaltyDiscountAmount,
+              }
+            : {}),
           orderSequence: nextOrderSeq,
           orderNumber: shortOrderNumber,
           stockDeducted: stockUpdates.length > 0,

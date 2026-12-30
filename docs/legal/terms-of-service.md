@@ -47,6 +47,10 @@ These Terms are governed by the **{{governingLaw}}**, with **exclusive jurisdict
 
 Users and Merchants posting contact details (such as a phone or WhatsApp number) or photos confirm they hold rights and consent to publish them publicly in accordance with the **Digital Personal Data Protection (DPDP) Act, 2023**. To report inaccurate, misleading, or unauthorized listings, use the in-app **Report** action or contact the Grievance Officer listed in Section 9 below.
 
+## 8A. Store Loyalty / Stamp Cards
+
+Participating Merchants may offer optional digital **Stamp Cards** on {{productName}}. All stamps and rewards are **seller-funded, closed-loop, non-cash, and non-transferable discounts** redeemable strictly on a future order at the same issuing store. Stamp cards carry **no stored monetary value**, do **not** constitute a prepaid payment instrument or wallet, and confer **no cash-out, refund, or cross-store transfer right**.
+
 ## 9. Contact & Grievance Redressal
 
 - **Grievance Officer:** {{directorAndGrievanceOfficer}}, {{grievanceDesignation}} — {{companyName}}

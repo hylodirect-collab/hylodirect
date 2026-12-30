@@ -23,6 +23,10 @@ import {
   postOrderDuesInTransaction,
 } from '@/lib/orders/order-lifecycle.server';
 import {
+  applyLoyaltyStampAwardWritesInTx,
+  prepareLoyaltyStampAwardInTx,
+} from '@/lib/loyalty/stamp-cards.server';
+import {
   applyReferralOffsetRollbackInTransaction,
   applyReferralOffsetSettlementInTransaction,
   prepareReferralOffsetRollbackInTransaction,
@@ -963,6 +967,14 @@ export async function POST(req: NextRequest) {
           if (!['OUT_FOR_DELIVERY', 'DELIVERED'].includes(order.status)) {
             throw new Error('INVALID_STATE_FOR_DELIVERY');
           }
+          const loyaltyPrepared = await prepareLoyaltyStampAwardInTx(tx, {
+            storeId: String(order.storeId || ''),
+            buyerUid: String(order.customerUid || ''),
+            orderSubtotal: Number(order.itemsSubtotal || 0),
+            alreadyAwarded: order.loyaltyStampAwarded === true,
+            buyerName: String(order.customerName || ''),
+            buyerPhone: String(order.customerPhone || ''),
+          });
           const dues = await postOrderDuesInTransaction(
             tx,
             orderRef,
@@ -981,6 +993,7 @@ export async function POST(req: NextRequest) {
             isLockedForCancel: true,
             updatedAt: nowIso,
           });
+          applyLoyaltyStampAwardWritesInTx(tx, loyaltyPrepared, orderRef, nowIso);
           return { status: 'DELIVERED', paymentStatus: 'PAID_CONFIRMED', ...dues };
         }
 
@@ -1002,6 +1015,14 @@ export async function POST(req: NextRequest) {
                   config: referralConfig,
                 })
               : null;
+          const loyaltyPrepared = await prepareLoyaltyStampAwardInTx(tx, {
+            storeId: String(order.storeId || ''),
+            buyerUid: String(order.customerUid || ''),
+            orderSubtotal: Number(order.itemsSubtotal || 0),
+            alreadyAwarded: order.loyaltyStampAwarded === true,
+            buyerName: String(order.customerName || ''),
+            buyerPhone: String(order.customerPhone || ''),
+          });
           const dues = await postOrderDuesInTransaction(
             tx,
             orderRef,
@@ -1037,6 +1058,7 @@ export async function POST(req: NextRequest) {
             isLockedForCancel: true,
             updatedAt: nowIso,
           });
+          applyLoyaltyStampAwardWritesInTx(tx, loyaltyPrepared, orderRef, nowIso);
           return {
             status: 'COMPLETED',
             ...dues,
@@ -1074,6 +1096,14 @@ export async function POST(req: NextRequest) {
                     config: referralConfig,
                   })
                 : null;
+            const loyaltyPreparedSelfPickup = await prepareLoyaltyStampAwardInTx(tx, {
+              storeId: String(order.storeId || ''),
+              buyerUid: String(order.customerUid || ''),
+              orderSubtotal: Number(order.itemsSubtotal || 0),
+              alreadyAwarded: order.loyaltyStampAwarded === true,
+              buyerName: String(order.customerName || ''),
+              buyerPhone: String(order.customerPhone || ''),
+            });
             const dues = await postOrderDuesInTransaction(
               tx,
               orderRef,
@@ -1111,6 +1141,7 @@ export async function POST(req: NextRequest) {
               isLockedForCancel: true,
               updatedAt: nowIso,
             });
+            applyLoyaltyStampAwardWritesInTx(tx, loyaltyPreparedSelfPickup, orderRef, nowIso);
             return {
               status: 'COMPLETED',
               paymentStatus: 'PAID_CONFIRMED',
@@ -1121,6 +1152,14 @@ export async function POST(req: NextRequest) {
           if (order.status !== 'OUT_FOR_DELIVERY') {
             throw new Error('INVALID_STATE_FOR_DELIVERY');
           }
+          const loyaltyPreparedPickup = await prepareLoyaltyStampAwardInTx(tx, {
+            storeId: String(order.storeId || ''),
+            buyerUid: String(order.customerUid || ''),
+            orderSubtotal: Number(order.itemsSubtotal || 0),
+            alreadyAwarded: order.loyaltyStampAwarded === true,
+            buyerName: String(order.customerName || ''),
+            buyerPhone: String(order.customerPhone || ''),
+          });
           const dues = await postOrderDuesInTransaction(
             tx,
             orderRef,
@@ -1136,6 +1175,7 @@ export async function POST(req: NextRequest) {
             isLockedForCancel: true,
             updatedAt: nowIso,
           });
+          applyLoyaltyStampAwardWritesInTx(tx, loyaltyPreparedPickup, orderRef, nowIso);
           return { status: 'DELIVERED', paymentStatus: 'PAID_CONFIRMED', ...dues };
         }
 

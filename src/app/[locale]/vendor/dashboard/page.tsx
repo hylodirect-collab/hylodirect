@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import {
+  Award,
   BadgePercent,
   BarChart3,
   Boxes,
@@ -45,6 +46,7 @@ import { SellerOnboardingWizard } from '@/components/vendor/SellerOnboardingWiza
 import { SellerBottomDock, type SellerWorkspaceTab } from '@/components/vendor/SellerBottomDock';
 import { StoreScheduleEditor } from '@/components/vendor/StoreScheduleEditor';
 import { SellerBannersManager } from '@/components/vendor/SellerBannersManager';
+import { StampCardSettingsPanel } from '@/components/vendor/StampCardSettingsPanel';
 import { TicketsBoard } from '@/components/tickets/TicketsBoard';
 import { AdminSectionErrorBoundary } from '@/components/admin/AdminSectionErrorBoundary';
 import { PageHeader } from '@/components/common/BrandUI';
@@ -62,7 +64,7 @@ export default function VendorDashboardPage() {
   const [cities, setCities] = useState<CityConfig[]>([]);
   const [activeTab, setActiveTab] = useState<SellerWorkspaceTab>('overview');
   const [storeSubView, setStoreSubView] = useState<
-    'hub' | 'profile' | 'availability' | 'banners' | 'tickets' | 'account'
+    'hub' | 'profile' | 'availability' | 'banners' | 'loyalty' | 'tickets' | 'account'
   >('hub');
   const [profileInitialSection, setProfileInitialSection] = useState<
     'branding' | 'identity' | 'location' | 'fulfillment' | 'payments' | undefined
@@ -176,7 +178,7 @@ export default function VendorDashboardPage() {
   }, [authReady, user?.uid]);
 
   const openStoreSubView = (
-    subView: 'profile' | 'availability' | 'banners' | 'theme' | 'tickets' | 'account'
+    subView: 'profile' | 'availability' | 'banners' | 'loyalty' | 'theme' | 'tickets' | 'account'
   ) => {
     setActiveTab('settings');
     if (subView === 'theme') {
@@ -510,6 +512,10 @@ export default function VendorDashboardPage() {
                         ? isKn
                           ? 'ಆಫರ್ ಬ್ಯಾನರ್‌ಗಳು'
                           : 'Offers & Promos'
+                        : storeSubView === 'loyalty'
+                          ? isKn
+                            ? 'ಸ್ಟ್ಯಾಂಪ್ ಕಾರ್ಡ್'
+                            : 'Stamp Cards'
                         : storeSubView === 'tickets'
                           ? isKn
                             ? 'ಬೆಂಬಲ ಟಿಕೆಟ್‌ಗಳು'
@@ -627,6 +633,14 @@ export default function VendorDashboardPage() {
                       icon: Megaphone,
                       iconCls: 'bg-amber-50 dark:bg-amber-950/40 text-[#D97706]',
                       onClick: () => setStoreSubView('banners'),
+                    },
+                    {
+                      id: 'loyalty',
+                      title: isKn ? 'ಸ್ಟ್ಯಾಂಪ್ ಕಾರ್ಡ್' : 'Stamp Cards',
+                      subtitle: isKn ? 'ಪುನರಾವರ್ತಿತ ಗ್ರಾಹಕರ ರಿಯಾಯಿತಿ' : 'Seller-funded repeat rewards',
+                      icon: Award,
+                      iconCls: 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300',
+                      onClick: () => setStoreSubView('loyalty'),
                     },
                     {
                       id: 'plans',
@@ -814,6 +828,13 @@ export default function VendorDashboardPage() {
             )}
 
             {store && storeSubView === 'banners' && <SellerBannersManager storeId={store.id} />}
+
+            {store && storeSubView === 'loyalty' && (
+              <StampCardSettingsPanel
+                storeNameEn={store.name?.en || ''}
+                storeNameKn={store.name?.kn}
+              />
+            )}
 
             {store && storeSubView === 'tickets' && (
               <TicketsBoard portal="seller" locale={locale} compact />

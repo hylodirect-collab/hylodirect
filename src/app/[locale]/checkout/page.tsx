@@ -39,6 +39,7 @@ import {
 } from '@/lib/orders/checkout-validation';
 import { computeDeliveryPricing } from '@/lib/orders/pricing';
 import { CheckoutBlockerBanner } from '@/components/customer/CheckoutBlockerBanner';
+import { StoreStampCardBanner } from '@/components/storefront/StoreStampCardBanner';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 
 const DeliveryMapPickerModal = dynamic(
@@ -181,6 +182,8 @@ export default function CheckoutPage() {
     maxPercent: 20,
   });
   const [applyReferralCredit, setApplyReferralCredit] = useState(false);
+  const [applyStampReward, setApplyStampReward] = useState(false);
+  const [stampDiscountPreview, setStampDiscountPreview] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState<OrderPaymentMethod>('UPI');
   const [liveStockMap, setLiveStockMap] = useState<Record<string, LiveItemStockEntry>>({});
   const [removedNotice, setRemovedNotice] = useState<{
@@ -690,12 +693,16 @@ export default function CheckoutPage() {
         )
       : 0;
   const referralCreditUsed = applyReferralCredit ? maxRedeemableReferral : 0;
+  const effectiveStampDiscount = applyStampReward
+    ? Math.max(0, Math.min(Math.max(0, preReferralPayable - referralCreditUsed), stampDiscountPreview))
+    : 0;
   const effectivePaymentMethod: OrderPaymentMethod =
     mode === 'SELF_PICKUP' && store?.allowCashOnPickup === true && paymentMethod === 'CASH'
       ? 'CASH'
       : 'UPI';
-  const totalOrderSavings = totalCartSavings + totalCouponSavings + referralCreditUsed;
-  const grandTotal = Math.max(0, preReferralPayable - referralCreditUsed);
+  const totalOrderSavings =
+    totalCartSavings + totalCouponSavings + referralCreditUsed + effectiveStampDiscount;
+  const grandTotal = Math.max(0, preReferralPayable - referralCreditUsed - effectiveStampDiscount);
 
   const freeDeliveryGap =
     store &&
@@ -867,6 +874,7 @@ export default function CheckoutPage() {
           couponOfferId: appliedCoupon?.valid ? appliedCoupon.offerId : undefined,
           discountAmount,
           referralCreditUsed,
+          ...(applyStampReward ? { applyStampReward: true } : {}),
           paymentMethod: effectivePaymentMethod,
           items: cart.items.map((i) => ({
             storeItemId: i.storeItemId,
@@ -1932,6 +1940,28 @@ export default function CheckoutPage() {
                       <span className="whitespace-nowrap font-bold tabular-nums">
                         {formatInr(-referralCreditUsed)}
                       </span>
+                    </div>
+                  )}
+                  {effectiveStampDiscount > 0 && (
+                    <div className="flex justify-between gap-2 font-semibold text-emerald-700 dark:text-emerald-300">
+                      <span>{isKn ? 'ಸ್ಟ್ಯಾಂಪ್ ಕಾರ್ಡ್ ರಿಯಾಯಿತಿ' : 'Stamp card discount'}</span>
+                      <span className="whitespace-nowrap font-bold tabular-nums">
+                        {formatInr(-effectiveStampDiscount)}
+                      </span>
+                    </div>
+                  )}
+                  {cart?.storeId && user && (
+                    <div className="pt-1">
+                      <StoreStampCardBanner
+                        storeId={cart.storeId}
+                        authenticated={Boolean(user)}
+                        orderSubtotal={subtotal}
+                        applyReward={applyStampReward}
+                        onToggleApply={(apply, discountVal) => {
+                          setApplyStampReward(apply);
+                          setStampDiscountPreview(discountVal);
+                        }}
+                      />
                     </div>
                   )}
                   <div className="flex justify-between gap-2 text-slate-600 dark:text-slate-300">

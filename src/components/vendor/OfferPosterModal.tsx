@@ -45,6 +45,9 @@ export function OfferPosterModal({
   const [posterLang, setPosterLang] = useState<'en' | 'kn'>(defaultLocale);
   const [headline, setHeadline] = useState('');
   const [timeSlot, setTimeSlot] = useState('');
+  const [showStampBadge, setShowStampBadge] = useState(false);
+  const storeLoyalty = (store as StoreProfile & { loyaltyConfig?: { enabled?: boolean; stampsRequired?: number; rewardType?: 'flat' | 'percent'; rewardValue?: number } }).loyaltyConfig;
+  const canShowStampBadge = capabilities.planId === 'power' && Boolean(storeLoyalty?.enabled);
   const [selectedIds, setSelectedIds] = useState<string[]>(() =>
     liveItems[0] ? [liveItems[0].id] : []
   );
@@ -84,6 +87,14 @@ export function OfferPosterModal({
         locale: posterLang,
         headline,
         timeSlot,
+        ...(canShowStampBadge && showStampBadge && storeLoyalty
+          ? {
+              stampBadgeText:
+                posterLang === 'kn'
+                  ? `${storeLoyalty.stampsRequired || 5} ಸ್ಟ್ಯಾಂಪ್ = ${storeLoyalty.rewardType === 'percent' ? `${storeLoyalty.rewardValue || 10}%` : `₹${storeLoyalty.rewardValue || 50}`}`
+                  : `${storeLoyalty.stampsRequired || 5} Stamps = ${storeLoyalty.rewardType === 'percent' ? `${storeLoyalty.rewardValue || 10}% off` : `₹${storeLoyalty.rewardValue || 50} off`}`,
+            }
+          : {}),
         labels: {
           offSuffix: t('canvasOffSuffix'),
           orderNow: t('canvasOrderNow'),
@@ -111,7 +122,7 @@ export function OfferPosterModal({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [format, headline, open, posterLang, selectedItems, store, t, timeSlot]);
+  }, [canShowStampBadge, format, headline, open, posterLang, selectedItems, showStampBadge, store, storeLoyalty, t, timeSlot]);
 
   useEffect(() => {
     return () => {
@@ -367,6 +378,23 @@ export function OfferPosterModal({
               className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-xs text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15 dark:focus:border-accent"
             />
           </label>
+
+          {/* Optional Power-only Stamp Card Badge Toggle (US-47) */}
+          {canShowStampBadge && (
+            <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-xl border border-line bg-surface-subtle px-3">
+              <span className="text-xs font-semibold leading-[1.4] text-ink">
+                {posterLang === 'kn'
+                  ? 'ಸ್ಟ್ಯಾಂಪ್ ಕಾರ್ಡ್ ಬ್ಯಾಡ್ಜ್ ತೋರಿಸಿ'
+                  : 'Include Stamp Card badge'}
+              </span>
+              <input
+                type="checkbox"
+                checked={showStampBadge}
+                onChange={(e) => setShowStampBadge(e.target.checked)}
+                className="h-5 w-5 accent-brand"
+              />
+            </label>
+          )}
 
           {/* Calm Plan Upgrade Hint (Starter watermark / Multi-item Power) */}
           {(capabilities.showWatermark || upgradeHint) && (

@@ -27,6 +27,7 @@ export interface OfferPosterInput {
   locale: 'en' | 'kn';
   headline?: string;
   timeSlot?: string;
+  stampBadgeText?: string;
   labels: OfferPosterLabels;
 }
 
@@ -258,7 +259,7 @@ export async function renderOfferPosterBlob(input: OfferPosterInput): Promise<Bl
     }
   }
 
-  const { store, format, locale, labels } = input;
+  const { store, format, locale, stampBadgeText, labels } = input;
   const capabilities = getOfferPosterCapabilities(store);
   const selectedItems = input.items.slice(0, capabilities.maxItems);
   if (selectedItems.length === 0) {
@@ -656,6 +657,22 @@ export async function renderOfferPosterBlob(input: OfferPosterInput): Promise<Bl
     ctx.fillStyle = '#FFFFFF';
     ctx.fill();
     ctx.drawImage(qrImage, width - pad - qrSize - 4, footerY + (footerH - qrSize) / 2, qrSize, qrSize);
+  }
+
+  if (stampBadgeText && capabilities.planId === 'power') {
+    const bFont = format === '16:9' ? 16 : 20;
+    ctx.font = `700 ${bFont}px ${FONT_FAMILY}`;
+    const bText = stampBadgeText.trim().slice(0, 36);
+    const bWidth = Math.min(width - pad * 2 - qrSize - 40, ctx.measureText(bText).width + 28);
+    const bx = pad;
+    const by = footerY - (format === '16:9' ? 40 : 48);
+    drawRoundedRect(ctx, bx, by, bWidth, format === '16:9' ? 30 : 36, 999);
+    ctx.fillStyle = '#F59E0B';
+    ctx.fill();
+    ctx.fillStyle = '#0F172A';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(bText, bx + 14, by + (format === '16:9' ? 15 : 18));
   }
 
   ctx.textAlign = 'left';

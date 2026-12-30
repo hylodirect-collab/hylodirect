@@ -40,6 +40,7 @@ import {
 import { StoreTemplateCatalogue } from '@/components/storefront/StoreTemplateCatalogue';
 import { StickyCartBar } from '@/components/storefront/StickyCartBar';
 import { ParchiScannerModal } from '@/components/storefront/ParchiScannerModal';
+import { StoreStampCardBanner } from '@/components/storefront/StoreStampCardBanner';
 import { HorizontalScrollArrows } from '@/components/common/HorizontalScrollArrows';
 import { LiveSearchPill, ShareBloom } from '@/components/ui/glass-controls';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
@@ -1047,6 +1048,12 @@ export default function StorefrontPage({
       </div>
 
       <main className="mx-auto max-w-4xl space-y-2.5 px-3 pt-2.5 pb-4 sm:p-5">
+        {!isAuthorizedPreview && Boolean(user) && (
+          <StoreStampCardBanner
+            storeId={displayStore.id}
+            authenticated={Boolean(user)}
+          />
+        )}
         {(activeTheme.story || activeTheme.highlightBadges.length > 0) && (
           <section
             className={`overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs ${
