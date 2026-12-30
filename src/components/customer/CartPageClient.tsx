@@ -27,6 +27,7 @@ import { useCart } from '@/components/customer/CartProvider';
 import { CouponApplyBox } from '@/components/offers/CouponApplyBox';
 import type { CouponValidationResult } from '@/lib/offers/coupon-engine';
 import { formatInr, formatItemCount } from '@/lib/format/currency';
+import { UsualBasketsSection } from '@/components/customer/UsualBasketsSection';
 import { computeDeliveryPricing } from '@/lib/orders/pricing';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
@@ -957,6 +958,9 @@ export function CartPageClient() {
           )}
         </div>
         {content}
+        {cartReady && (
+          <UsualBasketsSection showSaveButton={Boolean(cart && totalCount > 0)} />
+        )}
       </main>
 
       {/* Unified Sticky Bottom Action Bar (Same across Steps 1, 2, 3 — no 5-tab dock) */}

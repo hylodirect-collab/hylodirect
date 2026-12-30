@@ -40,7 +40,8 @@ import { HoldToConfirmButton } from '@/components/ui/glass-controls';
 import { BundleBuilderModalOrPanel } from '@/components/vendor/BundleBuilderModalOrPanel';
 import { LowCatalogueWarningBanner } from '@/components/vendor/LowCatalogueWarningBanner';
 import { OfferPosterModal } from '@/components/vendor/OfferPosterModal';
-import { Sparkles } from 'lucide-react';
+import { SellerBasketTemplatesModal } from '@/components/vendor/SellerBasketTemplatesModal';
+import { ShoppingBasket, Sparkles } from 'lucide-react';
 import { useVisualViewportHeight } from '@/hooks/useVisualViewportHeight';
 import {
   StickyBar,
@@ -96,7 +97,9 @@ export function VendorInventoryManager({
   const tBarcode = useTranslations('barcodeScanner');
   const tImageSubmissions = useTranslations('imageSubmissions');
   const tPoster = useTranslations('offerPoster');
+  const tBasket = useTranslations('usualBaskets');
   const [posterModalOpen, setPosterModalOpen] = useState(false);
+  const [basketModalOpen, setBasketModalOpen] = useState(false);
   const [subTab, setSubTab] = useState<'shelf' | 'master' | 'create_sku' | 'bundles' | 'restock'>(initialSubTab);
   const [masterItems, setMasterItems] = useState<MasterItem[]>([]);
   const [storeItems, setStoreItems] = useState<StoreItem[]>([]);
@@ -1522,6 +1525,16 @@ export function VendorInventoryManager({
                 >
                   <Sparkles className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
                   <span>{tPoster('openBtn')}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={storeItems.length === 0}
+                  onClick={() => setBasketModalOpen(true)}
+                  aria-label={tBasket('sellerOpenBtn')}
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl border border-line bg-surface-subtle px-2.5 text-xs font-semibold whitespace-nowrap text-ink transition hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-45 sm:min-h-9"
+                >
+                  <ShoppingBasket className="h-3.5 w-3.5 shrink-0 text-brand dark:text-accent" aria-hidden="true" />
+                  <span className="hidden sm:inline">{tBasket('sellerOpenBtn')}</span>
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-1.5">
@@ -3127,6 +3140,15 @@ export function VendorInventoryManager({
         <OfferPosterModal
           open={posterModalOpen}
           onClose={() => setPosterModalOpen(false)}
+          store={store}
+          items={storeItems}
+        />
+      )}
+
+      {basketModalOpen && (
+        <SellerBasketTemplatesModal
+          open={basketModalOpen}
+          onClose={() => setBasketModalOpen(false)}
           store={store}
           items={storeItems}
         />

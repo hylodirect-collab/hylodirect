@@ -47,6 +47,10 @@ export interface AddToCartInput {
   bundleConstituents?: BundleConstituent[];
 }
 
+export interface AddToCartBatchItem extends AddToCartInput {
+  qty?: number;
+}
+
 interface CartContextValue {
   cart: LocalCartState | null;
   cartReady: boolean;
@@ -57,6 +61,11 @@ interface CartContextValue {
   totalSavings: number;
   getItemQty: (storeItemId: string) => number;
   addItem: (input: AddToCartInput) => void;
+  addItemsBatch: (inputs: AddToCartBatchItem[]) => {
+    addedCount: number;
+    skippedCount: number;
+    pendingSwitch: boolean;
+  };
   updateQty: (storeItemId: string, delta: number) => void;
   removeItem: (storeItemId: string) => LocalCartItem | null;
   clearActiveCart: () => void;
@@ -75,6 +84,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [cartIssue, setCartIssue] = useState<CartReadIssue | 'write' | null>(null);
   const [toasts, setToasts] = useState<HyloToastItem[]>([]);
   const [pendingSwitchItem, setPendingSwitchItem] = useState<AddToCartInput | null>(null);
+  const [pendingSwitchBatch, setPendingSwitchBatch] = useState<AddToCartBatchItem[] | null>(null);
 
   const syncCartFromStorage = useCallback(() => {
     const result = readCartWithStatus(userId);
@@ -240,10 +250,128 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [commitCart, isKn, trackAddEvent, user?.uid]
   );
 
+  const applyAddBatch = useCallback(
+    (inputs: AddToCartBatchItem[], replaceExisting: boolean) => {
+      if (inputs.length === 0) return { addedCount: 0, skippedCount: 0 };
+      const first = inputs[0];
+      const current = replaceExisting ? null : readCart(userId);
+      const baseCart: LocalCartState =
+        current && current.storeId === first.storeId
+          ? { ...current, items: [...current.items] }
+          : {
+              storeId: first.storeId,
+              storeName: first.storeName,
+              cityId: first.cityId,
+              items: [],
+              updatedAt: new Date().toISOString(),
+            };
+
+      let addedCount = 0;
+      let skippedCount = 0;
+
+      for (const input of inputs) {
+        if (input.storeId !== baseCart.storeId) {
+          skippedCount++;
+          continue;
+        }
+        const desiredQty = Math.max(1, Math.min(99, Math.floor(Number(input.qty ?? 1))));
+        const maxStock = typeof input.stockQty === 'number' ? input.stockQty : undefined;
+        if (maxStock !== undefined && maxStock <= 0) {
+          skippedCount++;
+          continue;
+        }
+
+        const idx = baseCart.items.findIndex((i) => i.storeItemId === input.storeItemId);
+        if (idx >= 0) {
+          const currentQty = baseCart.items[idx].qty;
+          const cap = maxStock ?? baseCart.items[idx].stockQty;
+          const nextQty =
+            cap !== undefined ? Math.min(cap, currentQty + desiredQty) : currentQty + desiredQty;
+          if (nextQty <= currentQty) {
+            skippedCount++;
+            continue;
+          }
+          baseCart.items[idx] = {
+            ...baseCart.items[idx],
+            qty: nextQty,
+            mrp: input.mrp,
+            sellingPrice: input.sellingPrice,
+            stockQty: cap ?? baseCart.items[idx].stockQty,
+          };
+          addedCount++;
+        } else {
+          const qtyToAdd = maxStock !== undefined ? Math.min(maxStock, desiredQty) : desiredQty;
+          if (qtyToAdd <= 0) {
+            skippedCount++;
+            continue;
+          }
+          baseCart.items.push({
+            storeItemId: input.storeItemId,
+            masterItemId: input.masterItemId,
+            name: input.name,
+            unit: input.unit,
+            imageUrl: input.imageUrl,
+            mrp: input.mrp,
+            sellingPrice: input.sellingPrice,
+            qty: qtyToAdd,
+            stockQty: maxStock,
+            ...(input.isCombo ? { isCombo: true } : {}),
+            ...(input.bundleId ? { bundleId: input.bundleId } : {}),
+            ...(input.bundleConstituents ? { bundleConstituents: input.bundleConstituents } : {}),
+          });
+          addedCount++;
+        }
+      }
+
+      if (addedCount > 0) {
+        baseCart.updatedAt = new Date().toISOString();
+        commitCart(baseCart, false);
+        setToasts([
+          {
+            id: `${Date.now()}_batch`,
+            tone: 'success',
+            message: isKn
+              ? `${addedCount} ವಸ್ತುಗಳನ್ನು ಬುಟ್ಟಿಗೆ ಸೇರಿಸಲಾಗಿದೆ`
+              : `Added ${addedCount} ${addedCount === 1 ? 'item' : 'items'} to cart`,
+          },
+        ]);
+      }
+      return { addedCount, skippedCount };
+    },
+    [commitCart, isKn, userId]
+  );
+
+  const addItemsBatch = useCallback(
+    (inputs: AddToCartBatchItem[]) => {
+      const eligible = inputs.filter(
+        (input) => typeof input.stockQty !== 'number' || input.stockQty > 0
+      );
+      const preSkipped = inputs.length - eligible.length;
+      if (eligible.length === 0) {
+        return { addedCount: 0, skippedCount: preSkipped, pendingSwitch: false };
+      }
+      const first = eligible[0];
+      const current = readCart(userId);
+      if (current && current.items.length > 0 && current.storeId !== first.storeId) {
+        setPendingSwitchBatch(eligible);
+        setPendingSwitchItem(first);
+        return { addedCount: 0, skippedCount: preSkipped, pendingSwitch: true };
+      }
+      const res = applyAddBatch(eligible, false);
+      return {
+        addedCount: res.addedCount,
+        skippedCount: res.skippedCount + preSkipped,
+        pendingSwitch: false,
+      };
+    },
+    [applyAddBatch, userId]
+  );
+
   const addItem = useCallback(
     (input: AddToCartInput) => {
       const current = readCart(user?.uid);
       if (current && current.items.length > 0 && current.storeId !== input.storeId) {
+        setPendingSwitchBatch(null);
         setPendingSwitchItem(input);
         return;
       }
@@ -369,6 +497,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       totalSavings,
       getItemQty,
       addItem,
+      addItemsBatch,
       updateQty,
       removeItem,
       clearActiveCart,
@@ -383,6 +512,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       totalSavings,
       getItemQty,
       addItem,
+      addItemsBatch,
       updateQty,
       removeItem,
       clearActiveCart,
@@ -429,7 +559,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
               </div>
               <button
                 type="button"
-                onClick={() => setPendingSwitchItem(null)}
+                onClick={() => {
+                  setPendingSwitchItem(null);
+                  setPendingSwitchBatch(null);
+                }}
                 aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
                 className="rounded-xl p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200"
               >
@@ -446,7 +579,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
             <div className="mt-4 grid grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={() => setPendingSwitchItem(null)}
+                onClick={() => {
+                  setPendingSwitchItem(null);
+                  setPendingSwitchBatch(null);
+                }}
                 className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 {isKn ? 'ಇಲ್ಲ, ಹಳೆಯದೇ ಇರಲಿ' : 'Keep current cart'}
@@ -454,9 +590,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => {
+                  const batch = pendingSwitchBatch;
                   const item = pendingSwitchItem;
                   setPendingSwitchItem(null);
-                  applyAddItem(item, true);
+                  setPendingSwitchBatch(null);
+                  if (batch && batch.length > 0) {
+                    applyAddBatch(batch, true);
+                  } else if (item) {
+                    applyAddItem(item, true);
+                  }
                 }}
                 className="rounded-xl bg-brand px-3 py-2.5 text-xs font-extrabold text-accent hover:bg-brand-hover"
               >
