@@ -437,6 +437,145 @@ function extractGeminiImage(payload: unknown): { data: string; mimeType: string 
   return null;
 }
 
+export async function transcribeAudioBuffer(options: {
+  audioBuffer: Buffer;
+  audioMime: string;
+  timeoutMs?: number;
+}): Promise<AiResult<string>> {
+  const cfg = resolveAiProviderConfig();
+  if (!cfg.textConfigured) {
+    return {
+      ok: false,
+      reason: 'aiUnavailable',
+      provider: cfg.provider,
+      message: 'No AI provider API key is configured for audio transcription.',
+    };
+  }
+
+  const timeoutMs = options.timeoutMs ?? 25000;
+
+  try {
+    if (cfg.provider === 'gemini') {
+      const endpoint = `${cfg.baseUrl}/v1beta/models/${encodeURIComponent(cfg.textModel)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(timeoutMs),
+        body: JSON.stringify({
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  inline_data: {
+                    mime_type: options.audioMime,
+                    data: options.audioBuffer.toString('base64'),
+                  },
+                },
+                {
+                  text: 'Transcribe this Indian grocery order voice note (Kannada, English, Hindi, or Dakhni). Exclude phone numbers, addresses, and personal names. Reply strictly with the transcribed grocery items, one per line.',
+                },
+              ],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.1,
+            maxOutputTokens: 400,
+          },
+        }),
+      });
+      if (!res.ok) {
+        return {
+          ok: false,
+          reason: 'upstreamError',
+          provider: cfg.provider,
+          message: `Audio transcription failed (HTTP ${res.status}).`,
+        };
+      }
+      const json = (await res.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const text = json.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+      if (!text) {
+        return {
+          ok: false,
+          reason: 'invalidOutput',
+          provider: cfg.provider,
+          message: 'No speech detected in audio note.',
+        };
+      }
+      return { ok: true, data: text, provider: cfg.provider, model: cfg.textModel };
+    }
+
+    if (cfg.provider === 'openai') {
+      const form = new FormData();
+      form.append('model', (process.env.OPENAI_AUDIO_MODEL || 'whisper-1').trim());
+      const ext = options.audioMime.includes('m4a')
+        ? 'm4a'
+        : options.audioMime.includes('mp3') || options.audioMime.includes('mpeg')
+          ? 'mp3'
+          : 'ogg';
+      form.append(
+        'file',
+        new Blob([new Uint8Array(options.audioBuffer)], { type: options.audioMime }),
+        `note.${ext}`
+      );
+      const res = await fetch(`${cfg.baseUrl}/audio/transcriptions`, {
+        method: 'POST',
+        signal: AbortSignal.timeout(timeoutMs),
+        headers: { Authorization: `Bearer ${cfg.apiKey}` },
+        body: form,
+      });
+      if (!res.ok) {
+        return {
+          ok: false,
+          reason: 'upstreamError',
+          provider: cfg.provider,
+          message: `Audio transcription failed (HTTP ${res.status}).`,
+        };
+      }
+      const json = (await res.json()) as { text?: string };
+      const text = (json.text || '').trim();
+      if (!text) {
+        return {
+          ok: false,
+          reason: 'invalidOutput',
+          provider: cfg.provider,
+          message: 'No speech detected in audio note.',
+        };
+      }
+      return {
+        ok: true,
+        data: text,
+        provider: cfg.provider,
+        model: (process.env.OPENAI_AUDIO_MODEL || 'whisper-1').trim(),
+      };
+    }
+
+    return {
+      ok: false,
+      reason: 'aiUnavailable',
+      provider: cfg.provider,
+      message: 'Audio transcription is not available for the active AI provider.',
+    };
+  } catch (err) {
+    if (isTimeoutError(err)) {
+      return {
+        ok: false,
+        reason: 'timeout',
+        provider: cfg.provider,
+        message: 'Audio transcription timed out.',
+      };
+    }
+    return {
+      ok: false,
+      reason: 'upstreamError',
+      provider: cfg.provider,
+      message: err instanceof Error ? err.message : 'Audio transcription failed.',
+    };
+  }
+}
+
 export async function generateStudioImageEdit(options: {
   sourceBuffer: Buffer;
   sourceMime: string;

@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { PickupCounterModeView } from '@/components/vendor/PickupCounterModeView';
 import { ParchiScannerModal } from '@/components/storefront/ParchiScannerModal';
+import { WhatsAppInboxModal } from '@/components/vendor/WhatsAppInboxModal';
 import { SubstituteSuggestModal } from '@/components/vendor/SubstituteSuggestModal';
 import {
   StickyBar,
@@ -95,8 +96,10 @@ export function VendorOrdersQueue({
   const tCounter = useTranslations('counterMode');
   const tSub = useTranslations('substitutes');
   const tParchi = useTranslations('parchi');
+  const tWaInbox = useTranslations('whatsappInbox');
   const [counterMode, setCounterMode] = useState(false);
   const [parchiOpen, setParchiOpen] = useState(false);
+  const [waInboxOpen, setWaInboxOpen] = useState(false);
   const [substituteTarget, setSubstituteTarget] = useState<{
     order: OrderRecord;
     itemIndex: number;
@@ -621,6 +624,14 @@ export function VendorOrdersQueue({
             >
               <FileText className="h-4 w-4 shrink-0 text-brand dark:text-accent" aria-hidden="true" />
               <span>{tParchi('sellerOpenBtn')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setWaInboxOpen(true)}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line bg-surface-subtle px-3 text-xs font-semibold leading-[1.4] text-ink transition hover:border-brand hover:text-brand dark:hover:border-accent dark:hover:text-accent"
+            >
+              <MessageCircle className="h-4 w-4 shrink-0 text-brand dark:text-accent" aria-hidden="true" />
+              <span>{tWaInbox('openBtn')}</span>
             </button>
           </div>
 
@@ -1459,6 +1470,13 @@ export function VendorOrdersQueue({
           storeNameEn={store.name?.en || ''}
           storeNameKn={store.name?.kn}
           cityId={store.cityId || ''}
+        />
+      )}
+      {waInboxOpen && (
+        <WhatsAppInboxModal
+          open={waInboxOpen}
+          onClose={() => setWaInboxOpen(false)}
+          store={store}
         />
       )}
     </StickyContainer>
