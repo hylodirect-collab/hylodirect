@@ -58,21 +58,26 @@ export function StoreDirectoryCard({
   const showThumbs = popularPreviews.slice(0, 10);
   const storeHref = `/${locale}/store/${encodeURIComponent(store.id)}`;
 
+  const accentStyle = (
+    accent ? { '--store-accent': accent } : undefined
+  ) as React.CSSProperties | undefined;
+
   return (
     <article
-      className={`overflow-hidden rounded-2xl bg-surface shadow-xs ring-1 ring-line/50 transition hover:shadow-sm ${
+      style={accentStyle}
+      className={`overflow-hidden rounded-2xl border border-line/80 bg-surface shadow-xs transition hover:border-line-strong ${
         subdued || !avail.isOpen ? 'opacity-80' : ''
       }`}
     >
-      {/* Top Compact Row: Brand Thumbnail + Full Store Name + Open Badge + Meta */}
+      {/* Top Spotlight Satin Header Zone (Popular Items shelf below stays clean neutral) */}
       <Link
         href={storeHref}
         prefetch
-        className="flex items-start gap-3 p-3 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
+        className="hd-spotlight-header flex items-start gap-3 px-[14px] pt-[15px] pb-[14px] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
       >
         <div
-          className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-xl ${
-            store.logoUrl ? 'bg-surface-subtle' : 'bg-brand'
+          className={`hd-store-logo-ring relative h-14 w-14 shrink-0 overflow-hidden rounded-xl ${
+            store.logoUrl ? 'bg-surface' : 'bg-brand'
           }`}
           style={!store.logoUrl && accent ? { backgroundColor: accent } : undefined}
         >
@@ -91,9 +96,9 @@ export function StoreDirectoryCard({
           )}
         </div>
 
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="text-sm font-extrabold leading-snug text-slate-950 dark:text-slate-50 sm:text-[15px]">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex items-start justify-between gap-2.5">
+            <h3 className="font-store-display min-w-0 text-[15px] font-bold leading-[1.32] tracking-[-0.005em] text-ink">
               {storeName}
             </h3>
             <span
@@ -110,10 +115,8 @@ export function StoreDirectoryCard({
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-ink-secondary">
-            <span
-              className={`rounded px-1.5 py-0.5 text-xs font-semibold ${verticalMeta.accentBg} ${verticalMeta.accentText}`}
-            >
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold leading-relaxed text-ink-secondary">
+            <span className="hd-store-chip rounded-md px-1.5 py-0.5 text-xs font-semibold">
               {isKn ? verticalMeta.labelKn : verticalMeta.labelEn}
             </span>
 
@@ -129,10 +132,10 @@ export function StoreDirectoryCard({
               </span>
             )}
 
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-1 tabular-nums">
               {store.hasOwnDelivery ? (
                 <>
-                  <Truck className="h-3 w-3 shrink-0 text-brand dark:text-info" aria-hidden="true" />
+                  <Truck className="h-3 w-3 shrink-0 text-ink-secondary" aria-hidden="true" />
                   <span>
                     {store.freeDeliveryMinCart > 0
                       ? isKn
@@ -148,12 +151,12 @@ export function StoreDirectoryCard({
               ) : (
                 <span>{store.addressLine || cityName}</span>
               )}
-              <span aria-hidden="true" className="text-slate-300">•</span>
+              <span aria-hidden="true" className="text-muted/60">•</span>
               <span className="whitespace-nowrap">~{store.pickupPrepMinutes ?? 15}m</span>
             </span>
 
             {offerPill && (
-              <span className="whitespace-nowrap rounded-md bg-accent-surface px-1.5 py-0.5 text-xs font-semibold text-accent-ink">
+              <span className="whitespace-nowrap rounded-md bg-accent-surface px-1.5 py-0.5 text-xs font-semibold text-accent-ink tabular-nums">
                 {offerPill}
               </span>
             )}
@@ -161,7 +164,7 @@ export function StoreDirectoryCard({
         </div>
       </Link>
 
-      {/* Horizontally Scrollable Popular Items Strip (Borderless Soft Tonal Surface) */}
+      {/* Horizontally Scrollable Popular Items Strip (Clean Neutral Surface) */}
       {showThumbs.length > 0 && (
         <div className="bg-surface-subtle/70 px-3 pt-2 pb-2.5">
           <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -171,7 +174,7 @@ export function StoreDirectoryCard({
             <Link
               href={storeHref}
               prefetch
-              className="inline-flex items-center gap-0.5 text-xs font-semibold text-brand hover:underline dark:text-info"
+              className="hd-store-link inline-flex items-center gap-0.5 text-xs font-semibold hover:underline"
             >
               <span>{isKn ? 'ಅಂಗಡಿ ನೋಡಿ' : 'Visit'}</span>
               <ChevronRight className="h-3 w-3" aria-hidden="true" />

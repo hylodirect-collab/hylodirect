@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Noto_Sans_Kannada } from 'next/font/google';
+import { Inter, Noto_Sans_Kannada, Plus_Jakarta_Sans } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import { WishlistProvider } from '@/components/customer/WishlistProvider';
@@ -17,6 +17,13 @@ const inter = Inter({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-inter',
+  display: 'swap',
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-jakarta',
   display: 'swap',
 });
 
@@ -70,7 +77,7 @@ export default async function LocaleLayout({
   return (
     <html
       lang={locale}
-      className={`${inter.variable} ${notoSansKannada.variable}`}
+      className={`${inter.variable} ${plusJakartaSans.variable} ${notoSansKannada.variable}`}
       suppressHydrationWarning
     >
       <head>

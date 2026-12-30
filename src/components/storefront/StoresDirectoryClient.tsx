@@ -13,10 +13,12 @@ import {
   RefreshCw,
   Search,
   ShoppingBag,
+  Star,
   Store,
   Truck,
   X,
 } from 'lucide-react';
+import { hasDisplayableRating, resolveOrderRatingCount } from '@/lib/ratings/constants';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { useCart } from '@/components/customer/CartProvider';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
@@ -530,6 +532,11 @@ export function StoresDirectoryClient({
                   isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' : 'Local store'
                 );
                 const storeAvail = evaluateStoreAvailability(store, locale);
+                const orderRatingCount = resolveOrderRatingCount(store);
+                const hasTrustedRating = hasDisplayableRating(store.averageRating, orderRatingCount);
+                const accentStyle = (
+                  store.accentHex ? { '--store-accent': store.accentHex } : undefined
+                ) as React.CSSProperties | undefined;
                 return (
                   <Link
                     key={store.id}
@@ -538,23 +545,24 @@ export function StoresDirectoryClient({
                     className="group block w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <div
-                      className="flex h-full flex-col justify-between rounded-2xl border border-line bg-surface p-3 transition hover:border-line-strong sm:p-4"
+                      style={accentStyle}
+                      className="hd-spotlight-card flex h-full flex-col justify-between rounded-2xl p-3.5 transition sm:p-4"
                     >
                       <div>
-                        <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start justify-between gap-2.5">
                           <div className="flex min-w-0 flex-1 items-start gap-2.5">
                             {store.logoUrl ? (
                               <img
                                 src={store.logoUrl}
                                 alt={storeName}
-                                className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 object-cover"
+                                className="hd-store-logo-ring h-12 w-12 shrink-0 rounded-xl bg-surface object-cover"
                               />
                             ) : (
                               <div
-                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-info-surface text-brand dark:text-info"
+                                className="hd-store-logo-ring flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand text-white"
                                 style={
                                   store.accentHex
-                                    ? { backgroundColor: `${store.accentHex}18`, color: store.accentHex }
+                                    ? { backgroundColor: store.accentHex }
                                     : undefined
                                 }
                               >
@@ -564,13 +572,25 @@ export function StoresDirectoryClient({
                             <div className="min-w-0 flex-1">
                               <h2
                                 title={storeName}
-                                className="line-clamp-2 break-words text-sm font-semibold leading-[1.5] text-ink group-hover:text-brand dark:group-hover:text-info sm:text-base"
+                                className="font-store-display line-clamp-2 break-words text-[15px] font-bold leading-[1.32] tracking-[-0.005em] text-ink"
                               >
                                 {storeName}
                               </h2>
-                              <p className="mt-0.5 flex items-center gap-1 truncate text-xs font-medium text-slate-600 dark:text-slate-300">
-                                <MapPin className="h-3 w-3 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
-                                <span className="truncate">
+                              <p className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-xs font-medium leading-relaxed text-ink-secondary">
+                                {hasTrustedRating ? (
+                                  <span className="inline-flex shrink-0 items-center gap-0.5 font-bold text-accent-ink tabular-nums">
+                                    <Star className="h-3 w-3 fill-accent text-accent" strokeWidth={1.75} aria-hidden="true" />
+                                    <span>{store.averageRating!.toFixed(1)}</span>
+                                    <span className="font-medium opacity-80">({orderRatingCount})</span>
+                                    <span aria-hidden="true" className="ml-0.5 text-muted/70">·</span>
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex shrink-0 items-center rounded bg-surface-subtle px-1.5 py-0 text-xs font-semibold text-ink-secondary">
+                                    {isKn ? 'ಹೊಸದು' : 'New'}
+                                  </span>
+                                )}
+                                <MapPin className="h-3 w-3 shrink-0 text-muted" aria-hidden="true" />
+                                <span className="min-w-0 truncate tabular-nums">
                                   {!storeAvail.isOpen && storeAvail.nextEventLabel
                                     ? storeAvail.nextEventLabel
                                     : `${store.addressLine || store.cityId} · ${store.itemCount || 0} ${
@@ -593,7 +613,7 @@ export function StoresDirectoryClient({
                         </div>
 
                         {(store.maxDiscountPercent || 0) > 0 && (
-                          <div className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-success/30 bg-success-surface px-2.5 py-0.5 text-xs font-semibold leading-[1.5] text-success tabular-nums">
+                          <div className="mt-2 inline-flex items-center gap-1 rounded-full border border-success/30 bg-success-surface px-2.5 py-0.5 text-xs font-semibold leading-[1.45] text-success tabular-nums">
                             <BadgePercent className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                             {isKn
                               ? `${store.maxDiscountPercent}% ವರೆಗೆ ಉಳಿತಾಯ`
@@ -602,11 +622,11 @@ export function StoresDirectoryClient({
                         )}
 
                         {store.topCategoryIds && store.topCategoryIds.length > 0 && (
-                          <div className="mt-1.5 flex flex-wrap gap-1">
+                          <div className="mt-2 flex flex-wrap gap-1.5">
                             {store.topCategoryIds.slice(0, 3).map((cid) => (
                               <span
                                 key={cid}
-                                className="rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-xs font-semibold text-slate-700 dark:text-slate-300"
+                                className="hd-store-chip rounded-md px-2 py-0.5 text-xs font-semibold"
                               >
                                 {catNameById.get(cid) || cid}
                               </span>
@@ -614,10 +634,10 @@ export function StoresDirectoryClient({
                           </div>
                         )}
 
-                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-ink-secondary tabular-nums">
                           {store.hasOwnDelivery && (
                             <span className="inline-flex items-center gap-1">
-                              <Truck className="h-3.5 w-3.5 shrink-0 text-brand dark:text-info" strokeWidth={1.75} aria-hidden="true" />
+                              <Truck className="h-3.5 w-3.5 shrink-0 text-ink-secondary" strokeWidth={1.75} aria-hidden="true" />
                               {store.freeDeliveryMinCart > 0
                                 ? isKn
                                   ? `₹${store.freeDeliveryMinCart}+ ಉಚಿತ ಡೆಲಿವರಿ`
@@ -634,7 +654,7 @@ export function StoresDirectoryClient({
                               : `Pickup ~${store.pickupPrepMinutes ?? 15}m`}
                           </span>
                           {store.minOrderValue > 0 && (
-                            <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300">
+                            <span className="inline-flex items-center gap-1 text-ink-secondary">
                               <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                               {isKn ? `ಕನಿಷ್ಠ ₹${store.minOrderValue}` : `Min ₹${store.minOrderValue}`}
                             </span>
@@ -642,11 +662,11 @@ export function StoresDirectoryClient({
                         </div>
                       </div>
 
-                      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-2">
-                        <span className="truncate text-xs font-medium leading-[1.5] text-muted tabular-nums">
+                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/70 pt-2.5">
+                        <span className="truncate text-xs font-medium leading-[1.45] text-muted tabular-nums">
                           {store.itemCount ? `${store.itemCount} ${isKn ? 'ಉತ್ಪನ್ನಗಳು' : store.itemCount === 1 ? 'item' : 'items'}` : isKn ? 'ಅಂಗಡಿ' : 'Verified'}
                         </span>
-                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold leading-[1.5] text-brand transition group-hover:translate-x-0.5 dark:text-info">
+                        <span className="hd-store-chip inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold leading-[1.35] transition group-hover:translate-x-0.5">
                           <span>{isKn ? 'ಅಂಗಡಿ ತೆರೆಯಿರಿ' : 'Shop Store'}</span>
                           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </span>

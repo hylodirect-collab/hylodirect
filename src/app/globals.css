@@ -3,6 +3,7 @@
 
 @theme inline {
   --font-sans: var(--font-inter), var(--font-kannada), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-store-display: var(--font-jakarta), var(--font-kannada), system-ui, -apple-system, sans-serif;
   --color-canvas: var(--hd-canvas);
   --color-surface: var(--hd-surface);
   --color-surface-subtle: var(--hd-surface-subtle);
@@ -1431,6 +1432,201 @@ body {
 .hd-ticket-notch {
   background-color: var(--hd-surface);
   border-color: var(--hd-line);
+}
+
+/* ==========================================================================
+   CR-60 Seller Theme Spotlight Satin Gradient & Animated 3.5px Top Border
+   Strictly driven by inline `--store-accent` (falls back to platform brand).
+   Zero raw hex utilities in TSX; honors prefers-reduced-motion.
+   ========================================================================== */
+:root {
+  --store-accent: var(--hd-brand);
+}
+
+:is(.dark) {
+  --store-accent: var(--hd-info);
+}
+
+@keyframes topBorderRun {
+  0% {
+    background-position: -140% 0;
+  }
+  100% {
+    background-position: 240% 0;
+  }
+}
+
+.hd-spotlight-card,
+.hd-spotlight-header,
+.hd-spotlight-hero {
+  position: relative;
+  overflow: hidden;
+}
+
+.hd-spotlight-card {
+  border: 1px solid color-mix(in srgb, var(--store-accent) 26%, var(--hd-line));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--store-accent) 34%, var(--hd-surface)) 0%,
+    color-mix(in srgb, var(--store-accent) 18%, var(--hd-surface)) 24%,
+    color-mix(in srgb, var(--store-accent) 3%, var(--hd-surface)) 50%,
+    color-mix(in srgb, var(--store-accent) 16%, var(--hd-surface)) 76%,
+    color-mix(in srgb, var(--store-accent) 30%, var(--hd-surface)) 100%
+  );
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%), 0 10px 24px -18px color-mix(in srgb, var(--store-accent) 42%, transparent);
+}
+
+:is(.dark) .hd-spotlight-card {
+  border-color: color-mix(in srgb, var(--store-accent) 30%, var(--hd-line));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--store-accent) 42%, var(--hd-surface)) 0%,
+    color-mix(in srgb, var(--store-accent) 22%, var(--hd-surface)) 26%,
+    color-mix(in srgb, var(--store-accent) 10%, var(--hd-surface)) 50%,
+    color-mix(in srgb, var(--store-accent) 22%, var(--hd-surface)) 76%,
+    color-mix(in srgb, var(--store-accent) 38%, var(--hd-surface)) 100%
+  );
+  box-shadow: 0 1px 3px rgb(0 0 0 / 28%), 0 10px 24px -18px color-mix(in srgb, var(--store-accent) 55%, transparent);
+}
+
+.hd-spotlight-header {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--store-accent) 34%, var(--hd-surface)) 0%,
+    color-mix(in srgb, var(--store-accent) 18%, var(--hd-surface)) 24%,
+    color-mix(in srgb, var(--store-accent) 3%, var(--hd-surface)) 50%,
+    color-mix(in srgb, var(--store-accent) 16%, var(--hd-surface)) 76%,
+    color-mix(in srgb, var(--store-accent) 30%, var(--hd-surface)) 100%
+  );
+  border-bottom: 1px solid color-mix(in srgb, var(--store-accent) 18%, var(--hd-line));
+}
+
+:is(.dark) .hd-spotlight-header {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--store-accent) 42%, var(--hd-surface)) 0%,
+    color-mix(in srgb, var(--store-accent) 22%, var(--hd-surface)) 26%,
+    color-mix(in srgb, var(--store-accent) 10%, var(--hd-surface)) 50%,
+    color-mix(in srgb, var(--store-accent) 22%, var(--hd-surface)) 76%,
+    color-mix(in srgb, var(--store-accent) 38%, var(--hd-surface)) 100%
+  );
+  border-bottom-color: color-mix(in srgb, var(--store-accent) 24%, var(--hd-line));
+}
+
+.hd-spotlight-hero {
+  border-bottom: 1px solid color-mix(in srgb, var(--store-accent) 26%, var(--hd-line));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--store-accent) 36%, var(--hd-surface)) 0%,
+    color-mix(in srgb, var(--store-accent) 18%, var(--hd-surface)) 24%,
+    color-mix(in srgb, var(--store-accent) 3%, var(--hd-surface)) 50%,
+    color-mix(in srgb, var(--store-accent) 18%, var(--hd-surface)) 76%,
+    color-mix(in srgb, var(--store-accent) 34%, var(--hd-surface)) 100%
+  );
+}
+
+:is(.dark) .hd-spotlight-hero {
+  border-bottom-color: color-mix(in srgb, var(--store-accent) 32%, var(--hd-line));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--store-accent) 42%, var(--hd-surface)) 0%,
+    color-mix(in srgb, var(--store-accent) 22%, var(--hd-surface)) 26%,
+    color-mix(in srgb, var(--store-accent) 10%, var(--hd-surface)) 50%,
+    color-mix(in srgb, var(--store-accent) 22%, var(--hd-surface)) 76%,
+    color-mix(in srgb, var(--store-accent) 38%, var(--hd-surface)) 100%
+  );
+}
+
+/* Subtle diagonally masked micro-dot grid for Storefront hero */
+.hd-spotlight-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--store-accent) 26%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 14px 14px;
+  -webkit-mask-image: linear-gradient(135deg, rgb(0 0 0 / 55%) 0%, rgb(0 0 0 / 12%) 50%, rgb(0 0 0 / 45%) 100%);
+  mask-image: linear-gradient(135deg, rgb(0 0 0 / 55%) 0%, rgb(0 0 0 / 12%) 50%, rgb(0 0 0 / 45%) 100%);
+}
+
+/* Traveling magical light shimmer along 3.5px top border */
+.hd-spotlight-card::after,
+.hd-spotlight-header::after,
+.hd-spotlight-hero::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3.5px;
+  pointer-events: none;
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      rgb(255 255 255 / 88%) 48%,
+      transparent 100%
+    ),
+    linear-gradient(
+      90deg,
+      var(--store-accent) 0%,
+      color-mix(in srgb, var(--store-accent) 55%, var(--hd-surface)) 65%,
+      color-mix(in srgb, var(--store-accent) 24%, transparent) 100%
+    );
+  background-size: 42% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  background-position: -140% 0, 0 0;
+  animation: topBorderRun 4.2s ease-in-out infinite;
+}
+
+.hd-store-chip {
+  background-color: color-mix(in srgb, var(--store-accent) 14%, var(--hd-surface));
+  color: color-mix(in srgb, var(--store-accent) 72%, var(--hd-ink));
+  border: 1px solid color-mix(in srgb, var(--store-accent) 24%, transparent);
+}
+
+:is(.dark) .hd-store-chip {
+  background-color: color-mix(in srgb, var(--store-accent) 22%, var(--hd-surface));
+  color: color-mix(in srgb, var(--store-accent) 35%, #f8fafc);
+  border-color: color-mix(in srgb, var(--store-accent) 34%, transparent);
+}
+
+.hd-store-link {
+  color: color-mix(in srgb, var(--store-accent) 78%, var(--hd-ink));
+}
+
+:is(.dark) .hd-store-link {
+  color: color-mix(in srgb, var(--store-accent) 42%, #f8fafc);
+}
+
+.hd-store-logo-ring {
+  border: 1.5px solid color-mix(in srgb, var(--hd-surface) 92%, var(--store-accent));
+  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--store-accent) 35%, rgb(15 23 42 / 18%));
+}
+
+.hd-store-frosted-btn {
+  background-color: color-mix(in srgb, var(--hd-surface) 78%, transparent);
+  border: 1px solid color-mix(in srgb, var(--hd-line) 75%, color-mix(in srgb, var(--store-accent) 25%, transparent));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hd-spotlight-card::after,
+  .hd-spotlight-header::after,
+  .hd-spotlight-hero::after {
+    animation: none;
+    background-position: 0 0, 0 0;
+    background-image: linear-gradient(
+      90deg,
+      var(--store-accent) 0%,
+      color-mix(in srgb, var(--store-accent) 45%, transparent) 100%
+    );
+    background-size: 100% 100%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

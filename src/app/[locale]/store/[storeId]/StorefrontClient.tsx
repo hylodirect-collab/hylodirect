@@ -668,6 +668,7 @@ export default function StorefrontPage({
     <div
       style={
         {
+          '--store-accent': themeAccent,
           '--hd-store-accent': themeAccent,
           '--hd-soft-surface': themeSoftSurface,
         } as React.CSSProperties
@@ -699,109 +700,19 @@ export default function StorefrontPage({
           </div>
         </div>
       )}
-      {/* Store Identity & Delivery Terms Header (Compact; scrolls away cleanly to maximize catalogue space) */}
-      <header className="border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
-        <div
-          className="h-1 w-full"
-          style={{ background: `linear-gradient(90deg, ${themeAccent}, ${themeAccent}55)` }}
-          aria-hidden="true"
-        />
-        <div className="mx-auto max-w-4xl space-y-1.5 px-3 py-1.5 sm:px-6 sm:py-2">
+      {/* Single Zero-Overlap Spotlight Hero Header (CR-60) */}
+      <header className="hd-spotlight-hero">
+        <div className="relative z-10 mx-auto max-w-4xl space-y-2.5 px-3.5 pt-3 pb-3 sm:px-6 sm:pt-3.5 sm:pb-3.5">
+          {/* Top Action Row: Frosted Back Pill + Frosted Circular Maps & Share Icons */}
           <div className="flex items-center justify-between gap-2">
             <Link
-              href={`/${locale}`}
-              className="hd-hit-expand hd-accent-text inline-flex h-9 items-center gap-1 whitespace-nowrap text-xs font-semibold leading-[1.5] hover:underline"
+              href={`/${locale}/stores`}
+              className="hd-store-frosted-btn hd-store-link inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold leading-[1.4] transition hover:opacity-90"
             >
-              <ArrowLeft className="h-4 w-4 shrink-0" />
-              {isKn ? 'ಎಲ್ಲಾ ಮಳಿಗೆಗಳು' : 'All Stores'}
+              <ArrowLeft className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+              <span>{isKn ? 'ಎಲ್ಲಾ ಮಳಿಗೆಗಳು' : 'All Stores'}</span>
             </Link>
-          </div>
 
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex min-w-0 flex-1 items-center gap-2.5">
-              {themeLogo && (
-                <img
-                  src={themeLogo}
-                  alt={storeDisplayName}
-                  className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 object-cover shadow-2xs"
-                />
-              )}
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span
-                    className={`whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold leading-[1.5] ${verticalMeta.accentBg} ${verticalMeta.accentText}`}
-                  >
-                    {isKn ? verticalMeta.labelKn : verticalMeta.labelEn}
-                  </span>
-                  <span
-                    className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold leading-[1.5] ${
-                      storeAvailability.isOpen
-                        ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300'
-                        : 'bg-rose-100 dark:bg-rose-900/45 text-rose-800 dark:text-rose-300'
-                    }`}
-                  >
-                    {storeAvailability.isOpen
-                      ? isKn
-                        ? `ತೆರೆದಿದೆ`
-                        : `Open`
-                      : isKn
-                        ? `ಮುಚ್ಚಿದೆ · ${storeAvailability.nextEventLabel || ''}`
-                        : `Closed · ${storeAvailability.nextEventLabel || 'Opens soon'}`}
-                  </span>
-                  {(() => {
-                    const orderRatingCount = resolveOrderRatingCount(displayStore);
-                    return hasDisplayableRating(displayStore.averageRating, orderRatingCount) ? (
-                      <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full bg-accent-surface px-2.5 py-0.5 text-xs font-semibold leading-[1.5] text-accent-ink tabular-nums">
-                        <Star className="h-3 w-3 fill-accent text-accent" strokeWidth={1.75} aria-hidden="true" />
-                        {displayStore.averageRating!.toFixed(1)} ({orderRatingCount})
-                      </span>
-                    ) : (
-                      <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-surface-subtle px-2.5 py-0.5 text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {isKn ? 'ಹೊಸದು' : 'New'}
-                      </span>
-                    );
-                  })()}
-                </div>
-                <h1 className="mt-0.5 truncate text-base font-bold leading-[1.45] text-ink sm:text-xl">
-                  {storeDisplayName}
-                </h1>
-                {(() => {
-                  const storeMapsUrl = buildGoogleMapsUrl({
-                    googleMapsUrl: displayStore.place?.googleMapsUrl,
-                    location: displayStore.place?.location,
-                    name: storeDisplayName,
-                    address: [displayStore.place?.addressLine, displayStore.place?.landmark]
-                      .filter(Boolean)
-                      .join(', '),
-                    townName: storeCityName,
-                  });
-                  const addressText = [displayStore.place?.addressLine, displayStore.place?.landmark]
-                    .filter(Boolean)
-                    .join(' · ');
-                  return (
-                    <div className="space-y-0.5">
-                      {activeTheme.tagline && (
-                        <p className="truncate text-xs font-medium leading-[1.5] text-ink-secondary">
-                          {activeTheme.tagline}
-                        </p>
-                      )}
-                      {addressText && (
-                        <a
-                          href={storeMapsUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={tMaps('openInGoogleMaps')}
-                          className="inline-flex max-w-full items-center gap-1 text-xs font-medium leading-[1.5] text-ink-secondary underline decoration-line-strong underline-offset-2 hover:text-brand dark:hover:text-info"
-                        >
-                          <MapPin className="h-3.5 w-3.5 shrink-0 text-brand dark:text-info" strokeWidth={1.75} aria-hidden="true" />
-                          <span className="truncate">{addressText}</span>
-                        </a>
-                      )}
-                    </div>
-                  );
-                })()}
-              </div>
-            </div>
             <div className="flex shrink-0 items-center gap-1.5">
               <a
                 href={buildGoogleMapsUrl({
@@ -817,7 +728,7 @@ export default function StorefrontPage({
                 rel="noopener noreferrer"
                 aria-label={tMaps('openInGoogleMaps')}
                 title={tMaps('directions')}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-brand transition duration-150 ease-out hover:bg-info-surface active:scale-[0.96] dark:text-info"
+                className="hd-store-frosted-btn hd-store-link inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition duration-150 ease-out active:scale-[0.96]"
               >
                 <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               </a>
@@ -835,8 +746,99 @@ export default function StorefrontPage({
             </div>
           </div>
 
+          {/* Identity Row: Elevated 54x54 Logo Badge + Badges + Airy Name + Tagline + Clickable Address */}
+          <div className="flex items-start gap-3">
+            {themeLogo ? (
+              <img
+                src={themeLogo}
+                alt={storeDisplayName}
+                className="hd-store-logo-ring h-[54px] w-[54px] shrink-0 rounded-2xl bg-surface object-cover"
+              />
+            ) : (
+              <div
+                className="hd-store-logo-ring flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-2xl bg-brand text-white"
+                style={{ backgroundColor: themeAccent }}
+              >
+                <StoreIcon className="h-6 w-6" aria-hidden="true" />
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="hd-store-chip whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold leading-[1.4]">
+                  {isKn ? verticalMeta.labelKn : verticalMeta.labelEn}
+                </span>
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold leading-[1.4] ${
+                    storeAvailability.isOpen
+                      ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300'
+                      : 'bg-rose-100 dark:bg-rose-900/45 text-rose-800 dark:text-rose-300'
+                  }`}
+                >
+                  {storeAvailability.isOpen
+                    ? isKn
+                      ? `ತೆರೆದಿದೆ`
+                      : `Open`
+                    : isKn
+                      ? `ಮುಚ್ಚಿದೆ · ${storeAvailability.nextEventLabel || ''}`
+                      : `Closed · ${storeAvailability.nextEventLabel || 'Opens soon'}`}
+                </span>
+                {(() => {
+                  const orderRatingCount = resolveOrderRatingCount(displayStore);
+                  return hasDisplayableRating(displayStore.averageRating, orderRatingCount) ? (
+                    <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full bg-accent-surface px-2.5 py-0.5 text-xs font-semibold leading-[1.4] text-accent-ink tabular-nums">
+                      <Star className="h-3 w-3 fill-accent text-accent" strokeWidth={1.75} aria-hidden="true" />
+                      {displayStore.averageRating!.toFixed(1)} ({orderRatingCount})
+                    </span>
+                  ) : (
+                    <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-surface-subtle px-2.5 py-0.5 text-xs font-semibold leading-[1.4] text-ink-secondary">
+                      {isKn ? 'ಹೊಸದು' : 'New'}
+                    </span>
+                  );
+                })()}
+              </div>
+              <h1 className="font-store-display mt-1.5 text-[20.5px] font-bold leading-[1.28] tracking-[-0.008em] text-ink">
+                {storeDisplayName}
+              </h1>
+              {(() => {
+                const storeMapsUrl = buildGoogleMapsUrl({
+                  googleMapsUrl: displayStore.place?.googleMapsUrl,
+                  location: displayStore.place?.location,
+                  name: storeDisplayName,
+                  address: [displayStore.place?.addressLine, displayStore.place?.landmark]
+                    .filter(Boolean)
+                    .join(', '),
+                  townName: storeCityName,
+                });
+                const addressText = [displayStore.place?.addressLine, displayStore.place?.landmark]
+                  .filter(Boolean)
+                  .join(' · ');
+                return (
+                  <div className="mt-1 space-y-0.5">
+                    {activeTheme.tagline && (
+                      <p className="text-xs font-medium leading-relaxed text-ink-secondary">
+                        {activeTheme.tagline}
+                      </p>
+                    )}
+                    {addressText && (
+                      <a
+                        href={storeMapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={tMaps('openInGoogleMaps')}
+                        className="hd-store-link inline-flex max-w-full items-center gap-1 text-xs font-medium leading-relaxed underline decoration-line-strong underline-offset-2"
+                      >
+                        <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                        <span className="truncate">{addressText}</span>
+                      </a>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+
           {!storeAvailability.isOpen && (
-            <div className="flex items-center gap-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 px-3 py-1.5 text-xs font-semibold text-rose-800 dark:text-rose-300">
+            <div className="flex items-center gap-2 rounded-xl bg-rose-50/90 dark:bg-rose-950/50 px-3 py-1.5 text-xs font-semibold text-rose-800 dark:text-rose-300">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>
                 {isKn
@@ -847,9 +849,9 @@ export default function StorefrontPage({
           )}
 
           {/* Single Compact Horizontal Metadata Rail */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs font-semibold whitespace-nowrap text-slate-700 dark:text-slate-300 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs font-semibold whitespace-nowrap text-ink-secondary tabular-nums [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {displayStore.hasOwnDelivery ? (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-surface-subtle px-2 py-1 text-brand dark:text-info">
+              <span className="hd-store-frosted-btn hd-store-link inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1">
                 <Truck className="h-3.5 w-3.5" />
                 {displayStore.freeDeliveryMinCart > 0
                   ? isKn
@@ -860,19 +862,19 @@ export default function StorefrontPage({
                     : `Delivery ₹${displayStore.deliveryFee}`}
               </span>
             ) : (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 px-2 py-1 text-amber-900 dark:text-amber-200">
+              <span className="hd-store-frosted-btn inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-accent-ink">
                 <Truck className="h-3.5 w-3.5" />
                 {isKn ? 'ರನ್ನರ್ ಡೆಲಿವರಿ' : 'Runner Delivery'}
               </span>
             )}
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 px-2 py-1 text-emerald-800 dark:text-emerald-300">
+            <span className="hd-store-frosted-btn inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-success">
               <ShoppingBag className="h-3.5 w-3.5" />
               {isKn
                 ? `ಉಚಿತ ಪಿಕಪ್ ~${displayStore.pickupPrepMinutes} ನಿ.`
                 : `~${displayStore.pickupPrepMinutes}m pickup`}
             </span>
             {displayStore.minOrderValue > 0 && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-1 text-slate-700 dark:text-slate-300">
+              <span className="hd-store-frosted-btn inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-ink-secondary">
                 <Clock className="h-3.5 w-3.5" />
                 {isKn ? `ಕನಿಷ್ಠ ₹${displayStore.minOrderValue}` : `Min ₹${displayStore.minOrderValue}`}
               </span>
