@@ -1538,22 +1538,33 @@ body {
 }
 
 .hd-band-frosted {
-  background-color: color-mix(in srgb, var(--store-accent-fg, #ffffff) 18%, transparent);
-  border: 1px solid color-mix(in srgb, var(--store-accent-fg, #ffffff) 30%, transparent);
-  color: var(--store-accent-fg, #ffffff);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background-color: var(--hd-surface);
+  border: 1px solid color-mix(in srgb, var(--hd-ink) 12%, transparent);
+  color: var(--hd-ink);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 14%);
+}
+
+:is(.dark) .hd-band-frosted {
+  background-color: var(--hd-surface-subtle);
+  border-color: var(--hd-line-strong);
+  color: var(--hd-ink);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 34%);
 }
 
 .hd-seller-hero-band button.hd-band-frosted-share {
   min-height: 2.5rem;
   min-width: 2.5rem;
-  background-color: color-mix(in srgb, var(--store-accent-fg, #ffffff) 18%, transparent);
-  border: 1px solid color-mix(in srgb, var(--store-accent-fg, #ffffff) 30%, transparent);
-  color: var(--store-accent-fg, #ffffff);
-  box-shadow: none;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background-color: var(--hd-surface);
+  border: 1px solid color-mix(in srgb, var(--hd-ink) 12%, transparent);
+  color: var(--hd-ink);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 14%);
+}
+
+:is(.dark) .hd-seller-hero-band button.hd-band-frosted-share {
+  background-color: var(--hd-surface-subtle);
+  border-color: var(--hd-line-strong);
+  color: var(--hd-ink);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 34%);
 }
 
 .hd-band-status-open {

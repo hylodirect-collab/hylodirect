@@ -701,20 +701,20 @@ export default function StorefrontPage({
           </div>
         </div>
       )}
-      {/* Zero-Overlap Two-Layer Hero Header: Saturated Gradient Top Band + Crisp Body (CR-60) */}
-      <header className="overflow-hidden border-b border-line bg-surface">
+      {/* Zero-Overlap Two-Layer Hero Header: Saturated Gradient Top Band + Crisp Body (CR-60, BUG-51) */}
+      <header className="border-b border-line bg-surface">
         {/* Saturated Seller Gradient Top Band with Micro-Dot Grid & Animated 3.5px Top Sheen */}
         <div className="hd-seller-hero-band hd-border-sheen">
-          <div className="relative z-10 mx-auto flex max-w-4xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6 sm:py-3">
+          <div className="relative z-10 mx-auto flex max-w-4xl items-end justify-between gap-2 px-3.5 pt-[calc(1rem+env(safe-area-inset-top))] pb-3.5 sm:px-6 sm:pt-4 sm:pb-3.5">
             <Link
               href={`/${locale}/stores`}
-              className="hd-band-frosted inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold leading-[1.4] transition hover:opacity-90"
+              className="hd-band-frosted inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold leading-[1.4] transition hover:bg-surface-subtle active:scale-[0.97]"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
               <span>{isKn ? 'ಎಲ್ಲಾ ಮಳಿಗೆಗಳು' : 'All Stores'}</span>
             </Link>
 
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-2">
               <a
                 href={buildGoogleMapsUrl({
                   googleMapsUrl: displayStore.place?.googleMapsUrl,
@@ -729,7 +729,7 @@ export default function StorefrontPage({
                 rel="noopener noreferrer"
                 aria-label={tMaps('openInGoogleMaps')}
                 title={tMaps('directions')}
-                className="hd-band-frosted inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition duration-150 ease-out active:scale-[0.96]"
+                className="hd-band-frosted inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition duration-150 ease-out hover:bg-surface-subtle active:scale-[0.96]"
               >
                 <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               </a>
@@ -750,7 +750,7 @@ export default function StorefrontPage({
         </div>
 
         {/* Pure Crisp White/Dark Identity Section */}
-        <div className="mx-auto max-w-4xl space-y-2.5 bg-surface px-3.5 py-3 sm:px-6 sm:py-3.5">
+        <div className="mx-auto max-w-4xl space-y-2.5 bg-surface px-3.5 pt-3.5 pb-3.5 sm:px-6 sm:pt-4 sm:pb-4">
           {/* Identity Row: Elevated 54x54 Logo Badge + Badges + Airy Name + Tagline + Clickable Address */}
           <div className="flex items-start gap-3">
             {themeLogo ? (
@@ -768,7 +768,7 @@ export default function StorefrontPage({
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                 <span className="hd-store-chip whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold leading-[1.4]">
                   {isKn ? verticalMeta.labelKn : verticalMeta.labelEn}
                 </span>
