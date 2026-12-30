@@ -303,9 +303,17 @@ export async function PUT(req: NextRequest) {
     }
 
     const commissionRate = Number(body.commissionRate ?? current.commissionRate ?? 0);
-    if (!Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 1) {
+    if (!Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 0.2) {
       return NextResponse.json(
-        { error: 'Commission rate must be a decimal between 0 and 1.' },
+        { error: 'Commission rate must be between 0% and 20% (0 to 0.20 decimal).' },
+        { status: 400 }
+      );
+    }
+
+    const gracePeriodDays = Number(body.gracePeriodDays ?? current.gracePeriodDays ?? 3);
+    if (!Number.isInteger(gracePeriodDays) || gracePeriodDays < 1 || gracePeriodDays > 30) {
+      return NextResponse.json(
+        { error: 'Grace period must be a whole number between 1 and 30 days.' },
         { status: 400 }
       );
     }
@@ -447,6 +455,7 @@ export async function PUT(req: NextRequest) {
       sessionDurationDays,
       platformFeeInr,
       commissionRate,
+      gracePeriodDays,
       launchAnimation: nextLaunchAnimation,
       policyOverrides: nextPolicyOverrides,
       footerCreditCopy:
@@ -530,6 +539,7 @@ export async function PUT(req: NextRequest) {
       'sessionDurationDays',
       'platformFeeInr',
       'commissionRate',
+      'gracePeriodDays',
       'launchAnimation',
       'policyOverrides',
       'footerCreditCopy',

@@ -16,6 +16,7 @@ import {
   getCachedSubscriptionPlans,
   resolveStorePlanLimits,
 } from '@/lib/platform/plans.server';
+import { getPlatformSettings } from '@/lib/platform/settings.server';
 
 export async function GET(req: NextRequest) {
   try {
@@ -138,8 +139,10 @@ export async function POST(req: NextRequest) {
     }
 
     const durationDays = Math.max(1, Number(plan.durationDays || 30));
+    const settings = await getPlatformSettings();
+    const graceDays = Math.max(1, Math.min(30, Number(settings.gracePeriodDays ?? 3)));
     const expiresAt = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
-    const graceUntil = new Date(expiresAt.getTime() + 3 * 24 * 60 * 60 * 1000);
+    const graceUntil = new Date(expiresAt.getTime() + graceDays * 24 * 60 * 60 * 1000);
 
     const snapshotLimits = {
       planId: plan.id,

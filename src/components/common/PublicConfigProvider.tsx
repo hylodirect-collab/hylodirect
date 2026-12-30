@@ -36,6 +36,8 @@ export interface PublicRuntimeConfig {
   updatedAt: string;
   currency: string;
   platformFeeInr: number;
+  commissionRate?: number;
+  gracePeriodDays?: number;
   maxPendingDuesInr?: number;
   minProductsBeforeSubmission: number;
   maxImageSizeMb: number;
@@ -57,6 +59,8 @@ const DEFAULT_CONFIG: PublicRuntimeConfig = {
   updatedAt: '',
   currency: 'INR',
   platformFeeInr: 0,
+  commissionRate: 0,
+  gracePeriodDays: 3,
   maxPendingDuesInr: 2500,
   minProductsBeforeSubmission: 10,
   maxImageSizeMb: 5,

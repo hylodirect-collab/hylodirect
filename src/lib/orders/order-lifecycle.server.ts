@@ -30,7 +30,7 @@ function safeCommissionRate(value: unknown): number {
     return DEFAULT_PLATFORM_COMMISSION_RATE;
   }
   const rate = Number(value);
-  return Number.isFinite(rate) && rate >= 0 && rate <= 1
+  return Number.isFinite(rate) && rate >= 0 && rate <= 0.2
     ? rate
     : DEFAULT_PLATFORM_COMMISSION_RATE;
 }

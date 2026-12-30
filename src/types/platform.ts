@@ -148,8 +148,10 @@ export interface PlatformSettings {
   trashRetentionDays?: number;
   sessionDurationDays?: number;
   platformFeeInr?: number;
-  /** Decimal commission rate on order item subtotal (0 = 0%, 0.03 = 3%). */
+  /** Decimal commission rate on order item subtotal (0 = 0%, max 0.20 = 20%). */
   commissionRate?: number;
+  /** Days after plan expiry during which seller remains in grace period (1..30). */
+  gracePeriodDays?: number;
   launchAnimation?: LaunchAnimationConfig;
   policyOverrides?: PolicyOverridesConfig;
   footerCreditCopy?: string;

@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { unstable_cache } from 'next/cache';
 import { adminDb } from '@/lib/firebase/admin';
 import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
-import { pushUserNotification } from '@/lib/platform/settings.server';
+import { getPlatformSettings, pushUserNotification } from '@/lib/platform/settings.server';
 import type { ReferralCodeRecord, ReferralRecord, ReferralRuleConfig } from '@/types/growth';
 
 export const REFERRAL_CONFIG_COLLECTION = 'platform_config';
@@ -424,8 +424,10 @@ export async function prepareReferralAttributionReadsInTransaction(
         !Number.isNaN(existingExpMs) && existingExpMs > Date.now()
           ? existingExpMs
           : Date.now();
+      const graceSettings = await getPlatformSettings();
+      const graceDays = Math.max(1, Math.min(30, Number(graceSettings.gracePeriodDays ?? 3)));
       const newExpMs = baseStartMs + planDaysAdded * 24 * 60 * 60 * 1000;
-      const newGraceMs = newExpMs + 3 * 24 * 60 * 60 * 1000;
+      const newGraceMs = newExpMs + graceDays * 24 * 60 * 60 * 1000;
       nextSnapshotLimits = {
         ...baseSnap,
         expiresAt: new Date(newExpMs).toISOString(),

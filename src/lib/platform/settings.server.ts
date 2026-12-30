@@ -30,6 +30,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   sessionDurationDays: 7,
   platformFeeInr: 0,
   commissionRate: 0,
+  gracePeriodDays: 3,
   launchAnimation: {
     enabled: true,
     mode: 'auto',
@@ -113,9 +114,18 @@ export const getPlatformSettings = unstable_cache(
         raw.commissionRate !== '' &&
         Number.isFinite(Number(raw.commissionRate)) &&
         Number(raw.commissionRate) >= 0 &&
-        Number(raw.commissionRate) <= 1
+        Number(raw.commissionRate) <= 0.2
           ? Number(raw.commissionRate)
           : DEFAULT_PLATFORM_SETTINGS.commissionRate,
+      gracePeriodDays:
+        raw.gracePeriodDays !== undefined &&
+        raw.gracePeriodDays !== null &&
+        raw.gracePeriodDays !== '' &&
+        Number.isInteger(Number(raw.gracePeriodDays)) &&
+        Number(raw.gracePeriodDays) >= 1 &&
+        Number(raw.gracePeriodDays) <= 30
+          ? Number(raw.gracePeriodDays)
+          : DEFAULT_PLATFORM_SETTINGS.gracePeriodDays,
       launchAnimation: {
         enabled:
           typeof (raw.launchAnimation as { enabled?: unknown } | undefined)?.enabled === 'boolean'

@@ -484,8 +484,9 @@ export async function reviewSellerPayment(params: {
         Number.isFinite(existingExpiresMs) && existingExpiresMs > nowMs
           ? existingExpiresMs
           : nowMs;
+      const graceDays = Math.max(1, Math.min(30, Number(settings.gracePeriodDays ?? 3)));
       const nextExpiresDate = new Date(baseMs + durationDays * 86_400_000);
-      const nextGraceDate = new Date(nextExpiresDate.getTime() + 3 * 86_400_000);
+      const nextGraceDate = new Date(nextExpiresDate.getTime() + graceDays * 86_400_000);
       nextPlanExpiresAt = nextExpiresDate.toISOString();
 
       const nextPlanId = matchedPlan?.id || targetPlanId || 'growth';

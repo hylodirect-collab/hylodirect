@@ -124,6 +124,18 @@ export async function GET(req: NextRequest) {
       updatedAt: updatedAt || settings.updatedAt,
       currency: 'INR',
       platformFeeInr: Math.max(0, Number(settings.platformFeeInr ?? 0)),
+      commissionRate:
+        Number.isFinite(Number(settings.commissionRate)) &&
+        Number(settings.commissionRate) >= 0 &&
+        Number(settings.commissionRate) <= 0.2
+          ? Number(settings.commissionRate)
+          : 0,
+      gracePeriodDays:
+        Number.isInteger(Number(settings.gracePeriodDays)) &&
+        Number(settings.gracePeriodDays) >= 1 &&
+        Number(settings.gracePeriodDays) <= 30
+          ? Number(settings.gracePeriodDays)
+          : 3,
       maxPendingDuesInr: Math.max(500, Number(settings.storeSuspensionRules?.maxPendingDuesInr ?? 2500)),
       minProductsBeforeSubmission: settings.minProductsBeforeSubmission,
       maxImageSizeMb: settings.maxImageSizeMb,

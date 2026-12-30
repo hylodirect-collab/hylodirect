@@ -32,6 +32,7 @@ const FIELD_LABEL_MAP: Record<string, string> = {
   sessionDurationDays: 'Persistent Session Duration (Days)',
   platformFeeInr: 'Customer Platform Fee (₹)',
   commissionRate: 'Platform Commission Rate (0 = 0%)',
+  gracePeriodDays: 'Seller Plan Grace Period (Days)',
   allowedImageMimeTypes: 'Allowed Image MIME Types',
   enabled: 'Launch Animation Enabled',
   mode: 'Launch Motion Mode',

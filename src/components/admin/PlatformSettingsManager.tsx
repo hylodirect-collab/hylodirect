@@ -148,12 +148,28 @@ export function PlatformSettingsManager({
   const locale = (useLocale() === 'kn' ? 'kn' : 'en') as 'en' | 'kn';
   const verificationT = useTranslations('adminVerification');
   const fulfillmentT = useTranslations('adminFulfillment');
+  const settingsT = useTranslations('adminSettings');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [canManageSettings, setCanManageSettings] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [settings, setSettings] = useState<PlatformSettings | null>(null);
+  const commissionPercent = Math.round(Number(settings?.commissionRate ?? 0) * 1000) / 10;
+  const commissionError =
+    settings !== null &&
+    (!Number.isFinite(Number(settings.commissionRate ?? 0)) ||
+      Number(settings.commissionRate ?? 0) < 0 ||
+      Number(settings.commissionRate ?? 0) > 0.2)
+      ? settingsT('commissionInvalid')
+      : null;
+  const graceError =
+    settings !== null &&
+    (!Number.isInteger(Number(settings.gracePeriodDays ?? 3)) ||
+      Number(settings.gracePeriodDays ?? 3) < 1 ||
+      Number(settings.gracePeriodDays ?? 3) > 30)
+      ? settingsT('graceInvalid')
+      : null;
   const [savedSnapshot, setSavedSnapshot] = useState<string>('');
   const [verificationSettings, setVerificationSettings] =
     useState<PhoneOtpVerificationSettings | null>(null);
@@ -336,9 +352,9 @@ export function PlatformSettingsManager({
             setLoading(true);
             void loadSettings();
           }}
-          className="inline-flex items-center gap-1 rounded-xl bg-white dark:bg-slate-900 px-3 py-1.5 font-bold text-red-700 dark:text-rose-300 shadow-xs"
+          className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-surface px-3 py-1.5 font-bold text-rose-700 dark:text-rose-300 shadow-xs"
         >
-          <RefreshCw className="h-3.5 w-3.5" /> Retry
+          <RefreshCw className="h-3.5 w-3.5" /> {settingsT('retryBtn')}
         </button>
       </div>
     );
@@ -354,11 +370,16 @@ export function PlatformSettingsManager({
           <div className="min-w-0">
             <h2 className="flex items-center gap-2 text-base font-bold text-brand dark:text-blue-300">
               <Sliders className="h-4 w-4 shrink-0" />
-              <span className="truncate">Platform Configuration</span>
+              <span className="truncate">{settingsT('hubTitle')}</span>
             </h2>
-            <p className="mt-0.5 text-xs tabular-nums text-slate-500 dark:text-slate-400">
-              Min {settings.minProductsBeforeSubmission} SKUs · Fee ₹{settings.platformFeeInr ?? 0} ·{' '}
-              {canManageSettings ? 'Editable' : 'Read-only view'}
+            <p className="mt-0.5 text-xs tabular-nums leading-[1.4] text-slate-500 dark:text-slate-400">
+              {settingsT('hubSummary', {
+                minSkus: settings.minProductsBeforeSubmission,
+                fee: settings.platformFeeInr ?? 0,
+                commission: commissionPercent,
+                grace: settings.gracePeriodDays ?? 3,
+                mode: canManageSettings ? settingsT('editableLabel') : settingsT('readOnlyLabel'),
+              })}
             </p>
           </div>
           <button
@@ -367,7 +388,7 @@ export function PlatformSettingsManager({
               setLoading(true);
               void loadSettings();
             }}
-            aria-label="Refresh settings"
+            aria-label={settingsT('refreshAria')}
             className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             <RefreshCw className="h-4 w-4" />
@@ -402,19 +423,39 @@ export function PlatformSettingsManager({
                     <Icon className="h-5 w-5" />
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-slate-950 dark:text-slate-50">
+                    <p className="truncate text-sm font-bold leading-[1.4] text-slate-950 dark:text-slate-50">
                       {item.id === 'verification'
                         ? verificationT('sectionTitle')
                         : item.id === 'fulfillment'
                           ? fulfillmentT('sectionTitle')
-                          : item.title}
+                          : item.id === 'business-rules'
+                            ? settingsT('secBusinessTitle')
+                            : item.id === 'towns'
+                              ? settingsT('secTownsTitle')
+                              : item.id === 'appearance'
+                                ? settingsT('secAppearanceTitle')
+                                : item.id === 'notifications'
+                                  ? settingsT('secNotificationsTitle')
+                                  : item.id === 'policies'
+                                    ? settingsT('secPoliciesTitle')
+                                    : settingsT('secAuditTitle')}
                     </p>
-                    <p className="line-clamp-1 text-xs text-slate-500 dark:text-slate-400">
+                    <p className="line-clamp-1 text-xs leading-[1.4] text-slate-500 dark:text-slate-400">
                       {item.id === 'verification'
                         ? verificationT('sectionSubtitle')
                         : item.id === 'fulfillment'
                           ? fulfillmentT('sectionSubtitle')
-                          : item.subtitle}
+                          : item.id === 'business-rules'
+                            ? settingsT('secBusinessSub')
+                            : item.id === 'towns'
+                              ? settingsT('secTownsSub')
+                              : item.id === 'appearance'
+                                ? settingsT('secAppearanceSub')
+                                : item.id === 'notifications'
+                                  ? settingsT('secNotificationsSub')
+                                  : item.id === 'policies'
+                                    ? settingsT('secPoliciesSub')
+                                    : settingsT('secAuditSub')}
                     </p>
                   </div>
                 </div>
@@ -550,11 +591,18 @@ export function PlatformSettingsManager({
                   className={accordionHeaderCls}
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                      Catalog, Fees &amp; Security
+                    <p className="text-sm font-semibold leading-[1.4] text-slate-900 dark:text-slate-100">
+                      {settingsT('catalogSectionTitle')}
                     </p>
-                    <p className="mt-0.5 truncate text-xs tabular-nums text-slate-500 dark:text-slate-400">
-                      Min {settings.minProductsBeforeSubmission} SKUs · Fee ₹{settings.platformFeeInr ?? 0} · {settings.sessionDurationDays ?? 7}d session · {settings.trashRetentionDays ?? 30}d trash
+                    <p className="mt-0.5 truncate text-xs tabular-nums leading-[1.4] text-slate-500 dark:text-slate-400">
+                      {settingsT('catalogSectionSummary', {
+                        minSkus: settings.minProductsBeforeSubmission,
+                        fee: settings.platformFeeInr ?? 0,
+                        commission: commissionPercent,
+                        grace: settings.gracePeriodDays ?? 3,
+                        session: settings.sessionDurationDays ?? 7,
+                        trash: settings.trashRetentionDays ?? 30,
+                      })}
                     </p>
                   </div>
                   <ChevronDown
@@ -566,8 +614,8 @@ export function PlatformSettingsManager({
                   <div className="border-t border-slate-100 p-4 dark:border-slate-800">
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
-                          Min Products (Default 10)
+                        <label className="mb-1 block text-xs font-medium leading-[1.4] text-slate-700 dark:text-slate-200">
+                          {settingsT('minProductsLabel')}
                         </label>
                         <input
                           type="number"
@@ -585,8 +633,8 @@ export function PlatformSettingsManager({
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
-                          Customer Platform Fee (INR)
+                        <label className="mb-1 block text-xs font-medium leading-[1.4] text-slate-700 dark:text-slate-200">
+                          {settingsT('customerFeeLabel')}
                         </label>
                         <input
                           type="number"
@@ -600,8 +648,66 @@ export function PlatformSettingsManager({
                               platformFeeInr: Math.max(0, Math.min(100, Number(e.target.value || 0))),
                             })
                           }
-                          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold dark:border-slate-700 dark:bg-slate-950"
+                          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold tabular-nums dark:border-slate-700 dark:bg-slate-950"
                         />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium leading-[1.4] text-slate-700 dark:text-slate-200">
+                          {settingsT('commissionRateLabel')}
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={20}
+                          step={0.5}
+                          disabled={!canManageSettings}
+                          value={commissionPercent}
+                          onChange={(e) => {
+                            const pct = Number(e.target.value);
+                            setSettings({
+                              ...settings,
+                              commissionRate: Number.isFinite(pct) ? pct / 100 : 0,
+                            });
+                          }}
+                          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold tabular-nums dark:border-slate-700 dark:bg-slate-950"
+                        />
+                        <p className="mt-1 text-[11px] leading-[1.4] text-slate-500 dark:text-slate-400">
+                          {settingsT('commissionRateHint')}
+                        </p>
+                        {commissionError && (
+                          <p role="alert" className="mt-1 text-[11px] font-semibold leading-[1.4] text-rose-700 dark:text-rose-300">
+                            {commissionError}
+                          </p>
+                        )}
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium leading-[1.4] text-slate-700 dark:text-slate-200">
+                          {settingsT('gracePeriodLabel')}
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={30}
+                          step={1}
+                          disabled={!canManageSettings}
+                          value={settings.gracePeriodDays ?? 3}
+                          onChange={(e) => {
+                            const days = Number(e.target.value);
+                            setSettings({
+                              ...settings,
+                              gracePeriodDays: Number.isFinite(days) ? Math.trunc(days) : 3,
+                            });
+                          }}
+                          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold tabular-nums dark:border-slate-700 dark:bg-slate-950"
+                        />
+                        <p className="mt-1 text-[11px] leading-[1.4] text-slate-500 dark:text-slate-400">
+                          {settingsT('gracePeriodHint')}
+                        </p>
+                        {graceError && (
+                          <p role="alert" className="mt-1 text-[11px] font-semibold leading-[1.4] text-rose-700 dark:text-rose-300">
+                            {graceError}
+                          </p>
+                        )}
                       </div>
                       <div>
                         <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
@@ -681,7 +787,7 @@ export function PlatformSettingsManager({
                       </div>
                       <div>
                         <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
-                          Auto-Suspend Dues (INR)
+                          {settingsT('autoSuspendDuesLabel')}
                         </label>
                         <input
                           type="number"
@@ -1583,6 +1689,8 @@ export function PlatformSettingsManager({
               maxImagesPerProduct: 5,
               trashRetentionDays: 30,
               platformFeeInr: 0,
+              commissionRate: 0,
+              gracePeriodDays: 3,
               footerCreditCopy: 'Crafted with care',
               verticalTemplateDefaults: { ...DEFAULT_VERTICAL_TEMPLATE_MAP },
               launchAnimation: {
@@ -1601,14 +1709,14 @@ export function PlatformSettingsManager({
             ? verificationT('resetTitle')
             : section === 'fulfillment'
               ? fulfillmentT('resetTitle')
-              : 'Reset platform settings to defaults?'
+              : settingsT('resetTitle')
         }
         entityName={
           section === 'verification'
             ? verificationT('confirmEntity')
             : section === 'fulfillment'
               ? fulfillmentT('confirmEntity')
-              : 'Global Platform Settings'
+              : settingsT('resetEntity')
         }
         description={
           section === 'verification'
@@ -1623,7 +1731,7 @@ export function PlatformSettingsManager({
             ? verificationT('resetConfirm')
             : section === 'fulfillment'
               ? fulfillmentT('resetConfirm')
-              : 'Reset Form Values'
+              : settingsT('resetConfirmBtn')
         }
       />
 
@@ -1638,42 +1746,44 @@ export function PlatformSettingsManager({
             ? verificationT('confirmTitle')
             : section === 'fulfillment'
               ? fulfillmentT('confirmTitle')
-              : 'Apply updated platform settings?'
+              : settingsT('saveConfirmTitle')
         }
         entityName={
           section === 'verification'
             ? verificationT('confirmEntity')
             : section === 'fulfillment'
               ? fulfillmentT('confirmEntity')
-              : `Min Products: ${settings.minProductsBeforeSubmission} • Retention: ${settings.trashRetentionDays ?? 30}d • Fee: ₹${settings.platformFeeInr ?? 0}`
+              : `Min: ${settings.minProductsBeforeSubmission} • Fee: ₹${settings.platformFeeInr ?? 0} • Comm: ${commissionPercent}% • Grace: ${settings.gracePeriodDays ?? 3}d`
         }
         description={
           section === 'verification'
             ? verificationT('confirmDescription')
             : section === 'fulfillment'
               ? fulfillmentT('confirmDescription')
-              : 'These rules take effect immediately across Customer checkout, Store Owner onboarding, and Admin Trash without a deployment.'
+              : settingsT('saveConfirmDesc')
         }
         confirmLabel={
           section === 'verification'
             ? verificationT('saveButton')
             : section === 'fulfillment'
               ? fulfillmentT('saveButton')
-              : 'Save & Sync Settings'
+              : settingsT('saveConfirmBtn')
         }
       />
 
       {isEditableSection && canManageSettings && (
-        <StickyBottomBar visible aboveDock={aboveDock} solid ariaLabel="Save platform settings">
+        <StickyBottomBar visible aboveDock={aboveDock} solid ariaLabel={settingsT('saveChangesBtn')}>
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="text-xs">
+            <div className="text-xs leading-[1.4]">
               {isDirty ? (
                 <span className="inline-flex items-center gap-1.5 font-bold text-amber-800 dark:text-amber-300">
                   <span className="h-2 w-2 rounded-full bg-accent" />
-                  Unsaved changes
+                  {settingsT('unsavedChanges')}
                 </span>
               ) : (
-                <span className="font-semibold text-emerald-700 dark:text-emerald-300">Synced with live platform</span>
+                <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                  {settingsT('syncedLive')}
+                </span>
               )}
             </div>
             <div className="flex items-center gap-2">
@@ -1690,9 +1800,9 @@ export function PlatformSettingsManager({
                       matrixDiscardRef.current?.();
                     }
                   }}
-                  className="min-h-10 px-3 py-1.5 text-xs"
+                  className="min-h-[44px] px-3 py-1.5 text-xs"
                 >
-                  Discard
+                  {settingsT('discardBtn')}
                 </StickyButton>
               )}
               <StickyButton
@@ -1700,13 +1810,13 @@ export function PlatformSettingsManager({
                 form="platform-settings-form"
                 variant="primary"
                 loading={saving}
-                loadingLabel="Saving..."
-                disabled={!isDirty}
-                disabledReason="Modify a setting above to save"
-                className="min-h-11"
+                loadingLabel={settingsT('savingLabel')}
+                disabled={!isDirty || Boolean(commissionError) || Boolean(graceError)}
+                disabledReason={commissionError || graceError || settingsT('modifyToSave')}
+                className="min-h-[44px]"
               >
                 <Save className="h-4 w-4" />
-                <span>Save Changes</span>
+                <span>{settingsT('saveChangesBtn')}</span>
               </StickyButton>
             </div>
           </div>
