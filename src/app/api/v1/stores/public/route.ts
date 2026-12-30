@@ -5,6 +5,7 @@ import {
   getCachedDirectoryByCity,
 } from '@/lib/cache/firestore-cache.server';
 import { rankStoresForUser } from '@/lib/ranking/storeRanking';
+import { getRankingConfig } from '@/lib/ranking/config';
 import { isTopRated, resolveOrderRatingCount } from '@/lib/ratings/constants';
 import { resolveStoreVertical } from '@/lib/store/verticals';
 
@@ -23,9 +24,10 @@ export async function GET(req: NextRequest) {
     const cursor = sp.get('cursor')?.trim() || null;
     const limit = clampPageSize(sp.get('limit'), 12, 10, 20);
 
-    const [directory, cities] = await Promise.all([
+    const [directory, cities, rankingConfig] = await Promise.all([
       getCachedDirectoryByCity(cityId),
       getCachedCities(),
+      getRankingConfig(cityId),
     ]);
 
     const filtered = rankStoresForUser(
@@ -52,7 +54,7 @@ export async function GET(req: NextRequest) {
         return haystack.includes(search);
       }),
       null,
-      { cityId }
+      { cityId, planBoostConfig: rankingConfig.planBoost ?? null }
     );
 
     const totalCount = filtered.length;

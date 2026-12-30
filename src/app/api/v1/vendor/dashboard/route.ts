@@ -52,16 +52,40 @@ async function requireVendorOrAdmin(req: NextRequest) {
 export async function GET(req: NextRequest) {
   try {
     const identity = await requireVendorOrAdmin(req);
-    const [storeSnapshot, cachedCities] = await Promise.all([
+    const [storeSnapshot, cachedCities, ordersSnap] = await Promise.all([
       adminDb.collection('stores').doc(identity.uid).get(),
       getCachedCities(),
+      adminDb
+        .collection('orders')
+        .where('storeId', '==', identity.uid)
+        .limit(25)
+        .get()
+        .catch(() => null),
     ]);
+
+    const recentRatings = (ordersSnap?.docs || [])
+      .map((docSnap) => {
+        const d = docSnap.data() || {};
+        const r = d.rating && typeof d.rating === 'object' ? (d.rating as Record<string, unknown>) : null;
+        const stars = Number(r?.stars || 0);
+        if (!r || !Number.isInteger(stars) || stars < 1 || stars > 5) return null;
+        return {
+          orderId: docSnap.id,
+          stars,
+          ...(typeof r.comment === 'string' && r.comment.trim() ? { comment: r.comment.trim().slice(0, 240) } : {}),
+          ratedAt: typeof r.ratedAt === 'string' ? r.ratedAt : '',
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x))
+      .sort((a, b) => Date.parse(b.ratedAt || '') - Date.parse(a.ratedAt || ''))
+      .slice(0, 5);
 
     return NextResponse.json(
       {
         store: storeSnapshot.exists
           ? { id: storeSnapshot.id, ...storeSnapshot.data() }
           : null,
+        recentRatings,
         cities: cachedCities.filter((city) => city.isActive !== false),
       },
       { headers: { 'Cache-Control': 'no-store' } }

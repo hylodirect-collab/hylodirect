@@ -1,8 +1,9 @@
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
+import { resolveEffectivePlan } from '@/lib/plans/entitlements';
 import type { StoreAcceptanceStats } from '@/types/catalog';
 import type { UserProfile } from '@/types/domain';
 import type { PublicStoreSummary } from '@/types/inventory';
-import type { UserRankingSignals } from './types';
+import type { PlanBoostConfig, UserRankingSignals } from './types';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const LAZY_DECAY_BASE = 0.9;
@@ -23,6 +24,7 @@ export interface RankStoresForUserOptions {
   activeCartStoreId?: string | null;
   pastOrderedStoreIds?: readonly string[] | null;
   storeCategoryMap?: Record<string, readonly string[]> | null;
+  planBoostConfig?: PlanBoostConfig | null;
   nowMs?: number;
 }
 
@@ -37,6 +39,7 @@ export interface StoreRankingScoreDetails {
     pastOrderBoost: number;
     affinityOverlapBoost: number;
     reliabilityScore: number;
+    planBoost?: number;
   };
 }
 
@@ -163,6 +166,43 @@ function collectStoreCategories(
   return cats;
 }
 
+function resolveBoundedPlanBoost(
+  store: PublicStoreSummary,
+  planBoostConfig: PlanBoostConfig | null | undefined,
+  nowMs: number
+): number {
+  if (!planBoostConfig || planBoostConfig.enabled !== true) return 0;
+  const storeRec = store as unknown as {
+    planTier?: string;
+    subscriptionPlanId?: string;
+    planOverride?: string | null;
+    planOverrideUntil?: string | number | null;
+    foundingSeller?: boolean;
+    searchBoostWeight?: number;
+  };
+  let tier = resolveEffectivePlan(storeRec, nowMs);
+  // Fallback strictly when public summary only carries searchBoostWeight
+  if (
+    tier === 'STARTER' &&
+    !storeRec.planTier &&
+    !storeRec.subscriptionPlanId &&
+    !storeRec.planOverride &&
+    typeof storeRec.searchBoostWeight === 'number'
+  ) {
+    if (storeRec.searchBoostWeight >= 3) tier = 'POWER';
+    else if (storeRec.searchBoostWeight >= 2) tier = 'GROWTH';
+  }
+  if (tier === 'POWER') {
+    const raw = Number(planBoostConfig.powerBoost);
+    return Number.isFinite(raw) ? Math.min(15, Math.max(0, raw)) : 0;
+  }
+  if (tier === 'GROWTH') {
+    const raw = Number(planBoostConfig.growthBoost);
+    return Number.isFinite(raw) ? Math.min(10, Math.max(0, raw)) : 0;
+  }
+  return 0;
+}
+
 export function evaluateStoreScoreForUser(
   store: PublicStoreSummary,
   userProfile: StoreRankingUserProfile,
@@ -187,14 +227,21 @@ export function evaluateStoreScoreForUser(
   const searchBoostWeight = Number.isFinite(Number(store.searchBoostWeight))
     ? Number(store.searchBoostWeight)
     : 1;
+  const planBoost = isOpen
+    ? resolveBoundedPlanBoost(store, options.planBoostConfig, nowMs)
+    : 0;
   const stableHash = stableStoreHash(store.id);
 
-  // Guest path: zero personalization signals; deterministic reliability + boost + ID order
+  // Guest path: zero personalization signals; deterministic reliability + optional bounded plan boost + ID order
   if (!userProfile) {
-    const reliabilityScore = Math.round(acceptanceRate * 100 * 10_000) / 10_000;
+    const baseReliability = Math.round(acceptanceRate * 100 * 10_000) / 10_000;
+    const guestScore =
+      planBoost > 0
+        ? Math.min(100, Math.round((baseReliability * 0.85 + planBoost) * 10_000) / 10_000)
+        : baseReliability;
     return {
       isOpen,
-      score: reliabilityScore,
+      score: guestScore,
       acceptanceRate,
       searchBoostWeight,
       stableHash,
@@ -202,7 +249,8 @@ export function evaluateStoreScoreForUser(
         activeCartBoost: 0,
         pastOrderBoost: 0,
         affinityOverlapBoost: 0,
-        reliabilityScore,
+        reliabilityScore: baseReliability,
+        ...(planBoost > 0 ? { planBoost } : {}),
       },
     };
   }
@@ -241,7 +289,10 @@ export function evaluateStoreScoreForUser(
     Math.round(
       Math.min(
         100,
-        Math.max(0, activeCartBoost + pastOrderBoost + affinityOverlapBoost + reliabilityScore)
+        Math.max(
+          0,
+          activeCartBoost + pastOrderBoost + affinityOverlapBoost + reliabilityScore + planBoost
+        )
       ) * 10_000
     ) / 10_000;
 
@@ -256,6 +307,7 @@ export function evaluateStoreScoreForUser(
       pastOrderBoost,
       affinityOverlapBoost,
       reliabilityScore,
+      ...(planBoost > 0 ? { planBoost } : {}),
     },
   };
 }
@@ -303,6 +355,10 @@ export function rankStoresForUser<T extends PublicStoreSummary>(
     }
 
     if (isGuest) {
+      if (options.planBoostConfig?.enabled) {
+        const scoreDiff = b.details.score - a.details.score;
+        if (Math.abs(scoreDiff) > 1e-6) return scoreDiff;
+      }
       const accDiff = b.details.acceptanceRate - a.details.acceptanceRate;
       if (Math.abs(accDiff) > 1e-6) return accDiff;
     } else {

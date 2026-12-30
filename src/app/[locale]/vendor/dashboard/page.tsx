@@ -83,6 +83,9 @@ export default function VendorDashboardPage() {
   const [closedNote, setClosedNote] = useState('');
   const [toast, setToast] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [recentRatings, setRecentRatings] = useState<
+    Array<{ orderId: string; stars: number; comment?: string; ratedAt: string }>
+  >([]);
 
   const loadVendorData = async (): Promise<boolean> => {
     try {
@@ -90,11 +93,15 @@ export default function VendorDashboardPage() {
       setErrorMsg(null);
       const result = (await response.json()) as {
         store?: StoreProfile | null;
+        recentRatings?: Array<{ orderId: string; stars: number; comment?: string; ratedAt: string }>;
         cities?: CityConfig[];
         error?: string;
       };
       if (!response.ok) throw new Error(result.error || 'Could not load your store details.');
       setCities(result.cities || []);
+      if (Array.isArray(result.recentRatings)) {
+        setRecentRatings(result.recentRatings);
+      }
 
       if (result.store) {
         setStore(result.store);
@@ -431,6 +438,7 @@ export default function VendorDashboardPage() {
         {store && activeTab === 'overview' && (
           <VendorOperationalOverview
             store={store}
+            recentRatings={recentRatings}
             refreshSignal={refreshSignal}
             onPendingActionsCount={setPendingOrdersCount}
             onNavigateTab={(tab, subTab) => {

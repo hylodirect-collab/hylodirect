@@ -411,6 +411,28 @@ export default function CustomerOrdersPage() {
   const [ratingDraftStars, setRatingDraftStars] = useState<Record<string, number>>({});
   const [ratingDraftComments, setRatingDraftComments] = useState<Record<string, string>>({});
   const [submittingRatingId, setSubmittingRatingId] = useState<string | null>(null);
+  const [dismissedRatingIds, setDismissedRatingIds] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = window.localStorage.getItem('hd_dismissed_ratings_v1');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
+  const dismissRatingNudge = (orderId: string) => {
+    setDismissedRatingIds((prev) => {
+      if (prev.includes(orderId)) return prev;
+      const next = [...prev, orderId].slice(-100);
+      try {
+        window.localStorage.setItem('hd_dismissed_ratings_v1', JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
   const [utrInputs, setUtrInputs] = useState<Record<string, string>>({});
   const [methodInputs, setMethodInputs] = useState<Record<string, OrderPaymentMethod>>({});
   const [markingPaidId, setMarkingPaidId] = useState<string | null>(null);
@@ -1791,25 +1813,25 @@ export default function CustomerOrdersPage() {
                                       aria-hidden="true"
                                     />
                                   ))}
-                                  <span className="ml-1 text-xs font-bold text-slate-900 dark:text-slate-100">
+                                  <span className="ml-1 text-xs font-bold tabular-nums text-slate-900 dark:text-slate-100">
                                     {ord.rating.stars}/5
                                   </span>
                                 </div>
-                                <span className="text-xs font-bold text-amber-900 dark:text-amber-200">
-                                  {isKn ? 'ನಿಮ್ಮ ರೇಟಿಂಗ್' : 'Rated'}
+                                <span className="text-xs font-bold leading-[1.4] text-amber-900 dark:text-amber-200">
+                                  {isKn ? 'ಧನ್ಯವಾದಗಳು · ರೇಟಿಂಗ್ ಸಲ್ಲಿಸಲಾಗಿದೆ' : 'Thank you · Rated'}
                                 </span>
                               </div>
                               {ord.rating.comment && (
-                                <p className="mt-1 text-xs text-slate-700 dark:text-slate-300">&ldquo;{ord.rating.comment}&rdquo;</p>
+                                <p className="mt-1 text-xs leading-[1.4] text-slate-700 dark:text-slate-300">&ldquo;{ord.rating.comment}&rdquo;</p>
                               )}
                             </div>
-                          ) : (
-                            <div className="space-y-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-3">
+                          ) : !dismissedRatingIds.includes(ord.id) && (
+                            <div className="space-y-2 rounded-xl border border-line bg-surface-subtle p-3">
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                                <span className="text-xs font-bold leading-[1.4] text-ink">
                                   {isKn ? 'ಈ ಆರ್ಡರ್‌ಗೆ ರೇಟಿಂಗ್ ನೀಡಿ' : 'Rate this order'}
                                 </span>
-                                <div className="flex items-center gap-1" role="group" aria-label={isKn ? 'ನಕ್ಷತ್ರ ರೇಟಿಂಗ್' : 'Star rating'}>
+                                <div className="flex items-center gap-0.5" role="group" aria-label={isKn ? 'ನಕ್ಷತ್ರ ರೇಟಿಂಗ್' : 'Star rating'}>
                                   {[1, 2, 3, 4, 5].map((star) => {
                                     const active = (ratingDraftStars[ord.id] || 0) >= star;
                                     return (
@@ -1820,11 +1842,11 @@ export default function CustomerOrdersPage() {
                                         onClick={() =>
                                           setRatingDraftStars((prev) => ({ ...prev, [ord.id]: star }))
                                         }
-                                        className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-amber-50 dark:hover:bg-amber-900/35"
+                                        className="flex h-11 w-11 items-center justify-center rounded-xl transition hover:bg-amber-50 dark:hover:bg-amber-900/35"
                                       >
                                         <Star
                                           className={`h-5 w-5 transition ${
-                                            active ? 'fill-accent text-accent' : 'text-slate-300'
+                                            active ? 'fill-accent text-accent' : 'text-slate-300 dark:text-slate-600'
                                           }`}
                                           aria-hidden="true"
                                         />
@@ -1833,7 +1855,7 @@ export default function CustomerOrdersPage() {
                                   })}
                                 </div>
                               </div>
-                              {(ratingDraftStars[ord.id] || 0) > 0 && (
+                              {(ratingDraftStars[ord.id] || 0) > 0 ? (
                                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                                   <input
                                     type="text"
@@ -1846,17 +1868,36 @@ export default function CustomerOrdersPage() {
                                       }))
                                     }
                                     placeholder={isKn ? 'ಚಿಕ್ಕ ವಿಮರ್ಶೆ ಬರೆಯಿರಿ (ಐಚ್ಛಿಕ)...' : 'Add a short note (optional)...'}
-                                    className="min-h-10 min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-brand dark:focus:border-accent focus:outline-none"
+                                    className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-xs font-medium text-ink placeholder:text-muted focus:border-brand dark:focus:border-accent focus:outline-none"
                                   />
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => dismissRatingNudge(ord.id)}
+                                      className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface px-3 text-xs font-semibold text-ink-secondary"
+                                    >
+                                      {isKn ? 'ಈಗ ಬೇಡ' : 'Not now'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={submittingRatingId === ord.id}
+                                      onClick={() => void handleSubmitRating(ord)}
+                                      className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-brand px-3.5 text-xs font-bold text-white hover:bg-brand-hover disabled:opacity-50"
+                                    >
+                                      {submittingRatingId === ord.id
+                                        ? isKn ? 'ಉಳಿಸಲಾಗುತ್ತಿದೆ...' : 'Saving...'
+                                        : isKn ? 'ರೇಟಿಂಗ್ ಸಲ್ಲಿಸಿ' : 'Submit Rating'}
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="flex justify-end">
                                   <button
                                     type="button"
-                                    disabled={submittingRatingId === ord.id}
-                                    onClick={() => void handleSubmitRating(ord)}
-                                    className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-brand px-3.5 text-xs font-bold text-white hover:bg-brand-hover disabled:opacity-50"
+                                    onClick={() => dismissRatingNudge(ord.id)}
+                                    className="inline-flex min-h-11 items-center rounded-xl px-3 text-xs font-medium text-muted hover:text-ink"
                                   >
-                                    {submittingRatingId === ord.id
-                                      ? isKn ? 'ಉಳಿಸಲಾಗುತ್ತಿದೆ...' : 'Saving...'
-                                      : isKn ? 'ರೇಟಿಂಗ್ ಸಲ್ಲಿಸಿ' : 'Submit Rating'}
+                                    {isKn ? 'ಈಗ ಬೇಡ' : 'Not now'}
                                   </button>
                                 </div>
                               )}

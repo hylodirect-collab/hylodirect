@@ -22,6 +22,7 @@ import {
   RefreshCw,
   Settings2,
   ShieldAlert,
+  Star,
   TrendingUp,
   Wallet,
   X,
@@ -54,6 +55,7 @@ interface VendorOperationalOverviewProps {
   onOpenAvailabilityModal?: () => void;
   onPendingActionsCount?: (count: number) => void;
   onStoreUpdated?: (updatedStore: StoreProfile) => void;
+  recentRatings?: Array<{ orderId: string; stars: number; comment?: string; ratedAt: string }>;
 }
 
 interface ProgressSummary {
@@ -94,9 +96,11 @@ export function VendorOperationalOverview({
   onOpenAvailabilityModal,
   onPendingActionsCount,
   onStoreUpdated,
+  recentRatings = [],
 }: VendorOperationalOverviewProps) {
   const isKn = useLocale() === 'kn';
   const tPay = useTranslations('sellerPayments');
+  const tRatings = useTranslations('sellerRatings');
   const { config: publicConfig } = usePublicConfig();
   const maxDuesLimit = Math.max(100, Number(publicConfig.maxPendingDuesInr ?? 2500));
   const [loadingOrders, setLoadingOrders] = useState(true);
@@ -939,6 +943,86 @@ export function VendorOperationalOverview({
           />
         </div>
       )}
+
+      {/* Compact Read-Only Store Ratings Summary Card (CR-16, zero live listeners) */}
+      {(() => {
+        const ratingCount = Math.max(
+          0,
+          Math.floor(Number(store.orderRatingCount ?? store.ratingCount ?? store.reviewCount ?? 0))
+        );
+        const ratingAvg = Number(store.averageRating ?? 0);
+        return (
+          <section
+            aria-label={tRatings('title')}
+            className="space-y-2.5 rounded-2xl border border-line bg-surface p-3.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-300">
+                  <Star className="h-4 w-4 fill-accent text-accent" aria-hidden="true" />
+                </span>
+                <h3 className="truncate text-sm font-semibold leading-[1.4] text-ink">
+                  {tRatings('title')}
+                </h3>
+              </div>
+              {ratingCount > 0 && (
+                <div className="flex items-center gap-2 text-xs tabular-nums">
+                  <span className="font-bold text-ink">
+                    {ratingAvg.toFixed(1)} / 5
+                  </span>
+                  <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-muted">
+                    {tRatings('countLabel', { count: ratingCount })}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {ratingCount === 0 ? (
+              <div className="rounded-xl border border-dashed border-line-strong bg-surface-subtle px-3 py-3 text-center">
+                <p className="text-xs font-semibold leading-[1.4] text-ink">
+                  {tRatings('emptyTitle')}
+                </p>
+                <p className="mt-0.5 text-[11px] leading-[1.4] text-muted">
+                  {tRatings('emptySubtitle')}
+                </p>
+              </div>
+            ) : recentRatings.length > 0 ? (
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-medium text-muted">{tRatings('recentLabel')}</p>
+                <ul className="divide-y divide-line rounded-xl border border-line bg-surface-subtle">
+                  {recentRatings.slice(0, 5).map((r) => (
+                    <li key={r.orderId} className="space-y-1 px-3 py-2 text-xs leading-[1.4]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-0.5" aria-label={`${r.stars} out of 5`}>
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <Star
+                              key={star}
+                              className={`h-3.5 w-3.5 ${
+                                star <= r.stars ? 'fill-accent text-accent' : 'text-slate-300 dark:text-slate-600'
+                              }`}
+                              aria-hidden="true"
+                            />
+                          ))}
+                        </span>
+                        {r.ratedAt && (
+                          <span className="text-[10px] tabular-nums text-muted">
+                            {new Date(r.ratedAt).toLocaleDateString(isKn ? 'kn-IN' : 'en-IN')}
+                          </span>
+                        )}
+                      </div>
+                      {r.comment && (
+                        <p className="break-words text-[11px] text-ink-secondary">
+                          &ldquo;{r.comment}&rdquo;
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </section>
+        );
+      })()}
 
       <ConfirmModal
         open={Boolean(activeKpiModal)}

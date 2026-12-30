@@ -1568,5 +1568,33 @@
     "secPoliciesSub": "Terms, Privacy, Refund, About & Support contacts",
     "secAuditTitle": "Settings Audit Log",
     "secAuditSub": "Human-readable trail of every configuration update"
+  },
+  "sellerRatings": {
+    "title": "Store Ratings",
+    "countLabel": "{count, plural, one {# rating} other {# ratings}}",
+    "emptyTitle": "No ratings yet",
+    "emptySubtitle": "Customer star ratings and short notes appear here after delivered orders.",
+    "recentLabel": "Recent feedback"
+  },
+  "planBoostAdmin": {
+    "title": "Optional Paid-Plan Ranking Boost",
+    "subtitle": "Bounded additive score for open growth and power stores. Never overrides closed/paused stores or distance.",
+    "enabledLabel": "Enabled",
+    "disabledLabel": "Off (Default)",
+    "starterLabel": "starter",
+    "starterHint": "Organic ranking only",
+    "growthLabel": "growth boost (0–10)",
+    "growthHint": "Small tie-breaker boost",
+    "powerLabel": "power boost (0–15)",
+    "powerHint": "Capped below cart/reorder signals",
+    "growthInvalid": "Growth boost must be between 0 and 10.",
+    "powerInvalid": "Power boost must be between 0 and 15.",
+    "safetyNote": "Applies only to open, eligible stores inside ranking_config/global.",
+    "saveBtn": "Save Boost",
+    "savingLabel": "Saving...",
+    "savedNotice": "Plan ranking boost updated.",
+    "loadFailed": "Could not load ranking boost settings.",
+    "saveFailed": "Could not save ranking boost settings.",
+    "retryBtn": "Retry"
   }
 }

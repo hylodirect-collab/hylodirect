@@ -46,6 +46,7 @@ import {
   normalizePriceCompareMarketplaces,
 } from '@/lib/priceCompare/marketplaces';
 import { PlanFeaturesMatrixCard } from '@/components/admin/PlanFeaturesMatrixCard';
+import { PlanRankingBoostCard } from '@/components/admin/PlanRankingBoostCard';
 import { CitiesManager } from '@/components/admin/CitiesManager';
 import { TestDataSeederBar } from '@/components/admin/TestDataSeederBar';
 import {
@@ -1131,6 +1132,7 @@ export function PlatformSettingsManager({
                   />
                 </div>
               </div>
+              <PlanRankingBoostCard canManageSettings={canManageSettings} />
             </div>
           );
         })()}

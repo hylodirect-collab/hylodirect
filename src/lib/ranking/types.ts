@@ -34,6 +34,14 @@ export interface RankingTimeSlot {
   boostedCategoryIds?: string[];
 }
 
+export interface PlanBoostConfig {
+  enabled: boolean;
+  /** Bounded additive boost (0..10) for `growth` stores when enabled. */
+  growthBoost: number;
+  /** Bounded additive boost (0..15) for `power` stores when enabled. */
+  powerBoost: number;
+}
+
 export interface RankingConfig {
   version: string;
   enabled: boolean;
@@ -43,6 +51,7 @@ export interface RankingConfig {
   newItemDays: number;
   maxShelfItems: number;
   timeSlots: RankingTimeSlot[];
+  planBoost?: PlanBoostConfig;
   updatedAt?: string;
 }
 

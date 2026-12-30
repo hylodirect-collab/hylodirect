@@ -8,6 +8,7 @@ import {
 import type { CityConfig } from '@/types/admin';
 import {
   DEFAULT_TIMEZONE,
+  type PlanBoostConfig,
   type RankingConfig,
   type RankingTimeSlot,
   type RankingWeights,
@@ -83,6 +84,28 @@ export const DEFAULT_RANKING_TIME_SLOTS: RankingTimeSlot[] = [
   },
 ];
 
+export const DEFAULT_PLAN_BOOST_CONFIG: PlanBoostConfig = {
+  enabled: false,
+  growthBoost: 0,
+  powerBoost: 0,
+};
+
+export function sanitizePlanBoostConfig(raw: unknown): PlanBoostConfig {
+  if (!raw || typeof raw !== 'object') {
+    return { ...DEFAULT_PLAN_BOOST_CONFIG };
+  }
+  const obj = raw as Record<string, unknown>;
+  const growthRaw = Number(obj.growthBoost);
+  const powerRaw = Number(obj.powerBoost);
+  return {
+    enabled: obj.enabled === true,
+    growthBoost:
+      Number.isFinite(growthRaw) ? Math.min(10, Math.max(0, Math.round(growthRaw * 10) / 10)) : 0,
+    powerBoost:
+      Number.isFinite(powerRaw) ? Math.min(15, Math.max(0, Math.round(powerRaw * 10) / 10)) : 0,
+  };
+}
+
 export const DEFAULT_RANKING_CONFIG: RankingConfig = {
   version: '1',
   enabled: true,
@@ -92,6 +115,7 @@ export const DEFAULT_RANKING_CONFIG: RankingConfig = {
   newItemDays: 7,
   maxShelfItems: 12,
   timeSlots: DEFAULT_RANKING_TIME_SLOTS,
+  planBoost: { ...DEFAULT_PLAN_BOOST_CONFIG },
 };
 
 interface CachedConfigEntry {
@@ -263,6 +287,7 @@ export function resolveRankingConfigFromDocs(params: {
           clampFinite(globalRaw.maxShelfItems, 1, 40, DEFAULT_RANKING_CONFIG.maxShelfItems)
         ),
         timeSlots: sanitizeTimeSlots(globalRaw.timeSlots, DEFAULT_RANKING_CONFIG.timeSlots),
+        planBoost: sanitizePlanBoostConfig(globalRaw.planBoost),
         ...(typeof globalRaw.updatedAt === 'string' ? { updatedAt: globalRaw.updatedAt } : {}),
       }
     : {
@@ -270,6 +295,7 @@ export function resolveRankingConfigFromDocs(params: {
         version: String(params.configVersion ?? DEFAULT_RANKING_CONFIG.version),
         weights: { ...DEFAULT_RANKING_CONFIG.weights },
         timeSlots: [...DEFAULT_RANKING_CONFIG.timeSlots],
+        planBoost: sanitizePlanBoostConfig(globalRaw?.planBoost),
       };
 
   const townRaw =
