@@ -43,6 +43,7 @@ import { OfferPosterModal } from '@/components/vendor/OfferPosterModal';
 import { SellerBasketTemplatesModal } from '@/components/vendor/SellerBasketTemplatesModal';
 import { StudioPolishModal } from '@/components/vendor/StudioPolishModal';
 import { TitleCleanupButton } from '@/components/vendor/TitleCleanupButton';
+import { VoiceInventoryBar } from '@/components/vendor/VoiceInventoryBar';
 import { ShoppingBasket, Sparkles, Wand2 } from 'lucide-react';
 import { useVisualViewportHeight } from '@/hooks/useVisualViewportHeight';
 import {
@@ -1550,6 +1551,22 @@ export function VendorInventoryManager({
                   <span className="hidden sm:inline">{tBasket('sellerOpenBtn')}</span>
                 </button>
               </div>
+              <VoiceInventoryBar
+                store={store}
+                items={storeItems}
+                onSearchQuery={(query) => {
+                  setShelfSearch(query);
+                  setShelfPage(1);
+                }}
+                onItemPatched={(storeItemId, patch) => {
+                  setStoreItems((prev) =>
+                    prev.map((row) => (row.id === storeItemId ? { ...row, ...patch } : row))
+                  );
+                }}
+                onItemDeleted={(storeItemId) => {
+                  setStoreItems((prev) => prev.filter((row) => row.id !== storeItemId));
+                }}
+              />
               <div className="grid grid-cols-2 gap-1.5">
                 <BrandedSelectField
                   title="Filter by product category"
