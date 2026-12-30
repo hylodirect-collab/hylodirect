@@ -39,6 +39,8 @@ import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HoldToConfirmButton } from '@/components/ui/glass-controls';
 import { BundleBuilderModalOrPanel } from '@/components/vendor/BundleBuilderModalOrPanel';
 import { LowCatalogueWarningBanner } from '@/components/vendor/LowCatalogueWarningBanner';
+import { OfferPosterModal } from '@/components/vendor/OfferPosterModal';
+import { Sparkles } from 'lucide-react';
 import { useVisualViewportHeight } from '@/hooks/useVisualViewportHeight';
 import {
   StickyBar,
@@ -93,6 +95,8 @@ export function VendorInventoryManager({
   const isKn = locale === 'kn';
   const tBarcode = useTranslations('barcodeScanner');
   const tImageSubmissions = useTranslations('imageSubmissions');
+  const tPoster = useTranslations('offerPoster');
+  const [posterModalOpen, setPosterModalOpen] = useState(false);
   const [subTab, setSubTab] = useState<'shelf' | 'master' | 'create_sku' | 'bundles' | 'restock'>(initialSubTab);
   const [masterItems, setMasterItems] = useState<MasterItem[]>([]);
   const [storeItems, setStoreItems] = useState<StoreItem[]>([]);
@@ -1496,18 +1500,29 @@ export function VendorInventoryManager({
           >
             {/* Compact Filter Header (no redundant duplicate title line) */}
             <div className="shrink-0 space-y-1.5 border-b border-slate-100 dark:border-slate-800 p-2">
-              <div className="relative w-full">
-                <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="search"
-                  value={shelfSearch}
-                  onChange={(e) => {
-                    setShelfSearch(e.target.value);
-                    setShelfPage(1);
-                  }}
-                  placeholder="Search items, SKU..."
-                  className="h-9 w-full rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-100/90 dark:bg-slate-800/90 pr-3 pl-8 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors focus:border-brand/60 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand/10 sm:text-xs"
-                />
+              <div className="flex items-center gap-1.5">
+                <div className="relative min-w-0 flex-1">
+                  <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="search"
+                    value={shelfSearch}
+                    onChange={(e) => {
+                      setShelfSearch(e.target.value);
+                      setShelfPage(1);
+                    }}
+                    placeholder="Search items, SKU..."
+                    className="min-h-[44px] w-full rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-100/90 dark:bg-slate-800/90 pr-3 pl-8 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors focus:border-brand/60 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand/10 sm:h-9 sm:min-h-9 sm:text-xs"
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={storeItems.length === 0}
+                  onClick={() => setPosterModalOpen(true)}
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-brand px-2.5 text-xs font-semibold whitespace-nowrap text-white transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-45 sm:min-h-9"
+                >
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+                  <span>{tPoster('openBtn')}</span>
+                </button>
               </div>
               <div className="grid grid-cols-2 gap-1.5">
                 <BrandedSelectField
@@ -3106,6 +3121,15 @@ export function VendorInventoryManager({
           </form>
         </div>,
         document.body
+      )}
+
+      {posterModalOpen && (
+        <OfferPosterModal
+          open={posterModalOpen}
+          onClose={() => setPosterModalOpen(false)}
+          store={store}
+          items={storeItems}
+        />
       )}
     </StickyContainer>
   );
