@@ -15,6 +15,7 @@ import {
   Store,
 } from 'lucide-react';
 import { SmoothImage } from '@/components/common/SmoothImage';
+import { HorizontalScrollArrows } from '@/components/common/HorizontalScrollArrows';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { useCart } from '@/components/customer/CartProvider';
 import { formatStandardUnit, shouldShowUnitLabel } from '@/lib/catalog/display-helpers';
@@ -478,7 +479,10 @@ export function PersonalizedShelvesSection({
             </Link>
           </div>
 
-          <div className="flex w-full max-w-full snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-smooth pb-1 [scrollbar-width:none] motion-reduce:scroll-auto [&::-webkit-scrollbar]:hidden">
+          <HorizontalScrollArrows
+            locale={locale}
+            scrollClassName="flex w-full max-w-full snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-smooth pb-1 motion-reduce:scroll-auto"
+          >
             {shelf.items.map((item) => (
               <ShelfProductTile
                 key={`${shelf.key}:${item.id}`}
@@ -491,7 +495,7 @@ export function PersonalizedShelvesSection({
                 onQuickPreview={onQuickPreview}
               />
             ))}
-          </div>
+          </HorizontalScrollArrows>
         </section>
       ))}
     </div>

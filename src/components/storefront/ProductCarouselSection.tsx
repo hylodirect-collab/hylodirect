@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { DiscoveryProductCard } from '@/components/storefront/DiscoveryProductCard';
+import { HorizontalScrollArrows } from '@/components/common/HorizontalScrollArrows';
 import type { CatalogSearchItem } from '@/types/inventory';
 import type { ProductDiscoveryBadge } from '@/types/merchandising';
 
@@ -60,31 +61,52 @@ export function ProductCarouselSection({
         {action}
       </div>
 
-      <div
-        className={
-          displayMode === 'grid'
-            ? compactGrid
+      {displayMode === 'grid' ? (
+        <div
+          className={
+            compactGrid
               ? 'grid grid-cols-3 gap-1.5 sm:gap-3 lg:grid-cols-4'
               : 'grid grid-cols-2 gap-2 min-[390px]:grid-cols-3 sm:gap-3 lg:grid-cols-4'
-            : 'flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1.5 [scrollbar-width:none] sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-4 [&::-webkit-scrollbar]:hidden'
-        }
-      >
-        {items.map((item) => (
-          <DiscoveryProductCard
-            key={item.id}
-            item={item}
-            locale={locale}
-            cityId={cityId}
-            returnTo={returnTo}
-            priorityBadge={priorityBadge}
-            onQuickPreview={onQuickPreview}
-            layout={displayMode === 'grid' ? 'grid' : 'carousel'}
-            hideStoreSelector={hideStoreSelector}
-            hideStoreLabel={hideStoreLabel}
-            compactGrid={compactGrid}
-          />
-        ))}
-      </div>
+          }
+        >
+          {items.map((item) => (
+            <DiscoveryProductCard
+              key={item.id}
+              item={item}
+              locale={locale}
+              cityId={cityId}
+              returnTo={returnTo}
+              priorityBadge={priorityBadge}
+              onQuickPreview={onQuickPreview}
+              layout="grid"
+              hideStoreSelector={hideStoreSelector}
+              hideStoreLabel={hideStoreLabel}
+              compactGrid={compactGrid}
+            />
+          ))}
+        </div>
+      ) : (
+        <HorizontalScrollArrows
+          locale={locale}
+          scrollClassName="flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1.5 sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-4"
+        >
+          {items.map((item) => (
+            <DiscoveryProductCard
+              key={item.id}
+              item={item}
+              locale={locale}
+              cityId={cityId}
+              returnTo={returnTo}
+              priorityBadge={priorityBadge}
+              onQuickPreview={onQuickPreview}
+              layout="carousel"
+              hideStoreSelector={hideStoreSelector}
+              hideStoreLabel={hideStoreLabel}
+              compactGrid={compactGrid}
+            />
+          ))}
+        </HorizontalScrollArrows>
+      )}
     </section>
   );
 }

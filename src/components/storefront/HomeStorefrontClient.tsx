@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { isTopRated, resolveOrderRatingCount } from '@/lib/ratings/constants';
+import { HorizontalScrollArrows } from '@/components/common/HorizontalScrollArrows';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -1262,7 +1263,11 @@ export function HomeStorefrontClient({
               </div>
 
               {/* Icon Quick Filter Chips */}
-              <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <HorizontalScrollArrows
+                locale={locale}
+                size="sm"
+                scrollClassName="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1"
+              >
                 {(
                   [
                     { key: 'openNow', en: 'Open Now', kn: 'ಈಗ ತೆರೆದಿದೆ', icon: 'dot' as const },
@@ -1296,7 +1301,7 @@ export function HomeStorefrontClient({
                     </button>
                   );
                 })}
-              </div>
+              </HorizontalScrollArrows>
 
               {filteredStores.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 text-center">

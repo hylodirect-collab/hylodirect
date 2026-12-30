@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ChevronRight, Star, Store, Truck } from 'lucide-react';
 import { SmoothImage } from '@/components/common/SmoothImage';
+import { HorizontalScrollArrows } from '@/components/common/HorizontalScrollArrows';
 import { formatInr } from '@/lib/format/currency';
 import { hasDisplayableRating, resolveOrderRatingCount } from '@/lib/ratings/constants';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
@@ -202,7 +203,11 @@ export function StoreDirectoryCard({
             </Link>
           </div>
 
-          <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-0.5 [scrollbar-width:none] [touch-action:pan-x_pan-y] [&::-webkit-scrollbar]:hidden">
+          <HorizontalScrollArrows
+            locale={locale}
+            size="sm"
+            scrollClassName="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-0.5 [touch-action:pan-x_pan-y]"
+          >
             {showThumbs.map((thumb) => {
               const shortName = thumb.name.split(/\s+/).slice(0, 2).join(' ');
               return (
@@ -232,7 +237,7 @@ export function StoreDirectoryCard({
                 </Link>
               );
             })}
-          </div>
+          </HorizontalScrollArrows>
         </div>
       )}
     </article>

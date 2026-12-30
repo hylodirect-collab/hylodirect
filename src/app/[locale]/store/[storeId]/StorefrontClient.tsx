@@ -38,6 +38,7 @@ import {
 } from '@/components/storefront/PersonalizedShelvesSection';
 import { StoreTemplateCatalogue } from '@/components/storefront/StoreTemplateCatalogue';
 import { StickyCartBar } from '@/components/storefront/StickyCartBar';
+import { HorizontalScrollArrows } from '@/components/common/HorizontalScrollArrows';
 import { LiveSearchPill, ShareBloom } from '@/components/ui/glass-controls';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import {
@@ -676,8 +677,8 @@ export default function StorefrontPage({
       }
       className={`bg-canvas min-h-screen ${getStoreFontClass(activeTheme.fontPreset)} ${
         storeCartActive
-          ? 'pb-[calc(6.25rem+env(safe-area-inset-bottom))]'
-          : 'pb-8'
+          ? 'pb-[calc(9.5rem+env(safe-area-inset-bottom))]'
+          : 'pb-[calc(6rem+env(safe-area-inset-bottom))]'
       }`}
     >
       {isAuthorizedPreview && (
@@ -701,53 +702,13 @@ export default function StorefrontPage({
           </div>
         </div>
       )}
-      {/* Zero-Overlap Two-Layer Hero Header: Saturated Gradient Top Band + Crisp Body (CR-60, BUG-51) */}
+      {/* Trimmed Decorative Seller Accent Cap + Pure Crisp Identity Body (CR-64) */}
       <header className="border-b border-line bg-surface">
-        {/* Saturated Seller Gradient Top Band with Micro-Dot Grid & Animated 3.5px Top Sheen */}
-        <div className="hd-seller-hero-band hd-border-sheen">
-          <div className="relative z-10 mx-auto flex max-w-4xl items-end justify-between gap-2 px-3.5 pt-[calc(1rem+env(safe-area-inset-top))] pb-3.5 sm:px-6 sm:pt-4 sm:pb-3.5">
-            <Link
-              href={`/${locale}/stores`}
-              className="hd-band-frosted inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold leading-[1.4] transition hover:bg-surface-subtle active:scale-[0.97]"
-            >
-              <ArrowLeft className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-              <span>{isKn ? 'ಎಲ್ಲಾ ಮಳಿಗೆಗಳು' : 'All Stores'}</span>
-            </Link>
-
-            <div className="flex shrink-0 items-center gap-2">
-              <a
-                href={buildGoogleMapsUrl({
-                  googleMapsUrl: displayStore.place?.googleMapsUrl,
-                  location: displayStore.place?.location,
-                  name: storeDisplayName,
-                  address: [displayStore.place?.addressLine, displayStore.place?.landmark]
-                    .filter(Boolean)
-                    .join(', '),
-                  townName: storeCityName,
-                })}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={tMaps('openInGoogleMaps')}
-                title={tMaps('directions')}
-                className="hd-band-frosted inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition duration-150 ease-out hover:bg-surface-subtle active:scale-[0.96]"
-              >
-                <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              </a>
-              <ShareBloom
-                url={`/${locale}/store/${encodeURIComponent(displayStore.id)}`}
-                title={storeDisplayName}
-                text={
-                  activeTheme.tagline ||
-                  (isKn
-                    ? `HyloDirect ನಲ್ಲಿ ${storeDisplayName} ಸ್ಥಳೀಯ ಉತ್ಪನ್ನಗಳನ್ನು ನೋಡಿ.`
-                    : `Shop local products from ${storeDisplayName} on HyloDirect.`)
-                }
-                locale={locale}
-                className="hd-band-frosted-share"
-              />
-            </div>
-          </div>
-        </div>
+        {/* Compact 14px Seller Gradient Accent Cap with Animated 3.5px Top Sheen */}
+        <div
+          aria-hidden="true"
+          className="hd-seller-hero-band hd-border-sheen h-3.5 w-full"
+        />
 
         {/* Pure Crisp White/Dark Identity Section */}
         <div className="mx-auto max-w-4xl space-y-2.5 bg-surface px-3.5 pt-3.5 pb-3.5 sm:px-6 sm:pt-4 sm:pb-4">
@@ -959,7 +920,11 @@ export default function StorefrontPage({
               )}
             </div>
 
-            <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <HorizontalScrollArrows
+              locale={locale}
+              size="sm"
+              scrollClassName="flex gap-1.5 overflow-x-auto pb-0.5"
+            >
               <button
                 type="button"
                 onClick={() => setSelectedCategoryId('all')}
@@ -1031,7 +996,7 @@ export default function StorefrontPage({
                   {cid.replace(/[-_]/g, ' ')}
                 </button>
               ))}
-            </div>
+            </HorizontalScrollArrows>
           </div>
         </div>
       </div>
@@ -1377,14 +1342,62 @@ export default function StorefrontPage({
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-x-4 bottom-5 z-50 mx-auto max-w-sm rounded-2xl border border-accent/40 bg-accent-surface px-4 py-2.5 text-center text-xs font-semibold leading-[1.5] text-accent-ink shadow-md"
+          className="fixed inset-x-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-sm rounded-2xl border border-accent/40 bg-accent-surface px-4 py-2.5 text-center text-xs font-semibold leading-[1.5] text-accent-ink shadow-md"
         >
           {previewNotice}
         </div>
       )}
+
       {!isAuthorizedPreview && (
-        <StickyCartBar locale={locale} hasBottomDock={false} storeId={displayStore.id} />
+        <StickyCartBar locale={locale} hasBottomDock={true} storeId={displayStore.id} />
       )}
+
+      {/* CR-64 Floating 1-Row Storefront Bottom Dock */}
+      <nav
+        aria-label={isKn ? 'ಅಂಗಡಿ ಕ್ರಿಯೆಗಳು' : 'Store actions'}
+        className="hd-store-dock fixed right-3 bottom-[calc(0.65rem+env(safe-area-inset-bottom))] left-3 z-40 mx-auto flex max-w-md items-center justify-between gap-2 rounded-full border border-line/90 bg-surface/95 p-1.5 shadow-lg backdrop-blur-md"
+      >
+        <Link
+          href={`/${locale}/stores`}
+          className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full border border-line-strong bg-surface-subtle px-3.5 text-xs font-semibold leading-[1.4] text-ink transition hover:bg-surface active:scale-[0.97]"
+        >
+          <ArrowLeft className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+          <span>{isKn ? 'ಎಲ್ಲಾ ಮಳಿಗೆಗಳು' : 'All Stores'}</span>
+        </Link>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          <a
+            href={buildGoogleMapsUrl({
+              googleMapsUrl: displayStore.place?.googleMapsUrl,
+              location: displayStore.place?.location,
+              name: storeDisplayName,
+              address: [displayStore.place?.addressLine, displayStore.place?.landmark]
+                .filter(Boolean)
+                .join(', '),
+              townName: storeCityName,
+            })}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={tMaps('openInGoogleMaps')}
+            title={tMaps('directions')}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface-subtle text-ink transition hover:bg-surface active:scale-[0.96]"
+          >
+            <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          </a>
+          <ShareBloom
+            url={`/${locale}/store/${encodeURIComponent(displayStore.id)}`}
+            title={storeDisplayName}
+            text={
+              activeTheme.tagline ||
+              (isKn
+                ? `HyloDirect ನಲ್ಲಿ ${storeDisplayName} ಸ್ಥಳೀಯ ಉತ್ಪನ್ನಗಳನ್ನು ನೋಡಿ.`
+                : `Shop local products from ${storeDisplayName} on HyloDirect.`)
+            }
+            locale={locale}
+            className="hd-store-dock-share"
+          />
+        </div>
+      </nav>
     </div>
   );
 }

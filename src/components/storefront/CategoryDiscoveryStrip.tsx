@@ -2,6 +2,7 @@
 
 import { LayoutGrid } from 'lucide-react';
 import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
+import { HorizontalScrollArrows } from '@/components/common/HorizontalScrollArrows';
 import type { CategoryConfig } from '@/types/admin';
 import type { CatalogSearchItem } from '@/types/inventory';
 
@@ -63,7 +64,11 @@ export function CategoryDiscoveryStrip({
         )}
       </div>
 
-      <div className="flex gap-3 overflow-x-auto pb-1.5 [scrollbar-width:none] sm:grid sm:grid-cols-6 sm:overflow-visible lg:grid-cols-8 [&::-webkit-scrollbar]:hidden">
+      <HorizontalScrollArrows
+        locale={locale}
+        size="sm"
+        scrollClassName="flex gap-3 overflow-x-auto pb-1.5 sm:grid sm:grid-cols-6 sm:overflow-visible lg:grid-cols-8"
+      >
         <button
           type="button"
           onClick={() => onSelectCategory('')}
@@ -129,7 +134,7 @@ export function CategoryDiscoveryStrip({
             </button>
           );
         })}
-      </div>
+      </HorizontalScrollArrows>
     </section>
   );
 }
