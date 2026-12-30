@@ -105,6 +105,8 @@ export interface StoreProfile {
   pincodes: string[];
   isOpen: boolean;
   closedNote: string;
+  rushMode?: 'open' | 'busy_pickup_only' | 'paused';
+  rushResumeAt?: string | null;
   schedule?: StoreWeeklySchedule | null;
   manualOverride?: StoreManualOverride | null;
   hasOwnDelivery: boolean;

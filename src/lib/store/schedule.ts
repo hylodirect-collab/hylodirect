@@ -4,6 +4,11 @@ import type {
   StoreManualOverride,
   StoreWeeklySchedule,
 } from '@/types/catalog';
+import {
+  formatRushRemainingLabel,
+  resolveEffectiveRushMode,
+  type StoreRushMode,
+} from '@/lib/store/rush-mode';
 
 export const STORE_DAY_KEYS: StoreDayKey[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
@@ -283,11 +288,14 @@ export function computeNextScheduledOpenAt(
 
 export interface StoreAvailabilityEvaluation {
   isOpen: boolean;
-  source: 'paused_dues' | 'manual_override' | 'schedule' | 'manual_legacy';
+  source: 'paused_dues' | 'rush_paused' | 'manual_override' | 'schedule' | 'manual_legacy';
   overrideActive: boolean;
   overrideMode: 'open' | 'closed' | null;
   nextEventLabel: string;
   closedReason: string;
+  rushMode: StoreRushMode;
+  rushResumeAt: string | null;
+  pickupOnly: boolean;
 }
 
 export function evaluateStoreAvailability(
@@ -298,6 +306,8 @@ export function evaluateStoreAvailability(
     isApproved?: boolean;
     schedule?: StoreWeeklySchedule | null;
     manualOverride?: StoreManualOverride | null;
+    rushMode?: StoreRushMode | null;
+    rushResumeAt?: string | null;
   } | null | undefined,
   locale: 'en' | 'kn' = 'en',
   now = new Date()
@@ -311,6 +321,9 @@ export function evaluateStoreAvailability(
       overrideMode: null,
       nextEventLabel: '',
       closedReason: '',
+      rushMode: 'open',
+      rushResumeAt: null,
+      pickupOnly: false,
     };
   }
 
@@ -322,8 +335,50 @@ export function evaluateStoreAvailability(
       overrideMode: null,
       nextEventLabel: isKn ? 'ಬಾಕಿ ಪಾವತಿಯ ಕಾರಣ ವಿರಾಮದಲ್ಲಿದೆ' : 'Paused pending dues settlement',
       closedReason: store.closedNote || '',
+      rushMode: 'open',
+      rushResumeAt: null,
+      pickupOnly: false,
     };
   }
+
+  const rush = resolveEffectiveRushMode(
+    { rushMode: store.rushMode, rushResumeAt: store.rushResumeAt },
+    now.getTime()
+  );
+  if (rush.active && rush.mode === 'paused') {
+    const remaining = formatRushRemainingLabel(rush.remainingMinutes, locale);
+    return {
+      isOpen: false,
+      source: 'rush_paused',
+      overrideActive: false,
+      overrideMode: null,
+      nextEventLabel: remaining
+        ? isKn
+          ? `ವಿರಾಮದಲ್ಲಿದೆ · ${remaining} ನಂತರ ಮತ್ತೆ ತೆರೆಯುತ್ತದೆ`
+          : `Paused · resumes in ~${remaining}`
+        : isKn
+          ? 'ತಾತ್ಕಾಲಿಕವಾಗಿ ವಿರಾಮದಲ್ಲಿದೆ'
+          : 'Temporarily paused',
+      closedReason: store.closedNote || '',
+      rushMode: 'paused',
+      rushResumeAt: rush.resumeAt,
+      pickupOnly: false,
+    };
+  }
+
+  const pickupOnly = rush.active && rush.mode === 'busy_pickup_only';
+  const rushMode: StoreRushMode = pickupOnly ? 'busy_pickup_only' : 'open';
+  const rushResumeAt = pickupOnly ? rush.resumeAt : null;
+  const pickupOnlyLabel = (): string => {
+    const remaining = formatRushRemainingLabel(rush.remainingMinutes, locale);
+    return remaining
+      ? isKn
+        ? `ಪಿಕಪ್ ಮಾತ್ರ · ~${remaining} ಡೆಲಿವರಿ ವಿರಾಮ`
+        : `Pickup only · delivery resumes in ~${remaining}`
+      : isKn
+        ? 'ಈಗ ಪಿಕಪ್ ಮಾತ್ರ ಲಭ್ಯ'
+        : 'Self-pickup only right now';
+  };
 
   const override = store.manualOverride;
   const overrideValid =
@@ -359,14 +414,19 @@ export function evaluateStoreAvailability(
       overrideActive: true,
       overrideMode: override.mode,
       nextEventLabel: isOpen
-        ? isKn
-          ? 'ಮಾಲೀಕರಿಂದ ಕೈಯಾರೆ ತೆರೆಯಲಾಗಿದೆ'
-          : 'Manually opened by store owner'
+        ? pickupOnly
+          ? pickupOnlyLabel()
+          : isKn
+            ? 'ಮಾಲೀಕರಿಂದ ಕೈಯಾರೆ ತೆರೆಯಲಾಗಿದೆ'
+            : 'Manually opened by store owner'
         : nextOpenStr ||
           (isKn
             ? 'ಮಾಲೀಕರು ತೆರೆಯುವವರೆಗೆ ಮುಚ್ಚಿರುತ್ತದೆ'
             : 'Closed until reopened manually'),
       closedReason: isOpen ? '' : override.reason || store.closedNote || '',
+      rushMode: isOpen ? rushMode : 'open',
+      rushResumeAt: isOpen ? rushResumeAt : null,
+      pickupOnly: isOpen && pickupOnly,
     };
   }
 
@@ -383,10 +443,15 @@ export function evaluateStoreAvailability(
         source: 'schedule',
         overrideActive: false,
         overrideMode: null,
-        nextEventLabel: isKn
-          ? `ಇಂದು ${closeFormatted} ಕ್ಕೆ ಮುಚ್ಚುತ್ತದೆ`
-          : `Closes today at ${closeFormatted}`,
+        nextEventLabel: pickupOnly
+          ? pickupOnlyLabel()
+          : isKn
+            ? `ಇಂದು ${closeFormatted} ಕ್ಕೆ ಮುಚ್ಚುತ್ತದೆ`
+            : `Closes today at ${closeFormatted}`,
         closedReason: '',
+        rushMode,
+        rushResumeAt,
+        pickupOnly,
       };
     }
 
@@ -398,6 +463,9 @@ export function evaluateStoreAvailability(
       overrideMode: null,
       nextEventLabel: nextOpenStr || (isKn ? 'ನಿಗದಿತ ಸಮಯದ ಹೊರಗಿದೆ' : 'Outside scheduled hours'),
       closedReason: store.closedNote || '',
+      rushMode: 'open',
+      rushResumeAt: null,
+      pickupOnly: false,
     };
   }
 
@@ -408,12 +476,17 @@ export function evaluateStoreAvailability(
     overrideActive: false,
     overrideMode: null,
     nextEventLabel: isOpen
-      ? isKn
-        ? 'ಆರ್ಡರ್‌ಗಳಿಗೆ ತೆರೆದಿದೆ'
-        : 'Accepting orders now'
+      ? pickupOnly
+        ? pickupOnlyLabel()
+        : isKn
+          ? 'ಆರ್ಡರ್‌ಗಳಿಗೆ ತೆರೆದಿದೆ'
+          : 'Accepting orders now'
       : isKn
         ? 'ಪ್ರಸ್ತುತ ಮುಚ್ಚಿದೆ'
         : 'Currently closed by store owner',
     closedReason: isOpen ? '' : store.closedNote || '',
+    rushMode: isOpen ? rushMode : 'open',
+    rushResumeAt: isOpen ? rushResumeAt : null,
+    pickupOnly: isOpen && pickupOnly,
   };
 }

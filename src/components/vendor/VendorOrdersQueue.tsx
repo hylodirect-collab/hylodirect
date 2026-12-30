@@ -24,7 +24,9 @@ import {
   Calendar,
   LifeBuoy,
   ShieldCheck,
+  ShoppingBag,
 } from 'lucide-react';
+import { PickupCounterModeView } from '@/components/vendor/PickupCounterModeView';
 import {
   StickyBar,
   StickyBulkActionBar,
@@ -86,6 +88,8 @@ export function VendorOrdersQueue({
 }: Props) {
   const isKn = useLocale() === 'kn';
   const tPay = useTranslations('ordersPayment');
+  const tCounter = useTranslations('counterMode');
+  const [counterMode, setCounterMode] = useState(false);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMoreOrders, setHasMoreOrders] = useState(false);
@@ -409,6 +413,9 @@ export function VendorOrdersQueue({
   const completedOrders = orders.filter(
     (order) => order.status === 'DELIVERED' || order.status === 'COMPLETED'
   );
+  const activePickupCount = activeOrders.filter(
+    (order) => order.fulfillmentMode === 'SELF_PICKUP'
+  ).length;
   const disputedOrders = orders.filter((order) => order.status === 'NO_SHOW_DISPUTED');
   const qLower = searchTerm.trim().toLowerCase();
 
@@ -566,8 +573,40 @@ export function VendorOrdersQueue({
           </div>
         </div>
 
-        {/* Row 2: Distinct Non-Overlapping Search + Date Filter & Padded Scrollable Tab Rail */}
+        {/* Row 2: Counter Mode Toggle + Distinct Non-Overlapping Search / Date Filter & Tab Rail */}
         <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              aria-pressed={counterMode}
+              onClick={() => setCounterMode((prev) => !prev)}
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-3 text-xs font-semibold leading-[1.4] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                counterMode
+                  ? 'border-brand bg-brand text-white shadow-xs'
+                  : 'border-line bg-surface-subtle text-ink hover:border-brand hover:text-brand dark:hover:border-accent dark:hover:text-accent'
+              }`}
+            >
+              <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{counterMode ? tCounter('exitCounterMode') : tCounter('toggleLabel')}</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums leading-none ${
+                  counterMode
+                    ? 'bg-white/20 text-white'
+                    : 'bg-surface text-brand dark:text-accent'
+                }`}
+              >
+                {activePickupCount}
+              </span>
+            </button>
+            {counterMode && (
+              <span className="text-[11px] font-medium leading-[1.4] text-muted">
+                {tCounter('activeSubtitle')}
+              </span>
+            )}
+          </div>
+
+          {!counterMode && (
+            <>
           <div className="flex w-full items-center gap-2">
             <div className="relative min-w-0 flex-1">
               <Search
@@ -639,6 +678,8 @@ export function VendorOrdersQueue({
               className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-white dark:from-slate-900 to-transparent"
             />
           </div>
+            </>
+          )}
         </div>
       </StickyBar>
 
@@ -665,6 +706,16 @@ export function VendorOrdersQueue({
 
       {loading ? (
         <HyloOrderSkeleton count={3} />
+      ) : counterMode ? (
+        <PickupCounterModeView
+          orders={orders}
+          otpInputs={otpInputs}
+          setOtpInputs={setOtpInputs}
+          packedItemsByOrder={packedItemsByOrder}
+          setPackedItemsByOrder={setPackedItemsByOrder}
+          busyOrderId={busyOrderId}
+          onTransition={(orderId, action) => runTransition(orderId, action)}
+        />
       ) : visibleOrders.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-8 text-center">
           <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
@@ -1132,7 +1183,7 @@ export function VendorOrdersQueue({
         </div>
       )}
 
-      {hasMoreOrders && nextCursor && (
+      {!counterMode && hasMoreOrders && nextCursor && (
         <button
           type="button"
           disabled={loadingMoreOrders}
@@ -1146,7 +1197,7 @@ export function VendorOrdersQueue({
       )}
 
       <StickyBulkActionBar
-        selectedCount={selectedOrderIds.length}
+        selectedCount={counterMode ? 0 : selectedOrderIds.length}
         aboveDock
         itemLabel="orders selected"
         onClear={() => setSelectedOrderIds([])}

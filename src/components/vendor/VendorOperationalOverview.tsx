@@ -35,6 +35,7 @@ import { formatStoreTimestamp, hasActivePendingChanges } from '@/lib/store/pendi
 import { getTodayScheduleLabel } from '@/lib/store/schedule';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
+import { RushModeControl } from '@/components/vendor/RushModeControl';
 import { StatTile } from '@/components/common/BrandUI';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloActionLoader } from '@/components/common/HyloLoaders';
@@ -52,6 +53,7 @@ interface VendorOperationalOverviewProps {
   onOpenStoreSubView?: (subView: 'profile' | 'availability' | 'banners' | 'theme' | 'account') => void;
   onOpenAvailabilityModal?: () => void;
   onPendingActionsCount?: (count: number) => void;
+  onStoreUpdated?: (updatedStore: StoreProfile) => void;
 }
 
 interface ProgressSummary {
@@ -91,6 +93,7 @@ export function VendorOperationalOverview({
   onOpenStoreSubView,
   onOpenAvailabilityModal,
   onPendingActionsCount,
+  onStoreUpdated,
 }: VendorOperationalOverviewProps) {
   const isKn = useLocale() === 'kn';
   const tPay = useTranslations('sellerPayments');
@@ -333,6 +336,15 @@ export function VendorOperationalOverview({
 
   return (
     <div className="space-y-3.5">
+      {/* 1-Tap Rush Mode Control (All Plans: starter / growth / power) */}
+      {!store.isPausedForDues && (
+        <RushModeControl
+          store={store}
+          nowMs={clockNow}
+          onStoreUpdated={onStoreUpdated}
+        />
+      )}
+
       {/* Reactive Store Submission / Approval Status Banner */}
       {resolvedApprovalStatus === 'SUSPENDED' || store.isPausedForDues ? (
         <div

@@ -24,6 +24,12 @@ import {
   formatScheduleSummary,
   validateWeeklySchedule,
 } from '@/lib/store/schedule';
+import {
+  computeRushResumeAtIso,
+  isValidRushPauseDuration,
+  isValidStoreRushMode,
+  type RushPauseDuration,
+} from '@/lib/store/rush-mode';
 import type { StoreManualOverride, StoreWeeklySchedule } from '@/types/catalog';
 
 function failure(error: unknown) {
@@ -452,6 +458,8 @@ export async function PATCH(req: NextRequest) {
       autoResumeNextOpen?: unknown;
       clearOverride?: unknown;
       schedule?: unknown;
+      rushMode?: unknown;
+      rushDuration?: unknown;
     };
 
     const storeRef = adminDb.collection('stores').doc(identity.uid);
@@ -461,6 +469,68 @@ export async function PATCH(req: NextRequest) {
     const existingData = store.data() || {};
     const storeCityId = String(existingData.cityId || 'shiggaon');
     const now = new Date().toISOString();
+
+    if (body.rushMode !== undefined) {
+      if (!isValidStoreRushMode(body.rushMode)) {
+        return NextResponse.json({ error: 'Invalid rush mode value.' }, { status: 400 });
+      }
+      const nextRushMode = body.rushMode;
+      const schedule = (existingData.schedule as StoreWeeklySchedule | undefined) || null;
+      let rushResumeAt: string | null = null;
+      let updatePatch: Record<string, unknown>;
+
+      if (nextRushMode === 'open') {
+        const nextEval = evaluateStoreAvailability({
+          ...existingData,
+          schedule,
+          rushMode: 'open',
+          rushResumeAt: null,
+        });
+        updatePatch = {
+          rushMode: 'open',
+          rushResumeAt: null,
+          isOpen: schedule?.enabled ? nextEval.isOpen : true,
+          closedNote: '',
+          updatedAt: now,
+        };
+      } else if (nextRushMode === 'busy_pickup_only') {
+        rushResumeAt = computeRushResumeAtIso('30m');
+        updatePatch = {
+          rushMode: 'busy_pickup_only',
+          rushResumeAt,
+          isOpen: true,
+          closedNote: '',
+          updatedAt: now,
+        };
+      } else {
+        const duration: RushPauseDuration = isValidRushPauseDuration(body.rushDuration)
+          ? body.rushDuration
+          : '30m';
+        rushResumeAt = computeRushResumeAtIso(duration);
+        updatePatch = {
+          rushMode: 'paused',
+          rushResumeAt,
+          updatedAt: now,
+        };
+      }
+
+      await storeRef.update(updatePatch);
+      await adminDb.collection('store_audit_logs').add({
+        storeId: identity.uid,
+        actorUid: identity.uid,
+        action: 'RUSH_MODE_UPDATED',
+        summary:
+          nextRushMode === 'open'
+            ? 'Rush mode cleared — store open for delivery and pickup'
+            : nextRushMode === 'busy_pickup_only'
+              ? `Busy mode enabled (pickup only until ${rushResumeAt})`
+              : `Orders paused until ${rushResumeAt}`,
+        createdAt: now,
+      });
+      revalidateCacheTags([CACHE_TAGS.STORES, CACHE_TAGS.CITY_CATALOG, cityCatalogTag(storeCityId)]);
+      const updatedSnap = await storeRef.get();
+      return NextResponse.json({ ok: true, store: { id: updatedSnap.id, ...updatedSnap.data() } });
+    }
 
     if (body.schedule !== undefined) {
       const check = validateWeeklySchedule(body.schedule);
@@ -547,6 +617,8 @@ export async function PATCH(req: NextRequest) {
       isOpen: body.isOpen,
       closedNote: closedReason,
       manualOverride,
+      rushMode: 'open',
+      rushResumeAt: null,
       updatedAt: now,
     });
     await adminDb.collection('store_audit_logs').add({

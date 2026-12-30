@@ -266,6 +266,8 @@ export async function POST(req: NextRequest) {
       isApproved: Boolean(storeData.isApproved),
       schedule: storeData.schedule ?? null,
       manualOverride: storeData.manualOverride ?? null,
+      rushMode: storeData.rushMode ?? null,
+      rushResumeAt: typeof storeData.rushResumeAt === 'string' ? storeData.rushResumeAt : null,
     });
     if (!availability.isOpen) {
       return NextResponse.json(
@@ -303,6 +305,15 @@ export async function POST(req: NextRequest) {
     const platformFee = Math.max(0, Number(platformSettings.platformFeeInr ?? 0));
 
     const mode: FulfillmentMode = body.fulfillmentMode;
+    if (availability.pickupOnly && mode !== 'SELF_PICKUP') {
+      return NextResponse.json(
+        {
+          error: 'This store is currently accepting self-pickup orders only while handling counter rush.',
+          code: 'PICKUP_ONLY_RUSH',
+        },
+        { status: 400 }
+      );
+    }
     if (
       (mode === 'SYSTEM_DELIVERY' &&
         (!fulfillmentSettings.runnerEnabled || storeData.systemDeliveryEnabled === false)) ||
@@ -802,11 +813,20 @@ export async function POST(req: NextRequest) {
           isApproved: Boolean(txStoreData.isApproved),
           schedule: txStoreData.schedule ?? null,
           manualOverride: txStoreData.manualOverride ?? null,
+          rushMode: txStoreData.rushMode ?? null,
+          rushResumeAt: typeof txStoreData.rushResumeAt === 'string' ? txStoreData.rushResumeAt : null,
         });
         if (!txAvailability.isOpen) {
           throw new OrderTxError(
             'Store closed before your order could be submitted. Please try again when open.',
             'STORE_CLOSED',
+            400
+          );
+        }
+        if (txAvailability.pickupOnly && mode !== 'SELF_PICKUP') {
+          throw new OrderTxError(
+            'This store switched to self-pickup only while handling counter rush.',
+            'PICKUP_ONLY_RUSH',
             400
           );
         }

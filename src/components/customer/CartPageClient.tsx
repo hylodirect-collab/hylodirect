@@ -469,9 +469,39 @@ export function CartPageClient() {
 
         <div className="flex flex-wrap items-center justify-between gap-2 bg-surface px-3.5 py-2">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-ink-secondary tabular-nums">
-            <span className={`inline-flex items-center gap-1 font-bold ${storeAvail?.isOpen === false ? 'text-danger' : 'text-success'}`}>
-              <span className={`h-1.5 w-1.5 rounded-full ${storeAvail?.isOpen === false ? 'bg-danger' : 'bg-success'}`} />
-              {storeAvail?.isOpen === false ? (isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed') : isKn ? 'ತೆರೆದಿದೆ' : 'Open'}
+            <span
+              className={`inline-flex items-center gap-1 font-bold leading-[1.4] ${
+                storeAvail?.pickupOnly
+                  ? 'text-amber-700 dark:text-amber-300'
+                  : storeAvail?.isOpen === false
+                    ? 'text-danger'
+                    : 'text-success'
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  storeAvail?.pickupOnly
+                    ? 'bg-amber-500'
+                    : storeAvail?.isOpen === false
+                      ? 'bg-danger'
+                      : 'bg-success'
+                }`}
+              />
+              {storeAvail?.pickupOnly
+                ? isKn
+                  ? 'ಪಿಕಪ್ ಮಾತ್ರ'
+                  : 'Pickup Only'
+                : storeAvail?.rushMode === 'paused'
+                  ? isKn
+                    ? 'ವಿರಾಮದಲ್ಲಿದೆ'
+                    : 'Paused'
+                  : storeAvail?.isOpen === false
+                    ? isKn
+                      ? 'ಮುಚ್ಚಿದೆ'
+                      : 'Closed'
+                    : isKn
+                      ? 'ತೆರೆದಿದೆ'
+                      : 'Open'}
             </span>
             <span aria-hidden="true" className="text-muted/60">•</span>
             {(() => {

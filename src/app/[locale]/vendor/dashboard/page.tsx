@@ -439,6 +439,7 @@ export default function VendorDashboardPage() {
             }}
             onOpenStoreSubView={openStoreSubView}
             onOpenAvailabilityModal={() => setAvailabilityConfirmOpen(true)}
+            onStoreUpdated={(updatedStore) => setStore(updatedStore)}
           />
         )}
 
