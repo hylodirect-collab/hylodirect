@@ -95,7 +95,8 @@ export async function POST(req: NextRequest) {
       folder === 'hylodirect/town-hub/jobs' ||
       folder === 'hylodirect/town-hub/buy-sell' ||
       folder === 'hylodirect/town-hub/events' ||
-      folder === 'hylodirect/town-hub/alerts';
+      folder === 'hylodirect/town-hub/alerts' ||
+      folder === 'hylodirect/fitness/gyms';
     const isTownHubUpdates = folder === 'hylodirect/town-hub/updates';
     const isTownHubDeals = folder === 'hylodirect/town-hub/flash-deals';
     if (isTownHubUpdates) {

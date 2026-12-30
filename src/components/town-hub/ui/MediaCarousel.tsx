@@ -3,7 +3,21 @@
 import { useCallback, useRef, useState } from 'react';
 import { ImageOff, type LucideIcon } from 'lucide-react';
 
-export type MediaEmptyTone = 'brand' | 'accent' | 'success' | 'danger' | 'info' | 'neutral';
+export type MediaEmptyTone =
+  | 'brand'
+  | 'accent'
+  | 'success'
+  | 'danger'
+  | 'info'
+  | 'neutral'
+  | 'updates'
+  | 'alerts'
+  | 'events'
+  | 'deals'
+  | 'rentals'
+  | 'jobs'
+  | 'buy_sell'
+  | 'gyms';
 
 export interface MediaCarouselItem {
   src: string;
@@ -23,12 +37,20 @@ export interface MediaCarouselProps {
 }
 
 const EMPTY_SURFACE_CLASSES: Record<MediaEmptyTone, string> = {
-  brand: 'bg-info-surface/65 text-brand dark:text-info',
-  info: 'bg-info-surface/65 text-brand dark:text-info',
-  accent: 'bg-accent-surface/75 text-accent-ink',
-  success: 'bg-success-surface/75 text-success',
-  danger: 'bg-danger-surface/75 text-danger',
-  neutral: 'bg-surface-subtle text-muted',
+  brand: 'hd-hero-updates text-white',
+  info: 'hd-hero-rentals text-white',
+  accent: 'hd-hero-deals text-white',
+  success: 'hd-hero-events text-white',
+  danger: 'hd-hero-alerts text-white',
+  neutral: 'hd-hero-updates text-white',
+  updates: 'hd-hero-updates text-white',
+  alerts: 'hd-hero-alerts text-white',
+  events: 'hd-hero-events text-white',
+  deals: 'hd-hero-deals text-white',
+  rentals: 'hd-hero-rentals text-white',
+  jobs: 'hd-hero-jobs text-white',
+  buy_sell: 'hd-hero-buy-sell text-white',
+  gyms: 'hd-hero-fitness text-white',
 };
 
 /**
@@ -72,9 +94,9 @@ export function MediaCarousel({
       <div
         role="img"
         aria-label={fallbackLabel}
-        className={`relative flex w-full items-center justify-center overflow-hidden hd-tonal-dots ${EMPTY_SURFACE_CLASSES[emptyTone]} ${heightClass} ${className}`}
+        className={`relative flex w-full items-center justify-center overflow-hidden ${EMPTY_SURFACE_CLASSES[emptyTone]} ${heightClass} ${className}`}
       >
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-line/70 bg-surface/90 shadow-xs backdrop-blur-xs">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/25 bg-white/15 text-white backdrop-blur-xs">
           <Icon className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         </span>
       </div>

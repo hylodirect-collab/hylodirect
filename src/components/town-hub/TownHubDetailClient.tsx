@@ -27,7 +27,7 @@ import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
 import { StatusPill } from '@/components/common/BrandUI';
 import { EmptyState } from '@/components/common/EmptyState';
-import { CodeDigitStrip } from '@/components/ui/CodeDigitStrip';
+import { TicketPassCard } from '@/components/common/TicketPassCard';
 import { TownHubShareSheet } from '@/components/town-hub/TownHubShareSheet';
 import {
   ContactActionBar,
@@ -367,8 +367,27 @@ export function TownHubDetailClient({
       pinConfig?.isConfigured
   );
 
+  const itemModule =
+    item.type === 'update'
+      ? 'updates'
+      : item.type === 'alert'
+        ? 'alerts'
+        : item.type === 'event'
+          ? 'events'
+          : item.type === 'flash_deal'
+            ? 'deals'
+            : item.type === 'rent'
+              ? 'rentals'
+              : item.type === 'job'
+                ? 'jobs'
+                : 'buy_sell';
+
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+    <div
+      data-surface="town"
+      data-module={itemModule}
+      className="flex min-h-screen flex-col bg-canvas text-ink"
+    >
       <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-3.5 py-2.5">
           <Link
@@ -411,12 +430,18 @@ export function TownHubDetailClient({
               }
               emptyTone={
                 item.type === 'flash_deal'
-                  ? 'accent'
+                  ? 'deals'
                   : item.type === 'event'
-                    ? 'success'
-                    : item.type === 'rent' || item.type === 'buy_sell'
-                      ? 'info'
-                      : 'neutral'
+                    ? 'events'
+                    : item.type === 'rent'
+                      ? 'rentals'
+                      : item.type === 'buy_sell'
+                        ? 'buy_sell'
+                        : item.type === 'job'
+                          ? 'jobs'
+                          : item.type === 'alert'
+                            ? 'alerts'
+                            : 'updates'
               }
               emptyHeightClass="h-28"
               priority
@@ -866,17 +891,21 @@ export function TownHubDetailClient({
             </div>
           }
         >
-          <div className="space-y-3">
-            <CodeDigitStrip
-              code={item.myRsvpPassCode || '----'}
-              label={t('rsvpPassCodeLabel')}
-              sublabel={t('rsvpPassHint')}
-              tone="success"
-            />
-            <p className="text-center text-xs leading-[1.5] text-ink-secondary tabular-nums">
-              {formatEventDateTime(item.eventDateTime, locale)} · {item.venue}
-            </p>
-          </div>
+          <TicketPassCard
+            tone="events"
+            passBadge={t('passEventBadge')}
+            statusLabel={t('passActiveBadge')}
+            title={item.title}
+            subtitle={item.organizerName}
+            slotLabel={formatEventDateTime(item.eventDateTime, locale)}
+            venueLabel={item.venue}
+            passCode={item.myRsvpPassCode || '----'}
+            codeLabel={t('rsvpPassCodeLabel')}
+            codeHint={t('rsvpPassHint')}
+            copyLabel={t('passCopyBtn')}
+            copiedLabel={t('passCopiedBtn')}
+            footerNote={t('passEventFooter')}
+          />
         </ActionBottomSheet>
       )}
 

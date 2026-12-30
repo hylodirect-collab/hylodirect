@@ -75,7 +75,8 @@ export type TownHubUploadFolder =
   | 'hylodirect/town-hub/events'
   | 'hylodirect/town-hub/alerts'
   | 'hylodirect/town-hub/flash-deals'
-  | 'hylodirect/town-hub/updates';
+  | 'hylodirect/town-hub/updates'
+  | 'hylodirect/fitness/gyms';
 
 export async function uploadTownHubPhoto(
   file: File,

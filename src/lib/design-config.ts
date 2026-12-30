@@ -65,3 +65,53 @@ export const PLAN_BADGE_STYLES: Record<PlanBadgeKey, string> = {
   power:
     'border-accent/40 bg-accent-surface text-accent-ink dark:border-accent/35',
 };
+
+export type TownModuleKey =
+  | 'updates'
+  | 'alerts'
+  | 'events'
+  | 'deals'
+  | 'rentals'
+  | 'jobs'
+  | 'buy_sell'
+  | 'gyms';
+
+/**
+ * Pure-static expressive surface style maps scoped strictly to Town Hub
+ * and Gyms/Fitness (`[data-surface="town" | "fitness"]`).
+ */
+export const TOWN_MODULE_HERO_CLASSES: Record<TownModuleKey, string> = {
+  updates: 'hd-hero-updates',
+  alerts: 'hd-hero-alerts',
+  events: 'hd-hero-events',
+  deals: 'hd-hero-deals',
+  rentals: 'hd-hero-rentals',
+  jobs: 'hd-hero-jobs',
+  buy_sell: 'hd-hero-buy-sell',
+  gyms: 'hd-hero-fitness',
+};
+
+export const TOWN_MODULE_ACTIVE_TAB_CLASSES: Record<TownModuleKey, string> = {
+  updates: 'bg-sf-cta text-white',
+  alerts: 'bg-sf-cta text-white',
+  events: 'bg-sf-cta text-white',
+  deals: 'bg-sf-cta text-white',
+  rentals: 'bg-sf-cta text-white',
+  jobs: 'bg-sf-cta text-white',
+  buy_sell: 'bg-sf-cta text-white',
+  gyms: 'bg-sf-cta text-white',
+};
+
+export const TOWN_STAGGER_CLASSES: readonly string[] = [
+  'hd-stagger-enter hd-stagger-1',
+  'hd-stagger-enter hd-stagger-2',
+  'hd-stagger-enter hd-stagger-3',
+  'hd-stagger-enter hd-stagger-4',
+  'hd-stagger-enter hd-stagger-5',
+];
+
+export function getStaggerClass(index: number): string {
+  return index >= 0 && index < TOWN_STAGGER_CLASSES.length
+    ? TOWN_STAGGER_CLASSES[index]
+    : '';
+}

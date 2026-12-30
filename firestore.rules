@@ -575,5 +575,24 @@ service cloud.firestore {
       // All reads and writes go strictly through Firebase Admin SDK API routes.
       allow read, write: if false;
     }
+
+    match /service_businesses/{businessId} {
+      // Publicly readable only when status == 'active'; owners can read their own docs; admins can read all.
+      // All writes go through authenticated Firebase Admin SDK API routes.
+      // NOTE: Ensure active service_businesses documents do not contain private PII.
+      allow read: if isAdmin() ||
+        (resource != null && resource.data.status == 'active') ||
+        (isSignedIn() &&
+          resource != null &&
+          'ownerUid' in resource.data &&
+          resource.data.ownerUid == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    match /service_leads/{leadId} {
+      // Contains customer phone/name PII (userName, userPhone, userUid, businessId, townId, passCode, status).
+      // All reads and writes go strictly through authenticated Firebase Admin SDK API routes.
+      allow read, write: if false;
+    }
   }
 }

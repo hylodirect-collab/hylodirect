@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Dumbbell,
   Flag,
   Home,
   Loader2,
@@ -28,11 +29,14 @@ import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
 import { StatusPill } from '@/components/common/BrandUI';
 import { EmptyState } from '@/components/common/EmptyState';
-import { CodeDigitStrip } from '@/components/ui/CodeDigitStrip';
+import { TicketPassCard } from '@/components/common/TicketPassCard';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
+import { GymsDirectorySection } from '@/components/fitness/GymsDirectorySection';
 import { readSavedTownChoice } from '@/components/storefront/TownDetectionPrompt';
+import { ActivePassesRail } from '@/components/town-hub/ActivePassesRail';
 import { TownHubPostWizard } from '@/components/town-hub/TownHubPostWizard';
 import { TownHubShareSheet } from '@/components/town-hub/TownHubShareSheet';
+import { TownHubSmartStrip } from '@/components/town-hub/TownHubSmartStrip';
 import {
   ExpiryBadge,
   ListingCard,
@@ -43,6 +47,7 @@ import {
 } from '@/components/town-hub/ui';
 import { apiFetch } from '@/lib/api/client';
 import { createSignInHref } from '@/lib/auth/return-to';
+import { getStaggerClass, type TownModuleKey } from '@/lib/design-config';
 import type {
   PublicTownListing,
   TownEventListing,
@@ -63,6 +68,40 @@ interface TownHubFeedClientProps {
 }
 
 type PostMode = 'rent' | 'flash_deal' | 'job' | 'buy_sell' | 'event' | 'alert';
+type HubTabId = TownListingType | 'gyms';
+
+function isValidHubTab(value: string | null): value is HubTabId {
+  return value === 'gyms' || isValidListingType(value);
+}
+
+function tabToModuleKey(tab: HubTabId): TownModuleKey {
+  switch (tab) {
+    case 'update':
+      return 'updates';
+    case 'alert':
+      return 'alerts';
+    case 'event':
+      return 'events';
+    case 'flash_deal':
+      return 'deals';
+    case 'rent':
+      return 'rentals';
+    case 'job':
+      return 'jobs';
+    case 'buy_sell':
+      return 'buy_sell';
+    case 'gyms':
+      return 'gyms';
+  }
+}
+
+function getDealProgressPct(createdAt: string, expiresAt: string, nowMs: number): number {
+  const start = Date.parse(createdAt);
+  const end = Date.parse(expiresAt);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 0;
+  const remaining = Math.max(0, end - nowMs);
+  return Math.min(100, Math.round((remaining / (end - start)) * 100));
+}
 
 function formatUpdatedClock(iso: string | null | undefined, locale: 'en' | 'kn'): string | null {
   if (!iso) return null;
@@ -103,7 +142,8 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   const { config, ready: configReady } = usePublicConfig();
 
   const [townId, setTownId] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<TownListingType>('update');
+  const [activeTab, setActiveTab] = useState<HubTabId>('update');
+  const [passesRefreshKey, setPassesRefreshKey] = useState(0);
   const [items, setItems] = useState<PublicTownListing[]>([]);
   const [summary, setSummary] = useState<TownPulseSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -144,7 +184,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   useEffect(() => {
     const syncFromUrl = () => {
       const rawTab = new URLSearchParams(window.location.search).get('tab');
-      if (isValidListingType(rawTab)) {
+      if (isValidHubTab(rawTab)) {
         setActiveTab(rawTab);
       }
     };
@@ -154,7 +194,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   }, []);
 
   const selectTab = useCallback(
-    (nextTab: TownListingType, options?: { scrollTop?: boolean }) => {
+    (nextTab: HubTabId, options?: { scrollTop?: boolean }) => {
       setActiveTab(nextTab);
       if (typeof window !== 'undefined') {
         const url = new URL(window.location.href);
@@ -195,7 +235,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   }, []);
 
   useEffect(() => {
-    if (!townId) return;
+    if (!townId || activeTab === 'gyms') return;
     let active = true;
     queueMicrotask(() => {
       if (active) {
@@ -391,6 +431,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
       };
       setItems((prev) => prev.map((entry) => (entry.id === ev.id ? updated : entry)));
       setRsvpSheetEvent(updated);
+      setPassesRefreshKey((k) => k + 1);
     } catch {
       showToast(t('rsvpError'));
     } finally {
@@ -426,6 +467,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
         )
       );
       setRsvpSheetEvent(null);
+      setPassesRefreshKey((k) => k + 1);
       showToast(t('rsvpCancelled'));
     } catch {
       showToast(t('rsvpError'));
@@ -513,10 +555,11 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
 
   const stripTargetTab: TownListingType = urgentAlertCount > 0 ? 'alert' : 'update';
 
-  const tabs: Array<{ id: TownListingType; label: string; icon: typeof Megaphone }> = [
+  const tabs: Array<{ id: HubTabId; label: string; icon: typeof Megaphone }> = [
     { id: 'update', label: t('tabUpdates'), icon: Megaphone },
     { id: 'rent', label: t('tabRentals'), icon: Home },
     { id: 'flash_deal', label: t('tabDeals'), icon: Tag },
+    { id: 'gyms', label: t('tabGyms'), icon: Dumbbell },
     { id: 'job', label: t('tabJobs'), icon: Briefcase },
     { id: 'buy_sell', label: t('tabBuySell'), icon: ShoppingBag },
     { id: 'event', label: t('tabEvents'), icon: Calendar },
@@ -537,13 +580,16 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
       : `/${locale}/town-hub?tab=${activeTab}`;
 
   const defaultPostMode: PostMode =
-    activeTab === 'update' ? 'rent' : activeTab;
+    activeTab === 'update' || activeTab === 'gyms' ? 'rent' : activeTab;
 
-  const primaryTabs = tabs.slice(0, 4);
-  const secondaryTabs = tabs.slice(4);
+  const activeModule = tabToModuleKey(activeTab);
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-canvas pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-ink">
+    <div
+      data-surface={activeTab === 'gyms' ? 'fitness' : 'town'}
+      data-module={activeModule}
+      className="min-h-screen w-full max-w-full overflow-x-clip bg-canvas pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-ink"
+    >
       <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -564,14 +610,24 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => handleOpenPost(defaultPostMode)}
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-brand px-4 text-xs font-semibold leading-[1.5] text-white shadow-xs transition duration-150 ease-out hover:bg-brand-hover active:scale-[0.95]"
-          >
-            <Plus className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-            <span>{t('postBtn')}</span>
-          </button>
+          {activeTab === 'gyms' ? (
+            <Link
+              href={`/${locale}/partner/fitness`}
+              className="hd-press-surface inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-sf-cta px-4 text-xs font-semibold leading-[1.5] text-white shadow-xs hover:bg-sf-cta-hover"
+            >
+              <Plus className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+              <span>{t('postBtn')}</span>
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => handleOpenPost(defaultPostMode)}
+              className="hd-press-surface inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-sf-cta px-4 text-xs font-semibold leading-[1.5] text-white shadow-xs hover:bg-sf-cta-hover"
+            >
+              <Plus className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+              <span>{t('postBtn')}</span>
+            </button>
+          )}
         </div>
 
         {/* Scroll-collapsing sticky single compact mini-row */}
@@ -598,11 +654,11 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                   aria-label={tab.label}
                   aria-current={active ? 'page' : undefined}
                   onClick={() => selectTab(tab.id, { scrollTop: true })}
-                  className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                    active
-                      ? 'shrink-0 bg-brand px-3.5 text-white shadow-xs'
-                      : 'min-w-[38px] flex-1 text-ink-secondary hover:bg-surface-subtle hover:text-ink'
-                  }`}
+                    className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                      active
+                        ? 'shrink-0 bg-sf-cta px-3.5 text-white shadow-xs'
+                        : 'min-w-[36px] flex-1 text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+                    }`}
                 >
                   <Icon
                     className="h-4 w-4 shrink-0"
@@ -622,57 +678,29 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
       </header>
 
       <main className="mx-auto max-w-4xl space-y-4 px-3.5 pt-3.5 sm:px-6 sm:pt-5">
-        {/* Merged, elevated 2-row Category Dock (Row 1: 4 items, Row 2: 3 centered items) */}
+        {/* Balanced 4x2 Expressive Category Dock (8 modules including Gyms) */}
         <nav
           aria-label={t('pageTitle')}
-          className={`rounded-3xl border border-line bg-surface p-1.5 shadow-sm transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`rounded-3xl border border-line bg-surface p-1.5 shadow-sm transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isScrolled ? 'opacity-70' : 'opacity-100'
           }`}
         >
           <div className="grid grid-cols-4 gap-1">
-            {primaryTabs.map((tab) => {
+            {tabs.map((tab) => {
               const active = activeTab === tab.id;
               const Icon = tab.icon;
+              const modKey = tabToModuleKey(tab.id);
               return (
                 <button
                   key={tab.id}
                   type="button"
+                  data-module={modKey}
                   aria-current={active ? 'page' : undefined}
                   onClick={() => selectTab(tab.id)}
-                  className={`flex min-h-[58px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1.5 py-2 text-center transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  className={`hd-press-surface flex min-h-[58px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1.5 py-2 text-center transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent ${
                     active
-                      ? 'bg-brand text-white shadow-xs'
-                      : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink'
-                  }`}
-                >
-                  <Icon
-                    className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
-                      active ? '-translate-y-0.5' : ''
-                    }`}
-                    strokeWidth={active ? 2 : 1.75}
-                    aria-hidden="true"
-                  />
-                  <span className="line-clamp-2 w-full text-xs font-semibold leading-[1.35]">
-                    {tab.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="mt-1 flex items-stretch justify-center gap-1 px-2 sm:px-8">
-            {secondaryTabs.map((tab) => {
-              const active = activeTab === tab.id;
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  aria-current={active ? 'page' : undefined}
-                  onClick={() => selectTab(tab.id)}
-                  className={`flex min-h-[58px] max-w-[33.333%] flex-1 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1.5 py-2 text-center transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                    active
-                      ? 'bg-brand text-white shadow-xs'
-                      : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+                      ? 'bg-sf-cta text-white shadow-xs'
+                      : 'text-ink-secondary hover:bg-sf-accent-soft hover:text-sf-accent-ink'
                   }`}
                 >
                   <Icon
@@ -691,7 +719,28 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
           </div>
         </nav>
 
-        {!townId || (!summary && loading) ? (
+        {/* Your Active Passes Top Rail (signed-in users with active Gym / Event passes) */}
+        <ActivePassesRail
+          locale={locale}
+          signedIn={Boolean(user)}
+          refreshKey={passesRefreshKey}
+        />
+
+        {/* Zero-AI-Cost Time-of-Day Smart Personalization Strip */}
+        {townId && (
+          <TownHubSmartStrip
+            townName={townName || '...'}
+            activeTab={activeTab}
+            urgentAlertsCount={urgentAlertCount}
+            onJumpToTab={(target) => selectTab(target)}
+            onShareAlert={() => {
+              const firstAlert = items.find((entry) => entry.type === 'alert');
+              if (firstAlert) setShareListing(firstAlert);
+            }}
+          />
+        )}
+
+        {activeTab !== 'gyms' && (!townId || (!summary && loading) ? (
           <ListingSkeleton variant="strip" count={1} />
         ) : (
           <TodayInTownStrip
@@ -707,9 +756,22 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             }}
             ariaLabel={t('pulseAria', { town: townName })}
           />
-        )}
+        ))}
 
-        {error ? (
+        {activeTab === 'gyms' ? (
+          townId ? (
+            <GymsDirectorySection
+              locale={locale}
+              townId={townId}
+              townName={townName}
+              onPassBooked={() => setPassesRefreshKey((k) => k + 1)}
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <ListingSkeleton variant="listing" count={2} />
+            </div>
+          )
+        ) : error ? (
           <div
             role="alert"
             className="flex flex-col items-start gap-3 rounded-2xl border border-danger/30 bg-danger-surface p-4 sm:flex-row sm:items-center sm:justify-between"
@@ -798,13 +860,13 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             />
           )
         ) : activeTab === 'update' ? (
-          <div key={`update-${townId}`} className="animate-fade-up space-y-3">
-            {items.map((item) => {
+          <div key={`update-${townId}`} className="space-y-3">
+            {items.map((item, idx) => {
               if (item.type !== 'update') return null;
               return (
-                <VerifiedNoticeCard
-                  key={item.id}
-                  category={item.category}
+                <div key={item.id} className={getStaggerClass(idx)}>
+                  <VerifiedNoticeCard
+                    category={item.category}
                   categoryLabel={t(`categories.${item.category}`)}
                   verifiedLabel={t('verifiedBadge')}
                   inactiveLabel={t('inactiveBadge')}
@@ -834,13 +896,14 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                   onVote={(vote) => void handleUpdateVote(item.id, vote)}
                   onShare={() => setShareListing(item)}
                   onReport={() => handleOpenReport(item.id)}
-                />
+                  />
+                </div>
               );
             })}
           </div>
         ) : activeTab === 'job' ? (
-          <div key={`job-${townId}`} className="animate-fade-up grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {items.map((item) => {
+          <div key={`job-${townId}`} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {items.map((item, idx) => {
               if (item.type !== 'job') return null;
               const isInactive = Boolean(item.isInactive || item.status !== 'active');
               const salaryLabel = formatSalaryRange(
@@ -856,57 +919,59 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
               return (
                 <article
                   key={item.id}
-                  className={`flex flex-col justify-between gap-3 rounded-2xl border border-line bg-surface p-4 transition duration-150 ease-out hover:border-line-strong ${
+                  data-module="jobs"
+                  className={`flex flex-col justify-between overflow-hidden rounded-2xl border border-line bg-surface shadow-xs transition duration-150 ease-out hover:border-sf-accent-border ${getStaggerClass(idx)} ${
                     isInactive ? 'opacity-75' : ''
                   }`}
                 >
                   <Link
                     href={`/${locale}/town-hub/job/${item.id}?fromTab=job`}
-                    className="block min-w-0 space-y-2.5"
+                    className="block min-w-0"
                   >
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="hd-hero-jobs flex items-center justify-between gap-2 px-4 py-2.5 text-white">
+                      <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold leading-[1.4]">
+                        <Briefcase className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+                        <span className="truncate">{item.businessName}</span>
+                      </span>
                       {isInactive ? (
-                        <StatusPill tone="neutral" className="leading-[1.5]">
+                        <span className="shrink-0 rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold leading-[1.35]">
                           {t('jobFilledBadge')}
-                        </StatusPill>
+                        </span>
                       ) : item.isUrgentHiring ? (
-                        <StatusPill tone="accent" className="leading-[1.5]">
+                        <span className="shrink-0 rounded-full bg-white/95 px-2 py-0.5 text-xs font-semibold leading-[1.35] text-indigo-900">
                           {t('urgentHiringBadge')}
-                        </StatusPill>
-                      ) : (
-                        <StatusPill tone="info" className="leading-[1.5]">
-                          {t('tabJobs')}
-                        </StatusPill>
-                      )}
-                      <ExpiryBadge expiresAt={item.expiresAt} now={nowMs} labels={expiryLabels} />
+                        </span>
+                      ) : null}
                     </div>
+                    <div className="space-y-2.5 p-4 pb-3">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <ExpiryBadge expiresAt={item.expiresAt} now={nowMs} labels={expiryLabels} />
+                      </div>
 
-                    <div className="min-w-0">
-                      <h2 className="line-clamp-2 text-base font-bold leading-[1.5] text-ink">
-                        {item.roleTitle}
-                      </h2>
-                      <p className="mt-0.5 truncate text-sm font-medium leading-[1.5] text-brand dark:text-info">
-                        {item.businessName}
+                      <div className="min-w-0">
+                        <h2 className="line-clamp-2 text-base font-bold leading-[1.5] text-ink">
+                          {item.roleTitle}
+                        </h2>
+                      </div>
+
+                      <p className="text-base font-bold leading-[1.5] text-sf-accent-ink tabular-nums">
+                        {salaryLabel}
                       </p>
-                    </div>
 
-                    <p className="text-base font-bold leading-[1.5] text-ink tabular-nums">
-                      {salaryLabel}
-                    </p>
-
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-[1.5] text-ink-secondary">
-                      <span className="inline-flex min-w-0 items-center gap-1 tabular-nums">
-                        <Clock className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
-                        <span className="truncate">{item.timings}</span>
-                      </span>
-                      <span className="inline-flex min-w-0 items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
-                        <span className="truncate">{item.area}</span>
-                      </span>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-[1.5] text-ink-secondary">
+                        <span className="inline-flex min-w-0 items-center gap-1 tabular-nums">
+                          <Clock className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
+                          <span className="truncate">{item.timings}</span>
+                        </span>
+                        <span className="inline-flex min-w-0 items-center gap-1">
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
+                          <span className="truncate">{item.area}</span>
+                        </span>
+                      </div>
                     </div>
                   </Link>
 
-                  <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line pt-2.5">
+                  <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line px-4 py-2.5">
                     <Link
                       href={`/${locale}/town-hub/job/${item.id}?fromTab=job`}
                       className="inline-flex min-h-[40px] min-w-0 items-center gap-1 rounded-lg text-xs font-semibold leading-[1.45] text-brand transition duration-150 ease-out hover:underline dark:text-info"
@@ -940,19 +1005,20 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             })}
           </div>
         ) : activeTab === 'event' ? (
-          <div key={`event-${townId}`} className="animate-fade-up grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {items.map((item) => {
+          <div key={`event-${townId}`} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {items.map((item, idx) => {
               if (item.type !== 'event') return null;
               const isBusy = rsvpBusyId === item.id;
               const dateParts = formatEventDateParts(item.eventDateTime, locale);
               return (
                 <article
                   key={item.id}
-                  className="flex flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-line bg-surface shadow-xs transition-all duration-150 hover:border-line-strong hover:shadow-sm"
+                  data-module="events"
+                  className={`flex flex-col justify-between overflow-hidden rounded-2xl border border-sf-accent-border bg-surface shadow-xs transition-colors duration-150 hover:border-sf-accent ${getStaggerClass(idx)}`}
                 >
                   <Link href={`/${locale}/town-hub/event/${item.id}?fromTab=event`} className="block min-w-0">
-                    {item.images.length > 0 && (
-                      <div className="aspect-[4/3] w-full overflow-hidden bg-surface-subtle">
+                    {item.images.length > 0 ? (
+                      <div className="aspect-[16/9] w-full overflow-hidden bg-surface-subtle">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={item.images[0].src}
@@ -961,17 +1027,26 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                           className="h-full w-full object-cover"
                         />
                       </div>
+                    ) : (
+                      <div className="hd-hero-events flex h-16 items-center justify-between px-4 text-white">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold leading-[1.4]">
+                          <Calendar className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                          <span>{t('tabEvents')}</span>
+                        </span>
+                        <span className="rounded-full bg-white/18 px-2.5 py-0.5 text-xs font-semibold leading-[1.35] tabular-nums">
+                          {dateParts.day} {dateParts.month}
+                        </span>
+                      </div>
                     )}
-                    <div className="flex items-start gap-3 p-4 pb-2">
-                      {/* Editorial stacked calendar chip */}
+                    <div className="flex items-start gap-3 p-4 pb-3">
                       <div
                         aria-hidden="true"
-                        className="flex w-13 shrink-0 flex-col items-center justify-center rounded-2xl border border-success/30 bg-success-surface px-1.5 py-2 text-center"
+                        className="flex w-13 shrink-0 flex-col items-center justify-center rounded-2xl border border-sf-accent-border bg-sf-accent-soft px-1.5 py-2 text-center"
                       >
-                        <span className="text-lg font-bold leading-[1.2] text-success tabular-nums">
+                        <span className="text-lg font-bold leading-[1.2] text-sf-accent-ink tabular-nums">
                           {dateParts.day}
                         </span>
-                        <span className="mt-0.5 text-xs font-bold leading-[1.2] tracking-wide text-success/90">
+                        <span className="mt-0.5 text-xs font-bold leading-[1.2] tracking-wide text-sf-accent-ink/90">
                           {dateParts.month}
                         </span>
                       </div>
@@ -983,22 +1058,28 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                         <p className="truncate text-xs font-medium leading-[1.45] text-ink-secondary tabular-nums">
                           {dateParts.time} · {item.venue}
                         </p>
-                        <div className="flex items-center gap-1.5 text-xs font-semibold leading-[1.45] text-muted tabular-nums">
+                        <div className="flex items-center gap-1.5 text-xs font-semibold leading-[1.45] text-sf-accent-ink tabular-nums">
                           <Users className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                           <span>{t('goingCount', { count: item.rsvpCount })}</span>
                         </div>
                       </div>
                     </div>
                   </Link>
-                  <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line px-4 py-2.5">
+                  {/* Ticket-stub perforated tear line */}
+                  <div className="relative flex items-center bg-surface" aria-hidden="true">
+                    <span className="hd-ticket-notch -ml-2.5 h-5 w-5 shrink-0 rounded-full border" />
+                    <div className="mx-1 h-0 flex-1 border-t-2 border-dashed border-sf-accent-border" />
+                    <span className="hd-ticket-notch -mr-2.5 h-5 w-5 shrink-0 rounded-full border" />
+                  </div>
+                  <div className="flex min-w-0 items-center justify-between gap-2 px-4 py-2.5">
                     <button
                       type="button"
                       disabled={isBusy}
                       onClick={() => void handleEventRsvp(item)}
-                      className={`inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold leading-[1.45] transition duration-150 ease-out active:scale-[0.98] disabled:opacity-50 ${
+                      className={`hd-press-surface inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold leading-[1.45] disabled:opacity-50 ${
                         item.hasRsvped
-                          ? 'border border-success/40 bg-success-surface text-success'
-                          : 'bg-brand text-white hover:bg-brand-hover'
+                          ? 'border border-sf-accent-border bg-sf-accent-soft text-sf-accent-ink'
+                          : 'bg-sf-cta text-white hover:bg-sf-cta-hover'
                       }`}
                     >
                       {isBusy ? (
@@ -1034,11 +1115,12 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             })}
           </div>
         ) : activeTab === 'alert' ? (
-          <div key={`alert-${townId}`} className="animate-fade-up space-y-3">
-            {items.map((item) => {
+          <div key={`alert-${townId}`} className="space-y-3">
+            {items.map((item, idx) => {
               if (item.type !== 'alert') return null;
+              const isUrgent = item.alertTag === 'Blood Donor';
               const tone =
-                item.alertTag === 'Blood Donor'
+                isUrgent
                   ? 'danger'
                   : item.alertTag === 'Lost'
                     ? 'accent'
@@ -1046,53 +1128,68 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
               return (
                 <article
                   key={item.id}
-                  className="space-y-3 rounded-2xl border border-line bg-surface p-4"
+                  data-module="alerts"
+                  className={`relative overflow-hidden rounded-2xl border bg-surface p-4 pl-5 shadow-xs ${
+                    isUrgent ? 'border-sf-accent-border' : 'border-line'
+                  } ${getStaggerClass(idx)}`}
                 >
-                  <Link href={`/${locale}/town-hub/alert/${item.id}?fromTab=alert`} className="block space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <StatusPill tone={tone} className="leading-[1.5]">
-                        <span>{t(`alertTags.${item.alertTag}`)}</span>
-                      </StatusPill>
-                      <ExpiryBadge expiresAt={item.expiresAt} now={nowMs} labels={expiryLabels} />
-                    </div>
-                    <h2 className="text-base font-bold leading-[1.5] text-ink">
-                      {item.title}
-                    </h2>
-                    <p className="line-clamp-3 text-sm leading-[1.6] text-ink-secondary">
-                      {item.description}
-                    </p>
-                    <p className="inline-flex items-center gap-1.5 text-xs font-medium leading-[1.5] text-muted">
-                      <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                      <span>{item.area}</span>
-                    </p>
-                  </Link>
-                  <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line pt-2.5">
-                    <Link
-                      href={`/${locale}/town-hub/alert/${item.id}?fromTab=alert`}
-                      className="inline-flex min-h-[40px] min-w-0 items-center gap-1 rounded-lg text-xs font-semibold leading-[1.45] text-brand transition duration-150 ease-out hover:underline dark:text-info"
-                    >
-                      <span className="truncate">{t('viewDetailsLink')}</span>
-                      <ChevronRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  {/* Subtle breathing Coral/Rose left accent rail (reserved strictly for Urgent Alerts) */}
+                  <span
+                    aria-hidden="true"
+                    className={`absolute top-0 bottom-0 left-0 w-1.5 ${
+                      isUrgent ? 'hd-alert-rail-breathe bg-sf-accent' : 'bg-sf-accent/55'
+                    }`}
+                  />
+                  <div className="space-y-3">
+                    <Link href={`/${locale}/town-hub/alert/${item.id}?fromTab=alert`} className="block space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusPill tone={tone} className="leading-[1.5]">
+                          {isUrgent && (
+                            <span aria-hidden="true" className="hd-live-dot h-1.5 w-1.5 rounded-full bg-current" />
+                          )}
+                          <span>{t(`alertTags.${item.alertTag}`)}</span>
+                        </StatusPill>
+                        <ExpiryBadge expiresAt={item.expiresAt} now={nowMs} labels={expiryLabels} />
+                      </div>
+                      <h2 className="text-base font-bold leading-[1.5] text-ink">
+                        {item.title}
+                      </h2>
+                      <p className="line-clamp-3 text-sm leading-[1.6] text-ink-secondary">
+                        {item.description}
+                      </p>
+                      <p className="inline-flex items-center gap-1.5 text-xs font-medium leading-[1.5] text-muted">
+                        <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                        <span>{item.area}</span>
+                      </p>
                     </Link>
-                    <div className="flex shrink-0 items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setShareListing(item)}
-                        aria-label={t('shareLabel')}
-                        title={t('shareLabel')}
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface-subtle text-ink-secondary transition duration-150 ease-out hover:border-line-strong hover:text-ink active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line pt-2.5">
+                      <Link
+                        href={`/${locale}/town-hub/alert/${item.id}?fromTab=alert`}
+                        className="inline-flex min-h-[40px] min-w-0 items-center gap-1 rounded-lg text-xs font-semibold leading-[1.45] text-sf-accent-ink transition duration-150 ease-out hover:underline"
                       >
-                        <Share2 className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenReport(item.id)}
-                        aria-label={t('reportAriaLabel')}
-                        title={t('reportShortLabel')}
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-muted transition duration-150 ease-out hover:bg-danger-surface hover:text-danger active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                      >
-                        <Flag className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                      </button>
+                        <span className="truncate">{t('viewDetailsLink')}</span>
+                        <ChevronRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      </Link>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setShareListing(item)}
+                          aria-label={t('shareLabel')}
+                          title={t('shareLabel')}
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface-subtle text-ink-secondary transition duration-150 ease-out hover:border-line-strong hover:text-ink active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        >
+                          <Share2 className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenReport(item.id)}
+                          aria-label={t('reportAriaLabel')}
+                          title={t('reportShortLabel')}
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-muted transition duration-150 ease-out hover:bg-danger-surface hover:text-danger active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        >
+                          <Flag className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </article>
@@ -1100,11 +1197,11 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             })}
           </div>
         ) : (
-          <div key={`${activeTab}-${townId}`} className="animate-fade-up grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {items.map((item) => {
+          <div key={`${activeTab}-${townId}`} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {items.map((item, idx) => {
               if (item.type === 'rent') {
                 return (
-                  <div key={item.id} className="relative">
+                  <div key={item.id} className={`relative ${getStaggerClass(idx)}`}>
                     {item.isPinned && (
                       <div className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-accent-surface px-2.5 py-0.5 text-xs font-semibold leading-[1.5] text-accent-ink">
                         <Pin className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -1115,7 +1212,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                       media={item.images}
                       mediaFallbackLabel={t('noPhoto')}
                       emptyIcon={Home}
-                      emptyTone="info"
+                      emptyTone="rentals"
                       title={item.title}
                       priceLabel={t('rentPerMonth', {
                         amount: formatInrAmount(item.rentAmount),
@@ -1149,7 +1246,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
               }
               if (item.type === 'buy_sell') {
                 return (
-                  <div key={item.id} className="relative">
+                  <div key={item.id} className={`relative ${getStaggerClass(idx)}`}>
                     {item.isPinned && (
                       <div className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-accent-surface px-2.5 py-0.5 text-xs font-semibold leading-[1.5] text-accent-ink">
                         <Pin className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -1160,7 +1257,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                       media={item.images}
                       mediaFallbackLabel={t('noPhoto')}
                       emptyIcon={ShoppingBag}
-                      emptyTone="brand"
+                      emptyTone="buy_sell"
                       title={item.title}
                       priceLabel={formatInrAmount(item.priceAmount)}
                       metaPills={[
@@ -1193,39 +1290,58 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                   item.mrpAmount && item.mrpAmount > item.priceAmount
                     ? Math.round(((item.mrpAmount - item.priceAmount) / item.mrpAmount) * 100)
                     : 0;
+                const progressPct = getDealProgressPct(item.createdAt, item.expiresAt, nowMs);
                 return (
-                  <ListingCard
-                    key={item.id}
-                    media={item.images}
-                    mediaFallbackLabel={t('noPhoto')}
-                    emptyIcon={Tag}
-                    emptyTone="accent"
-                    title={item.title}
-                    priceLabel={formatInrAmount(item.priceAmount)}
-                    mrpLabel={item.mrpAmount ? formatInrAmount(item.mrpAmount) : undefined}
-                    discountLabel={discountPct > 0 ? t('offBadge', { pct: discountPct }) : undefined}
-                    metaPills={[
-                      item.storeName,
-                      t('leftCount', { count: item.remainingCount }),
-                    ]}
-                    trustChecks={[t('trustCounterPickup')]}
-                    area={item.area}
-                    expiresAt={item.expiresAt}
-                    expiryNow={nowMs}
-                    expiryLabels={expiryLabels}
-                    isSaved={Boolean(savedIds[item.id])}
-                    saveLabel={t('saveLabel')}
-                    isInactive={item.isInactive}
-                    onSave={() =>
-                      setSavedIds((prev) => {
-                        const next = { ...prev };
-                        if (next[item.id]) delete next[item.id];
-                        else next[item.id] = true;
-                        return next;
-                      })
-                    }
-                    onOpen={() => router.push(`/${locale}/town-hub/flash_deal/${item.id}?fromTab=flash_deal`)}
-                  />
+                  <div key={item.id} data-module="deals" className={`space-y-1.5 ${getStaggerClass(idx)}`}>
+                    <ListingCard
+                      media={item.images}
+                      mediaFallbackLabel={t('noPhoto')}
+                      emptyIcon={Tag}
+                      emptyTone="deals"
+                      title={item.title}
+                      priceLabel={formatInrAmount(item.priceAmount)}
+                      mrpLabel={item.mrpAmount ? formatInrAmount(item.mrpAmount) : undefined}
+                      discountLabel={discountPct > 0 ? t('offBadge', { pct: discountPct }) : undefined}
+                      metaPills={[
+                        item.storeName,
+                        t('leftCount', { count: item.remainingCount }),
+                      ]}
+                      trustChecks={[t('trustCounterPickup')]}
+                      area={item.area}
+                      expiresAt={item.expiresAt}
+                      expiryNow={nowMs}
+                      expiryLabels={expiryLabels}
+                      isSaved={Boolean(savedIds[item.id])}
+                      saveLabel={t('saveLabel')}
+                      isInactive={item.isInactive}
+                      onSave={() =>
+                        setSavedIds((prev) => {
+                          const next = { ...prev };
+                          if (next[item.id]) delete next[item.id];
+                          else next[item.id] = true;
+                          return next;
+                        })
+                      }
+                      onOpen={() => router.push(`/${locale}/town-hub/flash_deal/${item.id}?fromTab=flash_deal`)}
+                    />
+                    {!item.isInactive && (
+                      <div className="px-1">
+                        <div
+                          role="progressbar"
+                          aria-valuenow={progressPct}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-label={t('dealEndsSoon')}
+                          className="h-1.5 w-full overflow-hidden rounded-full bg-sf-accent-soft"
+                        >
+                          <div
+                            style={{ transform: `scaleX(${progressPct / 100})` }}
+                            className="h-full w-full origin-left rounded-full bg-sf-cta transition-transform duration-300 ease-out"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 );
               }
               return null;
@@ -1288,17 +1404,21 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
         }
       >
         {rsvpSheetEvent && (
-          <div className="space-y-3">
-            <CodeDigitStrip
-              code={rsvpSheetEvent.myRsvpPassCode || '----'}
-              label={t('rsvpPassCodeLabel')}
-              sublabel={t('rsvpPassHint')}
-              tone="success"
-            />
-            <p className="text-center text-xs leading-[1.5] text-ink-secondary tabular-nums">
-              {formatEventDateTime(rsvpSheetEvent.eventDateTime, locale)} · {rsvpSheetEvent.venue}
-            </p>
-          </div>
+          <TicketPassCard
+            tone="events"
+            passBadge={t('passEventBadge')}
+            statusLabel={t('passActiveBadge')}
+            title={rsvpSheetEvent.title}
+            subtitle={rsvpSheetEvent.organizerName}
+            slotLabel={formatEventDateTime(rsvpSheetEvent.eventDateTime, locale)}
+            venueLabel={rsvpSheetEvent.venue}
+            passCode={rsvpSheetEvent.myRsvpPassCode || '----'}
+            codeLabel={t('rsvpPassCodeLabel')}
+            codeHint={t('rsvpPassHint')}
+            copyLabel={t('passCopyBtn')}
+            copiedLabel={t('passCopiedBtn')}
+            footerNote={t('passEventFooter')}
+          />
         )}
       </ActionBottomSheet>
 

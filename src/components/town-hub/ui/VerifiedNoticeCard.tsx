@@ -94,7 +94,8 @@ export function VerifiedNoticeCard({
 
   return (
     <article
-      className={`flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface p-4 transition duration-150 ease-out ${
+      data-module="updates"
+      className={`flex min-w-0 flex-col gap-3 rounded-2xl border border-line border-l-[3px] border-l-sf-accent bg-surface p-4 shadow-xs transition duration-150 ease-out hover:border-sf-accent-border ${
         isInactive ? 'opacity-75' : ''
       } ${className}`}
     >

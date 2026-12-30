@@ -294,3 +294,18 @@ All new backend routes, server helpers, and client data hooks **must** follow th
 3. **Cheap Badge & Summary Counts:** Header badges and dashboard counters must use Firestore `.count()` aggregations or cached summary endpoints (never download full document lists just to compute an unread or active count).
 4. **Deduplicate & Respect Visibility on Client:** Client hooks must deduplicate concurrent requests and cache responses with a stale-time TTL (e.g., `fetchJsonWithTtlCache`). Polling and focus/visibility refetches must check `document.visibilityState === 'visible'` and honor stale-time so rapid tab switching or background tabs never hammer Firestore.
 5. **Verify Composite Indexes:** Every new query combining `where(...)` + `orderBy(...)` (or multiple equality + inequality/sort fields) must have its matching composite index added to `firestore.indexes.json` and include a safe `isFirestoreIndexError` fallback guard where applicable until deployment completes.
+
+---
+
+## 9. Scoped Expressive Surfaces, `TicketPassCard` & Gyms/Fitness (`US-44`)
+
+- **Strict Isolation from Shopping:** All Shopping screens (`Home`, `Explore`, `Storefront`, `Cart`, `Checkout`, `Orders`) keep the locked Navy + Amber palette untouched. Module accents live strictly inside `[data-surface="town"]`, `[data-surface="fitness"]`, and `[data-module="updates"|"alerts"|"events"|"deals"|"rentals"|"jobs"|"buy_sell"|"gyms"]` in `src/app/globals.css` (Light default + Dark opt-in) with curated `.hd-hero-*` gradient fallbacks replacing blank gray `"No photo"` boxes.
+- **Motion Discipline (`prefers-reduced-motion` safe, GPU `transform` + `opacity` only):**
+  - Looping live motion is reserved strictly for `● Open Now` and **Urgent Alert** status dots/rails (`.hd-live-dot`, `.hd-alert-rail-breathe`).
+  - Interaction motion covers staggered entrance (first 5 cards, `40ms` step), tactile `scale(0.985)` press (`.hd-press-surface`), bottom-sheet slide-up, and `TicketPassCard` pop-in (`scale(0.95) -> 1`) + checkmark pulse.
+- **Shared `TicketPassCard` (`src/components/common/TicketPassCard.tsx`):** Perforated ticket-stub 4-digit pass card reusing `CodeDigitStrip` + copy button. Shared by **Gym Free Trial Passes** (`US-44`) and **Town Hub Event RSVP Passes** (`US-42`), and surfaced via **`ActivePassesRail`** at the top of Town Hub when the user is signed in.
+- **Gyms & Fitness Collections (Isolated from `store_items`):**
+  - `service_businesses`: public read on `status == 'active'`, owner read own, admin read all, client writes denied. Cached per `townId` (`3 min` server TTL + `s-maxage=120, stale-while-revalidate=300`, `.limit(20)`). Optional `instagram` handle/URL normalized server-side.
+  - `service_leads`: default-deny client read/write (PII-protected); all trial bookings (`crypto.randomInt` 4-digit `passCode`), owner inbox reads (`.limit(20)`), and status updates (`booked | visited | converted | no_show`) execute via authenticated Admin SDK routes.
+  - Owner Starter Portal: `/[locale]/partner/fitness` (English-only input + fail-soft `autoTranslateKn.ts`, reuses `HeaderSettingsPopover` & `FieldInfoTooltip`).
+  - Admin Approval Queue: `AdminFitnessApprovalsPanel` mounted inside `AdminTownUpdatesManager` (`Town Hub | Gyms & Fitness` toggle) with idempotent `POST`/`DELETE /api/v1/admin/fitness/seed`.

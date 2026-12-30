@@ -22,6 +22,12 @@
   --color-danger-surface: var(--hd-danger-surface);
   --color-info: var(--hd-info);
   --color-info-surface: var(--hd-info-surface);
+  --color-sf-accent: var(--sf-accent);
+  --color-sf-accent-ink: var(--sf-accent-ink);
+  --color-sf-accent-soft: var(--sf-accent-soft);
+  --color-sf-accent-border: var(--sf-accent-border);
+  --color-sf-cta: var(--sf-cta);
+  --color-sf-cta-hover: var(--sf-cta-hover);
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
@@ -1068,6 +1074,363 @@ body {
 .hd-tonal-dots {
   background-image: radial-gradient(color-mix(in srgb, var(--color-line-strong) 45%, transparent) 1px, transparent 1px);
   background-size: 14px 14px;
+}
+
+/* ==========================================================================
+   US-44 Scoped Expressive Surfaces (Town Hub & Gyms/Fitness)
+   Strictly scoped via [data-surface] / [data-module] so zero styles leak
+   into HyloDirect Shopping screens (Home, Explore, Storefront, Cart, Orders).
+   ========================================================================== */
+[data-surface="town"],
+[data-surface="fitness"] {
+  --sf-accent: var(--hd-brand);
+  --sf-accent-ink: #1e3a8a;
+  --sf-accent-soft: #eff6ff;
+  --sf-accent-border: #bfdbfe;
+  --sf-cta: #1e3a8a;
+  --sf-cta-hover: #14295f;
+  --sf-grad-from: #1e3a8a;
+  --sf-grad-to: #2563eb;
+}
+
+:is(.dark) [data-surface="town"],
+:is(.dark) [data-surface="fitness"] {
+  --sf-accent: #60a5fa;
+  --sf-accent-ink: #93c5fd;
+  --sf-accent-soft: rgb(30 58 138 / 30%);
+  --sf-accent-border: rgb(96 165 250 / 35%);
+  --sf-cta: #2563eb;
+  --sf-cta-hover: #1d4ed8;
+  --sf-grad-from: #172554;
+  --sf-grad-to: #1e40af;
+}
+
+/* Gyms & Fitness: Emerald / Lime energy + deep Slate/Navy base */
+[data-surface="fitness"],
+[data-module="gyms"] {
+  --sf-accent: #059669;
+  --sf-accent-ink: #047857;
+  --sf-accent-soft: #ecfdf5;
+  --sf-accent-border: #a7f3d0;
+  --sf-cta: #047857;
+  --sf-cta-hover: #065f46;
+  --sf-grad-from: #0f172a;
+  --sf-grad-to: #059669;
+  --sf-instagram-bg: #fff1f2;
+  --sf-instagram-ink: #be123c;
+  --sf-instagram-border: #fecdd3;
+}
+
+:is(.dark) [data-surface="fitness"],
+:is(.dark) [data-module="gyms"] {
+  --sf-accent: #34d399;
+  --sf-accent-ink: #6ee7b7;
+  --sf-accent-soft: rgb(6 78 59 / 34%);
+  --sf-accent-border: rgb(52 211 153 / 36%);
+  --sf-cta: #059669;
+  --sf-cta-hover: #10b981;
+  --sf-grad-from: #0f172a;
+  --sf-grad-to: #065f46;
+  --sf-instagram-bg: rgb(136 19 55 / 32%);
+  --sf-instagram-ink: #fda4af;
+  --sf-instagram-border: rgb(251 113 133 / 36%);
+}
+
+/* Town Hub — Updates: Sky Blue / Indigo editorial briefing */
+[data-module="updates"] {
+  --sf-accent: #0284c7;
+  --sf-accent-ink: #0369a1;
+  --sf-accent-soft: #f0f9ff;
+  --sf-accent-border: #bae6fd;
+  --sf-cta: #0369a1;
+  --sf-cta-hover: #075985;
+  --sf-grad-from: #0c4a6e;
+  --sf-grad-to: #4f46e5;
+}
+
+:is(.dark) [data-module="updates"] {
+  --sf-accent: #38bdf8;
+  --sf-accent-ink: #7dd3fc;
+  --sf-accent-soft: rgb(12 74 110 / 34%);
+  --sf-accent-border: rgb(56 189 248 / 34%);
+  --sf-cta: #0284c7;
+  --sf-cta-hover: #0369a1;
+  --sf-grad-from: #0f172a;
+  --sf-grad-to: #3730a3;
+}
+
+/* Town Hub — Urgent Alerts: Coral / Rose */
+[data-module="alerts"] {
+  --sf-accent: #e11d48;
+  --sf-accent-ink: #be123c;
+  --sf-accent-soft: #fff1f2;
+  --sf-accent-border: #fecdd3;
+  --sf-cta: #be123c;
+  --sf-cta-hover: #9f1239;
+  --sf-grad-from: #881337;
+  --sf-grad-to: #f43f5e;
+}
+
+:is(.dark) [data-module="alerts"] {
+  --sf-accent: #fb7185;
+  --sf-accent-ink: #fda4af;
+  --sf-accent-soft: rgb(136 19 55 / 34%);
+  --sf-accent-border: rgb(251 113 133 / 36%);
+  --sf-cta: #e11d48;
+  --sf-cta-hover: #f43f5e;
+  --sf-grad-from: #4c0519;
+  --sf-grad-to: #be123c;
+}
+
+/* Town Hub — Events: Violet / Plum */
+[data-module="events"] {
+  --sf-accent: #7c3aed;
+  --sf-accent-ink: #6d28d9;
+  --sf-accent-soft: #f5f3ff;
+  --sf-accent-border: #ddd6fe;
+  --sf-cta: #6d28d9;
+  --sf-cta-hover: #5b21b6;
+  --sf-grad-from: #4c1d95;
+  --sf-grad-to: #7c3aed;
+}
+
+:is(.dark) [data-module="events"] {
+  --sf-accent: #a78bfa;
+  --sf-accent-ink: #c4b5fd;
+  --sf-accent-soft: rgb(76 29 149 / 34%);
+  --sf-accent-border: rgb(167 139 250 / 35%);
+  --sf-cta: #7c3aed;
+  --sf-cta-hover: #8b5cf6;
+  --sf-grad-from: #2e1065;
+  --sf-grad-to: #6d28d9;
+}
+
+/* Town Hub — Flash Deals: Sunset Amber / Orange */
+[data-module="deals"] {
+  --sf-accent: #d97706;
+  --sf-accent-ink: #92400e;
+  --sf-accent-soft: #fffbeb;
+  --sf-accent-border: #fde68a;
+  --sf-cta: #c2410c;
+  --sf-cta-hover: #9a3412;
+  --sf-grad-from: #9a3412;
+  --sf-grad-to: #f59e0b;
+}
+
+:is(.dark) [data-module="deals"] {
+  --sf-accent: #fbbf24;
+  --sf-accent-ink: #fde68a;
+  --sf-accent-soft: rgb(120 53 15 / 34%);
+  --sf-accent-border: rgb(251 191 36 / 34%);
+  --sf-cta: #d97706;
+  --sf-cta-hover: #f59e0b;
+  --sf-grad-from: #431407;
+  --sf-grad-to: #b45309;
+}
+
+/* Town Hub — Rentals: Teal */
+[data-module="rentals"] {
+  --sf-accent: #0d9488;
+  --sf-accent-ink: #0f766e;
+  --sf-accent-soft: #f0fdfa;
+  --sf-accent-border: #99f6e4;
+  --sf-cta: #0f766e;
+  --sf-cta-hover: #115e59;
+  --sf-grad-from: #134e4a;
+  --sf-grad-to: #0d9488;
+}
+
+:is(.dark) [data-module="rentals"] {
+  --sf-accent: #2dd4bf;
+  --sf-accent-ink: #5eead4;
+  --sf-accent-soft: rgb(19 78 74 / 34%);
+  --sf-accent-border: rgb(45 212 191 / 34%);
+  --sf-cta: #0d9488;
+  --sf-cta-hover: #14b8a6;
+  --sf-grad-from: #042f2e;
+  --sf-grad-to: #0f766e;
+}
+
+/* Town Hub — Jobs: Indigo */
+[data-module="jobs"] {
+  --sf-accent: #4f46e5;
+  --sf-accent-ink: #4338ca;
+  --sf-accent-soft: #eef2ff;
+  --sf-accent-border: #c7d2fe;
+  --sf-cta: #4338ca;
+  --sf-cta-hover: #3730a3;
+  --sf-grad-from: #1e1b4b;
+  --sf-grad-to: #4f46e5;
+}
+
+:is(.dark) [data-module="jobs"] {
+  --sf-accent: #818cf8;
+  --sf-accent-ink: #a5b4fc;
+  --sf-accent-soft: rgb(49 46 129 / 34%);
+  --sf-accent-border: rgb(129 140 248 / 34%);
+  --sf-cta: #4f46e5;
+  --sf-cta-hover: #6366f1;
+  --sf-grad-from: #1e1b4b;
+  --sf-grad-to: #3730a3;
+}
+
+/* Town Hub — Buy & Sell: Slate / Cyan-Navy */
+[data-module="buy_sell"] {
+  --sf-accent: #0891b2;
+  --sf-accent-ink: #0e7490;
+  --sf-accent-soft: #ecfeff;
+  --sf-accent-border: #a5f3fc;
+  --sf-cta: #0e7490;
+  --sf-cta-hover: #155e75;
+  --sf-grad-from: #164e63;
+  --sf-grad-to: #0891b2;
+}
+
+:is(.dark) [data-module="buy_sell"] {
+  --sf-accent: #22d3ee;
+  --sf-accent-ink: #67e8f9;
+  --sf-accent-soft: rgb(22 78 99 / 34%);
+  --sf-accent-border: rgb(34 211 238 / 34%);
+  --sf-cta: #0891b2;
+  --sf-cta-hover: #06b6d4;
+  --sf-grad-from: #083344;
+  --sf-grad-to: #0e7490;
+}
+
+/* Curated gradient hero banners (replaces blank gray "No photo" boxes) */
+.hd-hero-updates {
+  background: linear-gradient(135deg, #0c4a6e 0%, #0284c7 52%, #4f46e5 100%);
+}
+.hd-hero-alerts {
+  background: linear-gradient(135deg, #881337 0%, #e11d48 60%, #fb7185 100%);
+}
+.hd-hero-events {
+  background: linear-gradient(135deg, #4c1d95 0%, #7c3aed 58%, #a855f7 100%);
+}
+.hd-hero-deals {
+  background: linear-gradient(135deg, #9a3412 0%, #ea580c 55%, #f59e0b 100%);
+}
+.hd-hero-rentals {
+  background: linear-gradient(135deg, #134e4a 0%, #0d9488 60%, #2dd4bf 100%);
+}
+.hd-hero-jobs {
+  background: linear-gradient(135deg, #1e1b4b 0%, #4338ca 58%, #6366f1 100%);
+}
+.hd-hero-buy-sell {
+  background: linear-gradient(135deg, #164e63 0%, #0891b2 60%, #38bdf8 100%);
+}
+.hd-hero-fitness {
+  background: linear-gradient(135deg, #0f172a 0%, #065f46 58%, #10b981 100%);
+}
+
+/* Scoped Instagram rose-tinted icon button inside Gym cards / detail sheet */
+.hd-btn-instagram {
+  background-color: var(--sf-instagram-bg, #fff1f2);
+  color: var(--sf-instagram-ink, #be123c);
+  border-color: var(--sf-instagram-border, #fecdd3);
+}
+
+/* Subtle breathing left rail reserved strictly for Urgent Alerts */
+@keyframes hdAlertRailBreathe {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.hd-alert-rail-breathe {
+  animation: hdAlertRailBreathe 2.4s ease-in-out infinite;
+}
+
+/* Live dot pulse reserved strictly for Open Now & Urgent Alert status dots */
+@keyframes hdLiveDotPulse {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+}
+
+.hd-live-dot {
+  animation: hdLiveDotPulse 2s ease-in-out infinite;
+  transform-origin: center;
+}
+
+/* Staggered card entrance (first 5 cards, 40ms step, GPU transform+opacity) */
+@keyframes hdCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hd-stagger-enter {
+  animation: hdCardEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hd-stagger-1 { animation-delay: 0ms; }
+.hd-stagger-2 { animation-delay: 40ms; }
+.hd-stagger-3 { animation-delay: 80ms; }
+.hd-stagger-4 { animation-delay: 120ms; }
+.hd-stagger-5 { animation-delay: 160ms; }
+
+/* Tactile press strictly for US-44 expressive surfaces (scale 0.985) */
+.hd-press-surface {
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease-out;
+}
+.hd-press-surface:active {
+  transform: scale(0.985);
+}
+
+/* TicketPassCard pop-in (starts from scale 0.95 — never scale 0) + checkmark pulse */
+@keyframes hdTicketPop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hdCheckPulse {
+  0% {
+    transform: scale(0.88);
+    opacity: 0.7;
+  }
+  55% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.hd-ticket-pop {
+  animation: hdTicketPop 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hd-check-pulse {
+  animation: hdCheckPulse 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Perforated side notch cutouts for TicketPassCard */
+.hd-ticket-notch {
+  background-color: var(--hd-surface);
+  border-color: var(--hd-line);
 }
 
 @media (prefers-reduced-motion: reduce) {
