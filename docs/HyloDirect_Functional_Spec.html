@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HyloDirect — Functional Specification &amp; Product Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Kannada:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --navy: #1E3A8A;
+      --navy-deep: #14295F;
+      --amber: #F59E0B;
+      --amber-soft: #FFFBEB;
+      --amber-ink: #92400E;
+      --emerald: #047857;
+      --emerald-soft: #ECFDF5;
+      --info: #1D4ED8;
+      --info-soft: #EFF6FF;
+      --canvas: #F8FAFC;
+      --surface: #FFFFFF;
+      --subtle: #F1F5F9;
+      --line: #E2E8F0;
+      --line-strong: #CBD5E1;
+      --ink: #0F172A;
+      --ink-secondary: #475569;
+      --muted: #64748B;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: "Inter", "Noto Sans Kannada", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14.5px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kn {
+      font-family: "Noto Sans Kannada", "Inter", system-ui, sans-serif;
+      line-height: 1.4;
+    }
+
+    /* Screen toolbar (hidden on print) */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+      padding: 10px 16px;
+    }
+
+    .toolbar-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      color: var(--navy);
+      font-size: 14px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-print {
+      appearance: none;
+      border: none;
+      background: var(--navy);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      transition: background 0.15s ease;
+    }
+
+    .btn-print:hover {
+      background: var(--navy-deep);
+    }
+
+    /* Page container */
+    .page-wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 16px 56px;
+    }
+
+    /* Cover Hero */
+    .cover {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-deep) 100%);
+      color: #FFFFFF;
+      border-radius: 24px;
+      padding: 36px 32px;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .cover::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+      background-size: 18px 18px;
+      mask-image: linear-gradient(135deg, transparent 40%, rgba(0, 0, 0, 0.7) 100%);
+      pointer-events: none;
+    }
+
+    .cover-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .logo-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      flex-shrink: 0;
+    }
+
+    .logo-badge-sm {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--subtle);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px;
+      flex-shrink: 0;
+    }
+
+    .wordmark {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .wordmark span {
+      color: var(--amber);
+    }
+
+    .cover-date-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .cover h1 {
+      margin: 0 0 10px;
+      font-size: clamp(26px, 4.2vw, 38px);
+      line-height: 1.16;
+      letter-spacing: -0.025em;
+      font-weight: 800;
+      max-width: 680px;
+    }
+
+    .cover-tagline {
+      margin: 0 0 8px;
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--amber);
+    }
+
+    .cover-lead {
+      margin: 0 0 26px;
+      font-size: 15px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.9);
+      max-width: 680px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-pill {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .kpi-value {
+      font-size: 18px;
+      font-weight: 800;
+      color: #FFFFFF;
+      line-height: 1.25;
+    }
+
+    .kpi-label {
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.82);
+    }
+
+    /* Sections */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 26px 28px;
+      margin-bottom: 20px;
+      break-inside: avoid;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--amber);
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.015em;
+      line-height: 1.25;
+    }
+
+    .section-sub {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .lead-copy {
+      margin: 0 0 14px;
+      color: var(--ink-secondary);
+      font-size: 14.5px;
+    }
+
+    /* Grids & Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--canvas);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      break-inside: avoid;
+    }
+
+    .card-white {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      break-inside: avoid;
+    }
+
+    .card-accent {
+      background: var(--amber-soft);
+      border: 1px solid #FCD34D;
+      border-left: 4px solid var(--amber);
+      border-radius: 14px;
+      padding: 14px 16px;
+      break-inside: avoid;
+    }
+
+    .card-navy {
+      background: var(--info-soft);
+      border: 1px solid #BFDBFE;
+      border-left: 4px solid var(--navy);
+      border-radius: 14px;
+      padding: 14px 16px;
+      break-inside: avoid;
+    }
+
+    .icon-box {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--info-soft);
+      color: var(--navy);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .icon-box-amber {
+      background: var(--amber-soft);
+      color: var(--amber-ink);
+    }
+
+    .icon-box-emerald {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+    }
+
+    .card h3,
+    .card-white h3 {
+      margin: 0 0 6px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    .card p,
+    .card-white p,
+    .card-accent p,
+    .card-navy p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      line-height: 1.5;
+    }
+
+    /* Status Badges */
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    .badge-live {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border: 1px solid #A7F3D0;
+    }
+
+    .badge-pilot {
+      background: var(--amber-soft);
+      color: var(--amber-ink);
+      border: 1px solid #FCD34D;
+    }
+
+    .badge-next {
+      background: var(--subtle);
+      color: var(--ink-secondary);
+      border: 1px solid var(--line-strong);
+    }
+
+    .badge-navy {
+      background: var(--navy);
+      color: #FFFFFF;
+    }
+
+    /* Flow Strip */
+    .flow-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .flow-strip-5 {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .flow-step {
+      background: var(--canvas);
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--navy);
+      border-radius: 14px;
+      padding: 12px;
+      position: relative;
+      break-inside: avoid;
+    }
+
+    .flow-step.amber-top {
+      border-top-color: var(--amber);
+    }
+
+    .flow-step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--navy);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .flow-step.amber-top .flow-step-num {
+      background: var(--amber);
+      color: var(--ink);
+    }
+
+    .flow-step h4 {
+      margin: 0 0 4px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .flow-step p {
+      margin: 0;
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      line-height: 1.4;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      margin-top: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 540px;
+      font-size: 13px;
+    }
+
+    thead th {
+      background: var(--navy);
+      color: #FFFFFF;
+      text-align: left;
+      padding: 11px 14px;
+      font-weight: 700;
+      font-size: 12.5px;
+    }
+
+    thead th.popular-col {
+      background: var(--navy-deep);
+      border-bottom: 3px solid var(--amber);
+    }
+
+    tbody td {
+      padding: 10px 14px;
+      border-top: 1px solid var(--line);
+      color: var(--ink-secondary);
+      vertical-align: top;
+    }
+
+    tbody tr:nth-child(even) td {
+      background: #FAFBFD;
+    }
+
+    tbody td.feature-col {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    tbody td.popular-cell {
+      background: #FFFDF5;
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .check-yes {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--emerald);
+      font-weight: 700;
+    }
+
+    .check-muted {
+      color: var(--muted);
+    }
+
+    /* Compact lists */
+    .clean-list {
+      margin: 8px 0 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 7px;
+    }
+
+    .clean-list li {
+      position: relative;
+      padding-left: 16px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      line-height: 1.48;
+    }
+
+    .clean-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 7px;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--amber);
+    }
+
+    /* Feature Row Grid */
+    .feature-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .feature-item {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 13px 14px;
+      background: var(--canvas);
+      break-inside: avoid;
+    }
+
+    .feature-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .feature-item h3 {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .feature-item p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      line-height: 1.45;
+    }
+
+    /* Status Legend Bar */
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 16px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    /* Footer */
+    .doc-footer {
+      margin-top: 24px;
+      padding: 20px 24px;
+      border-top: 2px solid var(--navy);
+      background: var(--surface);
+      border-radius: 16px;
+      border-left: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .footer-meta {
+      text-align: right;
+    }
+
+    /* Responsive Mobile (360px safe) */
+    @media (max-width: 760px) {
+      .cover {
+        padding: 24px 20px;
+      }
+
+      .section {
+        padding: 20px 18px;
+      }
+
+      .kpi-grid,
+      .grid-4,
+      .grid-3,
+      .grid-2,
+      .flow-strip,
+      .flow-strip-5,
+      .feature-list {
+        grid-template-columns: 1fr;
+      }
+
+      .footer-meta {
+        text-align: left;
+      }
+
+      table {
+        min-width: 500px;
+      }
+    }
+
+    /* Print / Save as PDF (A4 optimized) */
+    @page {
+      size: A4 portrait;
+      margin: 12mm;
+    }
+
+    @media print {
+      html,
+      body {
+        background: #FFFFFF;
+        font-size: 11.5px;
+      }
+
+      .toolbar {
+        display: none !important;
+      }
+
+      .page-wrap {
+        max-width: 100%;
+        padding: 0;
+      }
+
+      .cover {
+        border-radius: 16px;
+        padding: 24px;
+        margin-bottom: 14px;
+      }
+
+      .section {
+        border-radius: 14px;
+        padding: 16px 18px;
+        margin-bottom: 12px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .table-wrap {
+        overflow: visible;
+      }
+
+      table {
+        min-width: 0;
+        font-size: 11px;
+      }
+
+      .page-break-before {
+        page-break-before: always;
+        break-before: page;
+      }
+
+      .card,
+      .card-white,
+      .card-accent,
+      .card-navy,
+      .flow-step,
+      .feature-item,
+      tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      a {
+        text-decoration: none;
+        color: inherit;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Running Header (hidden when printing) -->
+  <div class="toolbar">
+    <div class="toolbar-inner">
+      <div class="toolbar-brand">
+        <span class="logo-badge-sm" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" width="22" height="22">
+            <path d="M32 6C19.85 6 10 15.65 10 27.55C10 38.2 21.8 49.4 29.9 56.6C31.1 57.65 32.9 57.65 34.1 56.6C42.2 49.4 54 38.2 54 27.55C54 15.65 44.15 6 32 6Z" fill="#1E3A8A"/>
+            <circle cx="32" cy="27" r="14.5" fill="#FFFFFF"/>
+            <path d="M21 25.5L23.5 19.5H40.5L43 25.5C43 27.4 41.5 28.8 39.7 28.8C38.4 28.8 37.3 28 36.8 26.9C36.3 28 35.2 28.8 33.9 28.8C32.9 28.8 32.3 28.3 32 27.7C31.7 28.3 31.1 28.8 30.1 28.8C28.8 28.8 27.7 28 27.2 26.9C26.7 28 25.6 28.8 24.3 28.8C22.5 28.8 21 27.4 21 25.5Z" fill="#1E3A8A"/>
+            <path d="M27.3 19.5L26.2 25.5H29.4L29.9 19.5H27.3ZM34.1 19.5L34.6 25.5H37.8L36.7 19.5H34.1Z" fill="#FFFFFF"/>
+            <path d="M23.5 28.8V36.5H40.5V28.8H38V34.2H26V28.8H23.5Z" fill="#1E3A8A"/>
+            <path d="M17.5 41.5C12.2 44.8 14.5 52.8 28.5 51.6C37.8 50.8 46.2 46.5 51.5 41.2" stroke="#F59E0B" stroke-width="4.2" stroke-linecap="round"/>
+            <path d="M46.2 38.2L55.2 37.4L52.6 46.2L46.2 38.2Z" fill="#F59E0B"/>
+          </svg>
+        </span>
+        <span>HyloDirect · Functional Specification</span>
+      </div>
+      <div class="toolbar-actions">
+        <button type="button" class="btn-print" onclick="window.print()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+          Print / Save as PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <main class="page-wrap">
+    <!-- SECTION 1: COVER & OVERVIEW -->
+    <header class="cover">
+      <div class="cover-content">
+        <div class="cover-top">
+          <div class="logo-lockup">
+            <span class="logo-badge" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" width="40" height="40">
+                <path d="M32 6C19.85 6 10 15.65 10 27.55C10 38.2 21.8 49.4 29.9 56.6C31.1 57.65 32.9 57.65 34.1 56.6C42.2 49.4 54 38.2 54 27.55C54 15.65 44.15 6 32 6Z" fill="#1E3A8A"/>
+                <circle cx="32" cy="27" r="14.5" fill="#FFFFFF"/>
+                <path d="M21 25.5L23.5 19.5H40.5L43 25.5C43 27.4 41.5 28.8 39.7 28.8C38.4 28.8 37.3 28 36.8 26.9C36.3 28 35.2 28.8 33.9 28.8C32.9 28.8 32.3 28.3 32 27.7C31.7 28.3 31.1 28.8 30.1 28.8C28.8 28.8 27.7 28 27.2 26.9C26.7 28 25.6 28.8 24.3 28.8C22.5 28.8 21 27.4 21 25.5Z" fill="#1E3A8A"/>
+                <path d="M27.3 19.5L26.2 25.5H29.4L29.9 19.5H27.3ZM34.1 19.5L34.6 25.5H37.8L36.7 19.5H34.1Z" fill="#FFFFFF"/>
+                <path d="M23.5 28.8V36.5H40.5V28.8H38V34.2H26V28.8H23.5Z" fill="#1E3A8A"/>
+                <path d="M17.5 41.5C12.2 44.8 14.5 52.8 28.5 51.6C37.8 50.8 46.2 46.5 51.5 41.2" stroke="#F59E0B" stroke-width="4.2" stroke-linecap="round"/>
+                <path d="M46.2 38.2L55.2 37.4L52.6 46.2L46.2 38.2Z" fill="#F59E0B"/>
+              </svg>
+            </span>
+            <div>
+              <div class="wordmark">Hylo<span>Direct</span></div>
+              <div style="font-size: 12px; color: rgba(255,255,255,0.78); margin-top: 2px;">Product Guide &amp; Functional Specification</div>
+            </div>
+          </div>
+          <div class="cover-date-pill tabular">Edition: December 2026</div>
+        </div>
+
+        <p class="cover-tagline">Your Town's Marketplace — Delivered or Picked Up</p>
+        <h1>A complete, plain-English guide to everything HyloDirect does today.</h1>
+        <p class="cover-lead">
+          HyloDirect connects families in any participating town directly with trusted local shops, gyms, and community updates — in both English and Kannada. Shoppers get everyday transparency and convenience. Local shopkeepers keep their margins, their direct customer payments, and full control of their store.
+        </p>
+
+        <div class="kpi-grid">
+          <div class="kpi-pill">
+            <div class="kpi-value kn">EN | ಕನ್ನಡ</div>
+            <div class="kpi-label tabular">1,763 matched labels</div>
+          </div>
+          <div class="kpi-pill">
+            <div class="kpi-value tabular">0%</div>
+            <div class="kpi-label">Default commission</div>
+          </div>
+          <div class="kpi-pill">
+            <div class="kpi-value tabular">3 Plans</div>
+            <div class="kpi-label">Starter, Growth &amp; Power</div>
+          </div>
+          <div class="kpi-pill">
+            <div class="kpi-value">Mobile-First</div>
+            <div class="kpi-label">Light &amp; Dark mode PWA</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="legend-bar">
+      <strong>Status Guide:</strong>
+      <span class="badge badge-live">Live / Ready</span>
+      <span>Built and working in the app</span>
+      <span class="badge badge-pilot">Free During Pilot</span>
+      <span>Enabled for pilot towns at no extra fee</span>
+      <span class="badge badge-next">Pending Setup</span>
+      <span>Manual ops or launch QA step remaining</span>
+    </div>
+
+    <!-- SECTION 1B: WHAT HYLODIRECT IS -->
+    <section class="section">
+      <div class="section-head">
+        <span class="section-num">1</span>
+        <div>
+          <h2>What HyloDirect Is</h2>
+          <p class="section-sub">One calm app built specifically for Indian towns — not a big-city warehouse clone.</p>
+        </div>
+      </div>
+      <p class="lead-copy">
+        Most large delivery apps replace local shopkeepers with dark stores and charge steep commissions. HyloDirect takes the opposite approach: it puts the town's existing neighborhood shops online in minutes, lets buyers pay shops directly via UPI or at the counter, and adds a lightweight daily Town Hub for verified local notices, deals, jobs, rentals, and gyms.
+      </p>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="icon-box" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </div>
+          <h3>Local First, Any Town</h3>
+          <p>Works across participating towns with town-specific hours, notices, shops, and delivery settings — never locked to a single city.</p>
+        </div>
+        <div class="card">
+          <div class="icon-box icon-box-amber" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
+          </div>
+          <h3>0% Default Commission</h3>
+          <p>Shopkeepers receive payments directly from buyers through UPI or cash at pickup. Simple flat monthly plans replace surprise commissions.</p>
+        </div>
+        <div class="card">
+          <div class="icon-box icon-box-emerald" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <h3>Built for Real Phone Conditions</h3>
+          <p>Designed for small screens, light and dark viewing, spotty mobile data, offline notices, and natural English or Kannada reading.</p>
+        </div>
+      </div>
+
+      <h3 style="margin: 20px 0 6px; font-size: 14px; font-weight: 700; color: var(--navy);">4-Step Order Journey</h3>
+      <div class="flow-strip">
+        <div class="flow-step">
+          <span class="flow-step-num">1</span>
+          <h4>Discover or Scan Slip</h4>
+          <p>Browse local shops, reorder a saved Usual Basket, or snap/paste a handwritten grocery slip.</p>
+        </div>
+        <div class="flow-step amber-top">
+          <span class="flow-step-num">2</span>
+          <h4>Shop Accepts or Suggests Swap</h4>
+          <p>The shop confirms availability. If an item is out, it proposes a close match with exact price difference.</p>
+        </div>
+        <div class="flow-step">
+          <span class="flow-step-num">3</span>
+          <h4>Pickup Pass or Delivery</h4>
+          <p>Pay directly after acceptance. Pick up quickly with a 4-digit code or receive local delivery at home.</p>
+        </div>
+        <div class="flow-step amber-top">
+          <span class="flow-step-num">4</span>
+          <h4>Stamp Earned &amp; Rate</h4>
+          <p>Earn a digital store stamp toward your next discount and leave a quick 1-to-5 star rating.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: WHO USES HYLODIRECT -->
+    <section class="section">
+      <div class="section-head">
+        <span class="section-num">2</span>
+        <div>
+          <h2>Who Uses HyloDirect</h2>
+          <p class="section-sub">Four tailored experiences sharing one simple account.</p>
+        </div>
+      </div>
+
+      <div class="grid-4">
+        <div class="card">
+          <div class="icon-box" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
+          </div>
+          <h3>Shoppers</h3>
+          <p>Compare local and online prices, order for pickup or delivery, save usual baskets, and track active passes from one calm account page.</p>
+          <div class="badges-row"><span class="badge badge-live">Live / Ready</span></div>
+        </div>
+        <div class="card">
+          <div class="icon-box icon-box-amber" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18l-2 10H5L3 7z"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/></svg>
+          </div>
+          <h3>Local Shopkeepers</h3>
+          <p>Manage shelf items, handle rush hours, verify pickups fast, turn WhatsApp messages into orders, and reward repeat buyers with stamp cards.</p>
+          <div class="badges-row"><span class="badge badge-live">Live / Ready</span></div>
+        </div>
+        <div class="card">
+          <div class="icon-box icon-box-emerald" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5h11M6.5 17.5h11M4 10v4M20 10v4M8 8v8M16 8v8"/></svg>
+          </div>
+          <h3>Gym &amp; Service Owners</h3>
+          <p>List workout batches and fees, issue free trial passes, track member expiries, send WhatsApp reminders, and post quick holiday notices.</p>
+          <div class="badges-row"><span class="badge badge-live">Live / Ready</span></div>
+        </div>
+        <div class="card">
+          <div class="icon-box" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          </div>
+          <h3>Town Admins</h3>
+          <p>Approve new shops and photo upgrades, moderate community notices, tune platform commission and grace days, and keep every town healthy.</p>
+          <div class="badges-row"><span class="badge badge-live">Live / Ready</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: SIMPLE PLANS -->
+    <section class="section page-break-before">
+      <div class="section-head">
+        <span class="section-num">3</span>
+        <div>
+          <h2>Simple Plans: Starter, Growth &amp; Power</h2>
+          <p class="section-sub">Predictable flat plans with 0% default commission and honest monthly allowances.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 34%;">What You Get</th>
+              <th style="width: 22%;">Starter<br /><span style="font-weight: 500; font-size: 11px; opacity: 0.9;">₹0 / 365 days</span></th>
+              <th class="popular-col" style="width: 22%;">Growth · Popular<br /><span style="font-weight: 500; font-size: 11px; color: #FCD34D;">₹399 / 30 days</span></th>
+              <th style="width: 22%;">Power<br /><span style="font-weight: 500; font-size: 11px; opacity: 0.9;">₹599 / 30 days</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="feature-col">Commission on orders</td>
+              <td class="tabular">0% default</td>
+              <td class="popular-cell tabular">0% default</td>
+              <td class="tabular">0% default</td>
+            </tr>
+            <tr>
+              <td class="feature-col">Product shelf limit</td>
+              <td class="tabular">Up to 50 items</td>
+              <td class="popular-cell tabular">Up to 350 items</td>
+              <td class="tabular">Up to 1,000 items</td>
+            </tr>
+            <tr>
+              <td class="feature-col">Direct UPI, Rush Mode &amp; Pickup Counter</td>
+              <td><span class="check-yes">Included</span></td>
+              <td class="popular-cell"><span class="check-yes">Included</span></td>
+              <td><span class="check-yes">Included</span></td>
+            </tr>
+            <tr>
+              <td class="feature-col">WhatsApp Offer Posters</td>
+              <td>1 item (with HyloDirect badge)</td>
+              <td class="popular-cell">1 item (clean, no badge)</td>
+              <td>Up to 4 items (clean grid)</td>
+            </tr>
+            <tr>
+              <td class="feature-col">Saved Seller Usual-Basket Links</td>
+              <td class="tabular">1 template</td>
+              <td class="popular-cell">Unlimited</td>
+              <td>Unlimited</td>
+            </tr>
+            <tr>
+              <td class="feature-col">AI Studio Photo Polish (monthly)</td>
+              <td class="tabular">2 AI polishes</td>
+              <td class="popular-cell tabular">15 AI polishes</td>
+              <td class="tabular">50 AI polishes</td>
+            </tr>
+            <tr>
+              <td class="feature-col">AI Bilingual Title Cleanup (monthly)</td>
+              <td class="tabular">5 cleanups</td>
+              <td class="popular-cell tabular">50 cleanups</td>
+              <td class="tabular">1,000 cleanups</td>
+            </tr>
+            <tr>
+              <td class="feature-col">Parchi Handwritten Slip Scans (monthly)</td>
+              <td class="tabular">3 photo scans</td>
+              <td class="popular-cell tabular">50 photo scans</td>
+              <td class="tabular">500 photo scans</td>
+            </tr>
+            <tr>
+              <td class="feature-col">Voice Shelf Search</td>
+              <td><span class="check-yes">Included</span></td>
+              <td class="popular-cell"><span class="check-yes">Included</span></td>
+              <td><span class="check-yes">Included</span></td>
+            </tr>
+            <tr>
+              <td class="feature-col">Voice Stock / Price Updates &amp; WhatsApp Inbox</td>
+              <td class="check-muted">Upgrade to unlock</td>
+              <td class="popular-cell"><span class="check-yes">Included</span></td>
+              <td><span class="check-yes">Included</span></td>
+            </tr>
+            <tr>
+              <td class="feature-col">Digital Store Stamp Cards</td>
+              <td>Fixed preset (5 stamps, ₹25 or ₹50 off)</td>
+              <td class="popular-cell">Custom rules (3–10 stamps, flat or % off)</td>
+              <td>Custom rules + WhatsApp nudges + poster badge</td>
+            </tr>
+            <tr>
+              <td class="feature-col">Wholesale Bill-to-Shelf CSV Importer</td>
+              <td><span class="check-yes">₹0 included</span></td>
+              <td class="popular-cell"><span class="check-yes">₹0 included</span></td>
+              <td><span class="check-yes">₹0 included</span></td>
+            </tr>
+            <tr>
+              <td class="feature-col">Text List Paste &amp; Local Studio Photo Mode</td>
+              <td><span class="check-yes">₹0 unlimited</span></td>
+              <td class="popular-cell"><span class="check-yes">₹0 unlimited</span></td>
+              <td><span class="check-yes">₹0 unlimited</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card-accent" style="margin-top: 14px;">
+        <p><strong>Zero-Cost Safety Net Always Built In:</strong> Even when monthly AI allowances run out — or when an AI service is temporarily paused — shops and buyers never hit a dead end. Local studio photo framing, pasted WhatsApp text lists, "use your own AI app" prompts, and the wholesale bill importer all work at <strong>₹0 extra cost</strong>.</p>
+      </div>
+    </section>
+
+    <!-- SECTION 4: BUYER GUIDE -->
+    <section class="section">
+      <div class="section-head">
+        <span class="section-num">4</span>
+        <div>
+          <h2>How Shopping Works (Buyer Guide)</h2>
+          <p class="section-sub">Fast local ordering with clear pricing, zero surprises, and no forced app install.</p>
+        </div>
+      </div>
+
+      <div class="feature-list">
+        <div class="feature-item">
+          <div class="feature-item-head">
+            <h3>Browse &amp; Compare Online Prices</h3>
+            <span class="badge badge-live">Live / Ready</span>
+          </div>
+          <p>Explore neighborhood shops with live hours, open status, and seller-themed pages. Compare item prices against major online stores before buying locally.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-item-head">
+            <h3>Cart &amp; Usual Baskets</h3>
+            <span class="badge badge-live">Live / Ready</span>
+          </div>
+          <p>Save your recurring lists (like Monthly Ration or Morning Milk) and add everything back in one tap. Out-of-stock items are skipped cleanly with a clear note.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-item-head">
+            <h3>Handwritten List (Parchi) to Cart</h3>
+            <span class="badge badge-pilot">Free During Pilot</span>
+          </div>
+          <p>Snap a handwritten grocery slip in English, Kannada, Hindi, or Dakhni — or paste a WhatsApp list for free. Review green, yellow, and red matches before adding to cart.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-item-head">
+            <h3>Smart Substitutes (No Surprise Hikes)</h3>
+            <span class="badge badge-pilot">Free During Pilot</span>
+          </div>
+          <p>If an item runs out while packing, the shop suggests a close alternative showing the exact price difference. Higher prices always need your tap to approve, with a 5-minute safe hold.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-item-head">
+            <h3>WhatsApp Order Confirmation Link</h3>
+            <span class="badge badge-live">Live / Ready</span>
+          </div>
+          <p>Received a draft order link from a local shop on WhatsApp? Open it in your browser, confirm your items with no login required, and pay via UPI only after the shop accepts.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-item-head">
+            <h3>Digital Store Stamp Cards</h3>
+            <span class="badge badge-live">Live / Ready</span>
+          </div>
+          <p>Collect up to one stamp per day on eligible completed orders at participating stores. Toggle your unlocked discount directly at checkout and view all active cards in your Account.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-item-head">
+            <h3>Post-Delivery Ratings</h3>
+            <span class="badge badge-live">Live / Ready</span>
+          </div>
+          <p>Rate delivered orders from 1 to 5 stars with a short optional note. Dismiss once if you prefer not to rate — the app never nags you repeatedly.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-item-head">
+            <h3>Gym Passes &amp; Membership Alerts</h3>
+            <span class="badge badge-live">Live / Ready</span>
+          </div>
+          <p>Claim free gym trial passes, book town event passes, and receive gentle push alerts when a gym membership is activated, renewed, paused, or cancelled.</p>
+        </div>
+      </div>
+
+      <div class="card-navy" style="margin-top: 14px;">
+        <p><strong>Direct Payment &amp; Peace of Mind:</strong> Buyers pay shops directly via UPI or cash at pickup — never asked to pay before the shop accepts the order. If connectivity drops, a calm offline notice explains what you can still view.</p>
+      </div>
+    </section>
+
+    <!-- SECTION 5: SHOPKEEPER GUIDE -->
+    <section class="section page-break-before">
+      <div class="section-head">
+        <span class="section-num">5</span>
+        <div>
+          <h2>How Selling Works (Shopkeeper Guide)</h2>
+          <p class="section-sub">Practical counter tools built for busy mornings, low typing, and repeat customers.</p>
+        </div>
+      </div>
+
+      <h3 style="margin: 0 0 6px; font-size: 14px; font-weight: 700; color: var(--navy);">A Shopkeeper's Day on HyloDirect</h3>
+      <div class="flow-strip-5">
+        <div class="flow-step amber-top">
+          <span class="flow-step-num">1</span>
+          <h4>Morning Rush</h4>
+          <p>Switch to Busy 30m (Pickup Only) or Paused with one tap — auto-resumes automatically.</p>
+        </div>
+        <div class="flow-step">
+          <span class="flow-step-num">2</span>
+          <h4>WhatsApp Orders</h4>
+          <p>Turn forwarded messages, slips, or voice notes into safe draft orders with confirmation links.</p>
+        </div>
+        <div class="flow-step amber-top">
+          <span class="flow-step-num">3</span>
+          <h4>Voice Stock Update</h4>
+          <p>Say "Toor dal 145" or "Oil out of stock" in Kannada, English, or Hindi — with 5-second Undo.</p>
+        </div>
+        <div class="flow-step">
+          <span class="flow-step-num">4</span>
+          <h4>Offer Poster</h4>
+          <p>Create ready-to-share WhatsApp Status &amp; Group posters directly from your live shelf.</p>
+        </div>
+        <div class="flow-step amber-top">
+          <span class="flow-step-num">5</span>
+          <h4>Bill to Shelf</h4>
+          <p>Paste CSV from your AI app for a wholesale bill and import clean, checked items at ₹0 cost.</p>
+        </div>
+      </div>
+
+      <div class="feature-list" style="margin-top: 16px;">
+        <div class="feature-item">
+          <div class="feature-item-head">
+            <h3>Guided Shop Onboarding</h3>
+            <span class="badge badge-live">Live / Ready</span>
+          </div>
+          <p>Quick phone sign-in and step-by-step setup for store details, hours, delivery options, and UPI. Invited partner shops keep their prefilled details automatically.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-item-head">
+            <h3>Rush Mode &amp; Auto-Pause</h3>
+            <span class="badge badge-live">Live / Ready</span>
+          </div>
+          <p>Switch between Open, Busy 30m (Pickup Only), and Paused (30m, 1h, or Today). Saves your shop from auto-cancellations during peak hours without hurting your store score.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-item-head">
+            <h3>Pickup Counter Mode</h3>
+            <span class="badge badge-live">Live / Ready</span>
+          </div>
+          <p>A distraction-free queue showing only active pickup orders with clear payment status, item checklist, and large 4-digit handover code verification.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-item-head">
+            <h3>WhatsApp Order Inbox</h3>
+            <span class="badge badge-live">Live / Ready</span>
+          </div>
+          <p>Paste forwarded messages, attach a slip photo, or upload a short voice note to build a draft order without locking shelf stock. Reply with a 1-tap confirmation link.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-item-head">
+            <h3>Voice Search &amp; Stock Updates</h3>
+            <span class="badge badge-live">Live / Ready</span>
+          </div>
+          <p>Hands-free shelf search and stock/price updates in Kannada, English, or Hindi. Always previews changes first, double-checks big price jumps over 30%, saves offline when internet drops, and offers a 5-second Undo.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-item-head">
+            <h3>AI Title Cleanup &amp; Studio Photos</h3>
+            <span class="badge badge-live">Live / Ready</span>
+          </div>
+          <p>Tidy messy English and Kannada titles (preserving good Kannada) and turn phone photos into crisp square studio packshots — single or up to 10 at once — with free local fallback and before/after approval.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-item-head">
+            <h3>1-Tap WhatsApp Offer Posters</h3>
+            <span class="badge badge-live">Live / Ready</span>
+          </div>
+          <p>Generate Status (9:16), Group (1:1), or Banner (16:9) posters using your store's colors, live prices, discounts, QR code, and store link — ready to download or share manually.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-item-head">
+            <h3>Free Wholesale Bill-to-Shelf Importer</h3>
+            <span class="badge badge-live">Live / Ready</span>
+          </div>
+          <p>Copy a ready prompt into your own AI app with a bill photo, paste the returned table, fix any flagged price or duplicate inline, and add clean items directly to your shelf at ₹0 AI cost.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-item-head">
+            <h3>Stamp Card Rewards &amp; Regulars</h3>
+            <span class="badge badge-live">Live / Ready</span>
+          </div>
+          <p>Offer repeat-buyer discounts funded directly by your store. On Power, spot regulars who are one stamp away and send a polite manual WhatsApp reminder in one tap.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-item-head">
+            <h3>Store Ratings Summary</h3>
+            <span class="badge badge-live">Live / Ready</span>
+          </div>
+          <p>See your average star score, total reviews, and latest buyer comments right on the dashboard — keeping quality visible without extra clutter.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6: TOWN HUB -->
+    <section class="section">
+      <div class="section-head">
+        <span class="section-num">6</span>
+        <div>
+          <h2>Town Hub (More Than Shopping)</h2>
+          <p class="section-sub">A calm daily town companion keeping residents informed in English and Kannada.</p>
+        </div>
+      </div>
+      <p class="lead-copy">
+        Alongside everyday shopping, HyloDirect includes a dedicated Town Hub designed to bring residents back every day — even when they are not placing a grocery order.
+      </p>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3>Today in Town &amp; Updates</h3>
+          <p>Verified civic updates, merchant flash deals, urgent blood donor or lost-and-found alerts, and curated community notices with quick reporting tools.</p>
+        </div>
+        <div class="card">
+          <h3>Local Listings &amp; Events</h3>
+          <p>Browse rentals, local job openings, pre-owned Buy &amp; Sell listings, and town events with free 4-digit RSVP passes — all shareable as clean square posters.</p>
+        </div>
+        <div class="card">
+          <h3>Gyms &amp; Fitness Directory</h3>
+          <p>Filter gyms by Open Now, Ladies Batch, price, or AC. Book free trial passes with perforated digital cards, while gym owners track members and send fee reminders.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 7: ADMIN & PLATFORM CONTROLS -->
+    <section class="section">
+      <div class="section-head">
+        <span class="section-num">7</span>
+        <div>
+          <h2>Admin &amp; Platform Controls (Behind the Scenes)</h2>
+          <p class="section-sub">Flexible safeguards letting town teams run operations safely with full bilingual control.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card-white">
+          <h3>Business Rules &amp; Commission</h3>
+          <ul class="clean-list">
+            <li>Set platform commission rate (strictly defaults to 0%) and payment grace days (1 to 30 days) without code changes.</li>
+            <li>Manage canonical Starter, Growth, and Power plan settings and feature limits cleanly in one place.</li>
+            <li>Review incoming seller payments, referral settings, and receiving UPI details with clear audit trails.</li>
+          </ul>
+        </div>
+        <div class="card-white">
+          <h3>Quality, Discovery &amp; Curation</h3>
+          <ul class="clean-list">
+            <li>Toggle which online marketplaces appear inside the buyer price-comparison view.</li>
+            <li>Optionally enable a small, capped visibility boost for Growth and Power stores — off by default so relevance and distance always come first.</li>
+            <li>Approve new stores, review submitted product studio photos, moderate flagged Town Hub posts, and manage support tickets in English or Kannada.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 8: TRUST, PRIVACY, LANGUAGE & LAUNCH READINESS -->
+    <section class="section page-break-before">
+      <div class="section-head">
+        <span class="section-num">8</span>
+        <div>
+          <h2>Trust, Privacy, Language &amp; Launch Readiness</h2>
+          <p class="section-sub">Honest commitments to buyers, shopkeepers, and launch partners.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Bilingual English &amp; Kannada</h3>
+          <p>Every major buyer, shopkeeper, and admin screen supports seamless switching between English and Kannada (<span class="tabular">1,763</span> matched labels), with comfortable line spacing and mobile-friendly touch targets.</p>
+          <p class="kn" style="margin-top: 8px; color: var(--navy); font-weight: 600;">ಇಂಗ್ಲಿಷ್ ಮತ್ತು ಕನ್ನಡ ಎರಡರಲ್ಲೂ ಸುಲಭವಾಗಿ ಬಳಸಬಹುದು.</p>
+        </div>
+        <div class="card">
+          <h3>Privacy-First Processing</h3>
+          <p>Handwritten grocery slips and wholesale bills are never permanently stored on HyloDirect servers. Phone numbers, emails, PIN codes, and street addresses are automatically stripped from extracted list text and temporary caches.</p>
+        </div>
+        <div class="card">
+          <h3>Closed-Loop Stamp Cards (No Cash Wallet)</h3>
+          <p>Store stamps and rewards are strictly seller-funded discounts redeemable only on a future order at the same issuing store. They hold no cash value, cannot be transferred between shops, and carry no cash-out right.</p>
+        </div>
+        <div class="card">
+          <h3>Published Policies &amp; Support</h3>
+          <p>Dedicated plain-language pages cover Terms of Service, Privacy Policy, Account Deletion &amp; Data Erasure, Partner Store Onboarding Terms, and Refund/Support escalation with Grievance Officer contact details.</p>
+        </div>
+      </div>
+
+      <div class="card-accent" style="margin-top: 16px;">
+        <h3 style="margin: 0 0 8px; font-size: 14.5px; color: var(--ink);">Ready vs. Next Steps (Honest Launch Snapshot)</h3>
+        <div class="grid-2">
+          <div>
+            <p style="margin-bottom: 6px;"><span class="badge badge-live">Live / Ready in App</span></p>
+            <ul class="clean-list">
+              <li>Core shopping, cart, checkout, direct UPI, pickup passes, ratings, and Usual Baskets.</li>
+              <li>Seller Dashboard, Rush Mode, Pickup Counter, Smart Substitutes, Offer Posters, and Stamp Cards.</li>
+              <li>Parchi list-to-cart, Voice search &amp; stock updates, WhatsApp Order Inbox, AI Title/Photo Studio, and ₹0 Bill-to-CSV Importer.</li>
+              <li>Town Hub, Gyms/Fitness directory, membership push alerts, Admin settings, and bilingual parity.</li>
+            </ul>
+          </div>
+          <div>
+            <p style="margin-bottom: 6px;"><span class="badge badge-next">Pending Setup / Next Steps</span></p>
+            <ul class="clean-list">
+              <li>Run final batch upload of remaining local product photos to cloud storage.</li>
+              <li>Complete final test-item catalog cleanup and replace remaining placeholder product photos.</li>
+              <li>Finalize production environment settings, legal registered-office placeholders, and automated backups.</li>
+              <li>Complete real-device mobile QA sign-off and publish pending database rule updates where flagged for Town Hub and Fitness.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <p style="margin: 14px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5;">
+        <strong>Print &amp; PDF Note:</strong> This guide is formatted for clean A4 printing directly from any browser. Use the <em>Print / Save as PDF</em> button at the top of the screen and enable "Background graphics" so HyloDirect Navy and Amber accents appear faithfully. All product terms are subject to the published Terms of Service and Partner Store Onboarding Terms.
+      </p>
+    </section>
+
+    <footer class="doc-footer">
+      <div class="logo-lockup">
+        <span class="logo-badge-sm" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" width="22" height="22">
+            <path d="M32 6C19.85 6 10 15.65 10 27.55C10 38.2 21.8 49.4 29.9 56.6C31.1 57.65 32.9 57.65 34.1 56.6C42.2 49.4 54 38.2 54 27.55C54 15.65 44.15 6 32 6Z" fill="#1E3A8A"/>
+            <circle cx="32" cy="27" r="14.5" fill="#FFFFFF"/>
+            <path d="M21 25.5L23.5 19.5H40.5L43 25.5C43 27.4 41.5 28.8 39.7 28.8C38.4 28.8 37.3 28 36.8 26.9C36.3 28 35.2 28.8 33.9 28.8C32.9 28.8 32.3 28.3 32 27.7C31.7 28.3 31.1 28.8 30.1 28.8C28.8 28.8 27.7 28 27.2 26.9C26.7 28 25.6 28.8 24.3 28.8C22.5 28.8 21 27.4 21 25.5Z" fill="#1E3A8A"/>
+            <path d="M27.3 19.5L26.2 25.5H29.4L29.9 19.5H27.3ZM34.1 19.5L34.6 25.5H37.8L36.7 19.5H34.1Z" fill="#FFFFFF"/>
+            <path d="M23.5 28.8V36.5H40.5V28.8H38V34.2H26V28.8H23.5Z" fill="#1E3A8A"/>
+            <path d="M17.5 41.5C12.2 44.8 14.5 52.8 28.5 51.6C37.8 50.8 46.2 46.5 51.5 41.2" stroke="#F59E0B" stroke-width="4.2" stroke-linecap="round"/>
+            <path d="M46.2 38.2L55.2 37.4L52.6 46.2L46.2 38.2Z" fill="#F59E0B"/>
+          </svg>
+        </span>
+        <div>
+          <strong style="color: var(--navy);">HyloDirect</strong> — Bloomlite Technologies (OPC) Private Limited<br />
+          <span>Your Town's Marketplace — Delivered or Picked Up</span>
+        </div>
+      </div>
+      <div class="footer-meta tabular">
+        Snapshot reference: <strong>f47df01</strong><br />
+        English &amp; Kannada: 1,763 matched labels · 3 Plans
+      </div>
+    </footer>
+  </main>
+</body>
+</html>
