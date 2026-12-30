@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HyloDirect — Admin Operations & Workflow Specification</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Kannada:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+  :root {
+    --navy: #1E3A8A;
+    --navy-deep: #14295F;
+    --amber: #F59E0B;
+    --amber-soft: #FFFBEB;
+    --amber-ink: #92400E;
+    --emerald: #047857;
+    --emerald-soft: #ECFDF5;
+    --info: #1D4ED8;
+    --info-soft: #EFF6FF;
+    --rose: #BE123C;
+    --rose-soft: #FFF1F2;
+    --canvas: #F8FAFC;
+    --surface: #FFFFFF;
+    --subtle: #F1F5F9;
+    --line: #E2E8F0;
+    --line-strong: #CBD5E1;
+    --ink: #0F172A;
+    --ink-secondary: #475569;
+    --muted: #64748B;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--canvas); color: var(--ink);
+    font-family: "Inter", "Noto Sans Kannada", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 14px; line-height: 1.52;
+    -webkit-font-smoothing: antialiased;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .kn { font-family: "Noto Sans Kannada", "Inter", system-ui, sans-serif; line-height: 1.4; }
+  /* Top unified switcher header */
+  .topbar {
+    position: sticky; top: 0; z-index: 60;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+    padding: 8px 16px;
+  }
+  .topbar-inner {
+    max-width: 1220px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+  }
+  .brand-mini {
+    display: inline-flex; align-items: center; gap: 8px;
+    text-decoration: none; color: var(--navy); font-weight: 800; font-size: 14px;
+  }
+  .brand-mini span { color: var(--amber); }
+  .logo-badge-sm {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--subtle); display: inline-flex;
+    align-items: center; justify-content: center; padding: 3px; flex-shrink: 0;
+  }
+  .logo-badge-lg {
+    width: 52px; height: 52px; border-radius: 14px;
+    background: #FFFFFF; display: inline-flex;
+    align-items: center; justify-content: center; padding: 6px; flex-shrink: 0;
+  }
+  .doc-switcher {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--subtle); border: 1px solid var(--line);
+    padding: 3px; border-radius: 999px;
+  }
+  .doc-pill {
+    text-decoration: none; font-size: 12px; font-weight: 600;
+    color: var(--ink-secondary); padding: 6px 12px; border-radius: 999px;
+    white-space: nowrap; transition: background 0.15s, color 0.15s;
+  }
+  .doc-pill:hover { color: var(--navy); background: rgba(255,255,255,0.7); }
+  .doc-pill.active { background: var(--navy); color: #FFFFFF; }
+  .btn-print {
+    appearance: none; border: none; background: var(--navy); color: #FFFFFF;
+    font-family: inherit; font-size: 12px; font-weight: 600;
+    padding: 8px 14px; border-radius: 10px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; min-height: 36px;
+  }
+  .btn-print:hover { background: var(--navy-deep); }
+  /* Mobile jump strip */
+  .mobile-jump {
+    display: none;
+    position: sticky; top: 53px; z-index: 45;
+    background: var(--surface); border-bottom: 1px solid var(--line);
+    padding: 8px 12px; gap: 6px; overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mobile-jump a {
+    flex-shrink: 0; text-decoration: none; font-size: 11.5px; font-weight: 600;
+    color: var(--navy); background: var(--info-soft); border: 1px solid #BFDBFE;
+    padding: 5px 10px; border-radius: 999px; white-space: nowrap;
+  }
+  .mobile-jump a.active { background: var(--navy); color: #FFFFFF; border-color: var(--navy); }
+  /* Shell with sticky left sidebar TOC */
+  .shell {
+    max-width: 1220px; margin: 0 auto;
+    padding: 20px 16px 64px;
+    display: grid; grid-template-columns: 238px minmax(0, 1fr); gap: 24px;
+    align-items: start;
+  }
+  .sidebar {
+    position: sticky; top: 72px;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 16px; padding: 14px; max-height: calc(100vh - 92px); overflow-y: auto;
+  }
+  .sidebar-title {
+    margin: 0 0 8px; font-size: 11px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+  }
+  .toc-search {
+    width: 100%; border: 1px solid var(--line); background: var(--canvas);
+    border-radius: 9px; padding: 7px 10px; font-size: 12px; font-family: inherit;
+    color: var(--ink); margin-bottom: 10px; outline: none;
+  }
+  .toc-search:focus { border-color: var(--navy); background: #FFFFFF; }
+  .toc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+  .toc-link {
+    display: flex; align-items: flex-start; gap: 8px;
+    text-decoration: none; font-size: 12px; font-weight: 500;
+    color: var(--ink-secondary); padding: 6px 8px; border-radius: 8px; line-height: 1.35;
+    border-left: 3px solid transparent; transition: background 0.12s, color 0.12s;
+  }
+  .toc-link:hover { background: var(--subtle); color: var(--navy); }
+  .toc-link.active {
+    background: var(--info-soft); color: var(--navy); font-weight: 700;
+    border-left-color: var(--amber);
+  }
+  .toc-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 19px; height: 19px; border-radius: 6px;
+    background: var(--subtle); color: var(--ink-secondary);
+    font-size: 10px; font-weight: 800; flex-shrink: 0; margin-top: 1px;
+  }
+  .toc-link.active .toc-num { background: var(--amber); color: var(--ink); }
+  .no-results {
+    display: none; font-size: 11.5px; color: var(--muted);
+    padding: 8px; text-align: center; background: var(--canvas); border-radius: 8px;
+  }
+  /* Main content column */
+  .main-col { min-width: 0; }
+  /* Cover */
+  .cover {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-deep) 100%);
+    color: #FFFFFF; border-radius: 22px; padding: 30px 28px;
+    position: relative; overflow: hidden; margin-bottom: 18px;
+  }
+  .cover::after {
+    content: ""; position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(255,255,255,0.12) 1px, transparent 1px);
+    background-size: 18px 18px;
+    mask-image: linear-gradient(135deg, transparent 42%, rgba(0,0,0,0.72) 100%);
+    pointer-events: none;
+  }
+  .cover-inner { position: relative; z-index: 1; }
+  .cover-top {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 18px;
+  }
+  .logo-lockup { display: inline-flex; align-items: center; gap: 12px; }
+  .wordmark { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+  .wordmark span { color: var(--amber); }
+  .cover-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.24);
+    color: #FFFFFF; font-size: 11.5px; font-weight: 600;
+    padding: 5px 11px; border-radius: 999px;
+  }
+  .cover-tagline { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: var(--amber); }
+  .cover h1 {
+    margin: 0 0 8px; font-size: clamp(23px, 3.6vw, 32px);
+    line-height: 1.18; letter-spacing: -0.02em; font-weight: 800; max-width: 680px;
+  }
+  .cover-lead {
+    margin: 0 0 20px; font-size: 14px; line-height: 1.55;
+    color: rgba(255,255,255,0.9); max-width: 680px;
+  }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .kpi-pill {
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 12px; padding: 10px 12px;
+  }
+  .kpi-val { font-size: 16.5px; font-weight: 800; color: #FFFFFF; line-height: 1.25; }
+  .kpi-lbl { margin-top: 2px; font-size: 11px; color: rgba(255,255,255,0.82); }
+  /* Legend bar */
+  .legend {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 12px; padding: 9px 14px; margin-bottom: 16px;
+    font-size: 12px; color: var(--ink-secondary);
+  }
+  /* Printable Contents overview grid */
+  .toc-grid-card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 18px; padding: 18px 22px; margin-bottom: 16px;
+    break-inside: avoid;
+  }
+  .toc-grid-card h2 {
+    margin: 0 0 10px; font-size: 15px; font-weight: 800; color: var(--navy);
+  }
+  .toc-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  }
+  .toc-grid a {
+    display: flex; align-items: center; gap: 9px;
+    text-decoration: none; color: var(--ink);
+    background: var(--canvas); border: 1px solid var(--line);
+    border-radius: 10px; padding: 8px 11px; font-size: 12.5px; font-weight: 600;
+  }
+  .toc-grid a:hover { border-color: var(--navy); color: var(--navy); }
+  .toc-grid-num {
+    width: 22px; height: 22px; border-radius: 6px;
+    background: var(--navy); color: #FFFFFF;
+    font-size: 11px; font-weight: 800; display: inline-flex;
+    align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  /* Sections */
+  .section {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 18px; padding: 22px 24px; margin-bottom: 16px;
+    scroll-margin-top: 78px;
+    break-inside: avoid;
+  }
+  .section.hidden-by-filter { display: none; }
+  .section-head {
+    display: flex; align-items: flex-start; gap: 11px;
+    margin-bottom: 13px; padding-bottom: 10px; border-bottom: 1px solid var(--line);
+  }
+  .section-num {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--amber); color: var(--ink);
+    font-weight: 800; font-size: 13px; display: inline-flex;
+    align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;
+  }
+  .section-head h2 {
+    margin: 0; font-size: 18.5px; font-weight: 800; color: var(--navy);
+    letter-spacing: -0.015em; line-height: 1.25;
+  }
+  .section-sub { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+  .lead { margin: 0 0 12px; font-size: 13.5px; color: var(--ink-secondary); }
+  /* Grids */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .flow-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin-top: 10px; break-inside: avoid; }
+  .flow-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 10px; break-inside: avoid; }
+  .card {
+    background: var(--canvas); border: 1px solid var(--line);
+    border-radius: 13px; padding: 13px 14px; break-inside: avoid;
+  }
+  .card-white {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 13px; padding: 13px 14px; break-inside: avoid;
+  }
+  .card-amber {
+    background: var(--amber-soft); border: 1px solid #FCD34D;
+    border-left: 4px solid var(--amber); border-radius: 12px;
+    padding: 12px 14px; margin-top: 12px; break-inside: avoid;
+  }
+  .card-navy {
+    background: var(--info-soft); border: 1px solid #BFDBFE;
+    border-left: 4px solid var(--navy); border-radius: 12px;
+    padding: 12px 14px; margin-top: 12px; break-inside: avoid;
+  }
+  .card h3, .card-white h3, .card-amber h3, .card-navy h3 {
+    margin: 0 0 5px; font-size: 13.5px; font-weight: 700; color: var(--ink); line-height: 1.3;
+  }
+  .card p, .card-white p, .card-amber p, .card-navy p {
+    margin: 0; font-size: 12.5px; color: var(--ink-secondary); line-height: 1.46;
+  }
+  .flow-step {
+    background: var(--canvas); border: 1px solid var(--line);
+    border-top: 3px solid var(--navy); border-radius: 12px; padding: 10px 11px;
+    break-inside: avoid;
+  }
+  .flow-step.amber { border-top-color: var(--amber); }
+  .flow-n {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; border-radius: 999px;
+    background: var(--navy); color: #FFFFFF;
+    font-size: 10.5px; font-weight: 800; margin-bottom: 6px;
+  }
+  .flow-step.amber .flow-n { background: var(--amber); color: var(--ink); }
+  .flow-step h4 { margin: 0 0 3px; font-size: 12px; font-weight: 700; color: var(--ink); }
+  .flow-step p { margin: 0; font-size: 11px; color: var(--ink-secondary); line-height: 1.38; }
+  /* Feature rows */
+  .flist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .fitem {
+    border: 1px solid var(--line); border-radius: 12px;
+    padding: 11px 13px; background: var(--canvas); break-inside: avoid;
+  }
+  .fitem-head {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 8px; margin-bottom: 4px;
+  }
+  .fitem h3 { margin: 0; font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.3; }
+  .fitem p { margin: 0; font-size: 12px; color: var(--ink-secondary); line-height: 1.44; }
+  /* Badges */
+  .badge {
+    display: inline-flex; align-items: center; font-size: 10.5px; font-weight: 700;
+    padding: 2px 8px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
+  }
+  .b-live { background: var(--emerald-soft); color: var(--emerald); border: 1px solid #A7F3D0; }
+  .b-pilot { background: var(--amber-soft); color: var(--amber-ink); border: 1px solid #FCD34D; }
+  .b-next { background: var(--subtle); color: var(--ink-secondary); border: 1px solid var(--line-strong); }
+  .b-plan { background: var(--info-soft); color: var(--navy); border: 1px solid #BFDBFE; }
+  /* Lists */
+  .clist { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+  .clist li {
+    position: relative; padding-left: 14px; font-size: 12.5px;
+    color: var(--ink-secondary); line-height: 1.44;
+  }
+  .clist li::before {
+    content: ""; position: absolute; left: 0; top: 6px;
+    width: 6px; height: 6px; border-radius: 999px; background: var(--amber);
+  }
+  /* Tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 13px; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; min-width: 520px; font-size: 12.2px; }
+  thead th {
+    background: var(--navy); color: #FFFFFF; text-align: left;
+    padding: 9px 12px; font-weight: 700; font-size: 11.8px;
+  }
+  thead th.pop { background: var(--navy-deep); border-bottom: 3px solid var(--amber); }
+  tbody td {
+    padding: 8px 12px; border-top: 1px solid var(--line);
+    color: var(--ink-secondary); vertical-align: top;
+  }
+  tbody tr:nth-child(even) td { background: #FAFBFD; }
+  tbody td.fcol { font-weight: 600; color: var(--ink); }
+  tbody td.pcell { background: #FFFDF5; color: var(--ink); font-weight: 600; }
+  .yes { color: var(--emerald); font-weight: 700; }
+  .muted { color: var(--muted); }
+  /* Meta row for Seller / Admin workflows */
+  .meta-strip {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;
+  }
+  /* Prev / Next section links */
+  .sec-nav {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--line-strong);
+    font-size: 12px;
+  }
+  .sec-nav a {
+    text-decoration: none; font-weight: 600; color: var(--navy);
+    padding: 5px 10px; border-radius: 8px; background: var(--canvas);
+    border: 1px solid var(--line);
+  }
+  .sec-nav a:hover { border-color: var(--navy); background: var(--info-soft); }
+  /* Back to top floating button */
+  .back-top {
+    position: fixed; right: 18px; bottom: 18px; z-index: 55;
+    width: 42px; height: 42px; border-radius: 999px; border: none;
+    background: var(--navy); color: #FFFFFF; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s, background 0.15s;
+    box-shadow: 0 6px 18px rgba(15,23,42,0.22);
+  }
+  .back-top.visible { opacity: 1; pointer-events: auto; }
+  .back-top:hover { background: var(--navy-deep); }
+  /* Footer */
+  .doc-footer {
+    margin-top: 16px; padding: 14px 18px;
+    border-top: 2px solid var(--navy); background: var(--surface);
+    border-radius: 14px; border-left: 1px solid var(--line);
+    border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted);
+    break-inside: avoid;
+  }
+  /* Mobile responsive */
+  @media (max-width: 960px) {
+    .shell { grid-template-columns: 1fr; padding-top: 14px; }
+    .sidebar { display: none; }
+    .mobile-jump { display: flex; }
+  }
+  @media (max-width: 700px) {
+    .cover { padding: 22px 18px; }
+    .section { padding: 18px 16px; }
+    .kpi-grid, .grid-4, .grid-3, .grid-2, .flow-4, .flow-5, .flist, .toc-grid {
+      grid-template-columns: 1fr;
+    }
+    .doc-switcher { width: 100%; overflow-x: auto; justify-content: space-between; }
+    .doc-pill { flex: 1; text-align: center; padding: 6px 8px; }
+  }
+  /* Print A4 Optimization — eliminates orphan blocks */
+  @page { size: A4 portrait; margin: 10mm; }
+  @media print {
+    html, body { background: #FFFFFF; font-size: 10.6px; line-height: 1.42; }
+    .topbar, .mobile-jump, .sidebar, .sec-nav, .back-top { display: none !important; }
+    .shell { display: block; max-width: 100%; padding: 0; }
+    .cover { border-radius: 14px; padding: 18px 20px; margin-bottom: 10px; }
+    .cover h1 { font-size: 22px; }
+    .cover-lead { font-size: 11px; margin-bottom: 12px; }
+    .kpi-pill { padding: 7px 9px; }
+    .kpi-val { font-size: 13px; }
+    .legend { padding: 6px 10px; margin-bottom: 10px; font-size: 10px; }
+    .toc-grid-card { padding: 12px 14px; margin-bottom: 10px; }
+    .toc-grid a { padding: 5px 8px; font-size: 10px; }
+    .section {
+      border-radius: 12px; padding: 13px 15px; margin-bottom: 10px;
+      break-inside: avoid; page-break-inside: avoid;
+    }
+    .section-head { margin-bottom: 9px; padding-bottom: 7px; }
+    .section-head h2 { font-size: 14px; }
+    .lead { font-size: 10.5px; margin-bottom: 8px; }
+    .card, .card-white, .card-amber, .card-navy, .fitem, .flow-step, .flow-4, .flow-5, tr {
+      break-inside: avoid; page-break-inside: avoid;
+    }
+    .card, .card-white, .fitem { padding: 9px 10px; }
+    .card p, .fitem p, .clist li { font-size: 10px; line-height: 1.38; }
+    .flow-step { padding: 7px 8px; }
+    .flow-step p { font-size: 9.5px; }
+    .table-wrap { overflow: visible; }
+    table { min-width: 0; font-size: 9.8px; }
+    thead th, tbody td { padding: 5px 8px; }
+    .doc-footer { padding: 9px 12px; margin-top: 8px; font-size: 9.5px; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-mini" href="HyloDirect_Functional_Spec.html">
+        <span class="logo-badge-sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" width="22" height="22" aria-hidden="true">
+  <path d="M32 6C19.85 6 10 15.65 10 27.55C10 38.2 21.8 49.4 29.9 56.6C31.1 57.65 32.9 57.65 34.1 56.6C42.2 49.4 54 38.2 54 27.55C54 15.65 44.15 6 32 6Z" fill="#1E3A8A"/>
+  <circle cx="32" cy="27" r="14.5" fill="#FFFFFF"/>
+  <path d="M21 25.5L23.5 19.5H40.5L43 25.5C43 27.4 41.5 28.8 39.7 28.8C38.4 28.8 37.3 28 36.8 26.9C36.3 28 35.2 28.8 33.9 28.8C32.9 28.8 32.3 28.3 32 27.7C31.7 28.3 31.1 28.8 30.1 28.8C28.8 28.8 27.7 28 27.2 26.9C26.7 28 25.6 28.8 24.3 28.8C22.5 28.8 21 27.4 21 25.5Z" fill="#1E3A8A"/>
+  <path d="M27.3 19.5L26.2 25.5H29.4L29.9 19.5H27.3ZM34.1 19.5L34.6 25.5H37.8L36.7 19.5H34.1Z" fill="#FFFFFF"/>
+  <path d="M23.5 28.8V36.5H40.5V28.8H38V34.2H26V28.8H23.5Z" fill="#1E3A8A"/>
+  <path d="M17.5 41.5C12.2 44.8 14.5 52.8 28.5 51.6C37.8 50.8 46.2 46.5 51.5 41.2" stroke="#F59E0B" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M46.2 38.2L55.2 37.4L52.6 46.2L46.2 38.2Z" fill="#F59E0B"/>
+</svg></span>
+        <strong>Hylo<span>Direct</span></strong>
+      </a>
+      <nav class="doc-switcher" aria-label="Switch documentation guide">
+        <a class="doc-pill" href="HyloDirect_Functional_Spec.html">Product Guide</a><a class="doc-pill" href="HyloDirect_Seller_Spec.html">Seller Spec</a><a class="doc-pill active" href="HyloDirect_Admin_Spec.html">Admin Spec</a>
+      </nav>
+      <button type="button" class="btn-print" onclick="window.print()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Print / PDF
+      </button>
+    </div>
+  </header>
+
+  <nav class="mobile-jump" aria-label="Jump to section"><a class="active" href="#a-roles">1. Roles & Access</a>
+<a href="#a-stores-plans">2. Stores & Plans</a>
+<a href="#a-rules-payments">3. Rules & Payments</a>
+<a href="#a-discovery">4. Discovery</a>
+<a href="#a-catalog">5. Catalog & Photos</a>
+<a href="#a-town-hub">6. Town Hub Ops</a>
+<a href="#a-gyms-events">7. Gyms & Events</a>
+<a href="#a-tickets">8. Support & Escrow</a>
+<a href="#a-ops-checklist">9. Ops Checklist</a></nav>
+
+  <div class="shell">
+    <aside class="sidebar" aria-label="Table of contents">
+      <p class="sidebar-title">Contents</p>
+      <input id="tocSearch" class="toc-search" type="search" placeholder="Search sections..." aria-label="Filter sections" />
+      <ul class="toc-list"><li><a class="toc-link active" href="#a-roles"><span class="toc-num">1</span><span>Admin Roles, Access & Bilingual Console</span></a></li>
+<li><a class="toc-link" href="#a-stores-plans"><span class="toc-num">2</span><span>Store Onboarding & Plan Management</span></a></li>
+<li><a class="toc-link" href="#a-rules-payments"><span class="toc-num">3</span><span>Business Rules, Commission & Payments</span></a></li>
+<li><a class="toc-link" href="#a-discovery"><span class="toc-num">4</span><span>Discovery & Marketplace Controls</span></a></li>
+<li><a class="toc-link" href="#a-catalog"><span class="toc-num">5</span><span>Catalog & Photo Quality Operations</span></a></li>
+<li><a class="toc-link" href="#a-town-hub"><span class="toc-num">6</span><span>Town Hub Curation & Moderation</span></a></li>
+<li><a class="toc-link" href="#a-gyms-events"><span class="toc-num">7</span><span>Gyms, Events & Local Directory Oversight</span></a></li>
+<li><a class="toc-link" href="#a-tickets"><span class="toc-num">8</span><span>Support Tickets, Disputes & Grievance Handling</span></a></li>
+<li><a class="toc-link" href="#a-ops-checklist"><span class="toc-num">9</span><span>Ops Checklist & Pre-Launch Pending Tracker</span></a></li></ul>
+      <div id="noResults" class="no-results">No matching section</div>
+    </aside>
+
+    <main class="main-col">
+      <section class="cover">
+        <div class="cover-inner">
+          <div class="cover-top">
+            <div class="logo-lockup">
+              <span class="logo-badge-lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" width="40" height="40" aria-hidden="true">
+  <path d="M32 6C19.85 6 10 15.65 10 27.55C10 38.2 21.8 49.4 29.9 56.6C31.1 57.65 32.9 57.65 34.1 56.6C42.2 49.4 54 38.2 54 27.55C54 15.65 44.15 6 32 6Z" fill="#1E3A8A"/>
+  <circle cx="32" cy="27" r="14.5" fill="#FFFFFF"/>
+  <path d="M21 25.5L23.5 19.5H40.5L43 25.5C43 27.4 41.5 28.8 39.7 28.8C38.4 28.8 37.3 28 36.8 26.9C36.3 28 35.2 28.8 33.9 28.8C32.9 28.8 32.3 28.3 32 27.7C31.7 28.3 31.1 28.8 30.1 28.8C28.8 28.8 27.7 28 27.2 26.9C26.7 28 25.6 28.8 24.3 28.8C22.5 28.8 21 27.4 21 25.5Z" fill="#1E3A8A"/>
+  <path d="M27.3 19.5L26.2 25.5H29.4L29.9 19.5H27.3ZM34.1 19.5L34.6 25.5H37.8L36.7 19.5H34.1Z" fill="#FFFFFF"/>
+  <path d="M23.5 28.8V36.5H40.5V28.8H38V34.2H26V28.8H23.5Z" fill="#1E3A8A"/>
+  <path d="M17.5 41.5C12.2 44.8 14.5 52.8 28.5 51.6C37.8 50.8 46.2 46.5 51.5 41.2" stroke="#F59E0B" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M46.2 38.2L55.2 37.4L52.6 46.2L46.2 38.2Z" fill="#F59E0B"/>
+</svg></span>
+              <div>
+                <div class="wordmark">Hylo<span>Direct</span></div>
+                <div style="font-size:12px;color:rgba(255,255,255,0.8);margin-top:2px;">Admin Operations & Workflow Specification</div>
+              </div>
+            </div>
+            <div class="cover-pill tabular">Internal Ops SOP Manual</div>
+          </div>
+          <p class="cover-tagline">Safe, Bilingual Oversight for Every Participating Town</p>
+          <h1>Clear operating procedures for keeping towns healthy and trusted.</h1>
+          <p class="cover-lead">This guide helps town admins, operations managers, and reviewers approve stores, tune business rules safely, maintain catalog quality, curate Town Hub notices, and handle escalations with confidence.</p>
+          <div class="kpi-grid">
+            <div class="kpi-pill"><div class="kpi-val kn">EN | ಕನ್ನಡ</div><div class="kpi-lbl">Bilingual Admin Console</div></div><div class="kpi-pill"><div class="kpi-val tabular">0%</div><div class="kpi-lbl">Default commission rule</div></div><div class="kpi-pill"><div class="kpi-val tabular">1–30 Days</div><div class="kpi-lbl">Configurable grace window</div></div><div class="kpi-pill"><div class="kpi-val">Audit Safe</div><div class="kpi-lbl">Clear change visibility</div></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="legend">
+        <strong>Status Guide:</strong>
+        <span class="badge b-live">Live / Ready</span><span>Built and ready to use</span>
+        <span class="badge b-pilot">Free During Pilot</span><span>Enabled for pilot towns at ₹0 extra</span>
+        <span class="badge b-next">Pending Setup</span><span>Manual launch step remaining</span>
+      </div>
+
+      <div class="toc-grid-card">
+        <h2>Quick Contents Overview</h2>
+        <div class="toc-grid"><a href="#a-roles"><span class="toc-grid-num">1</span><span>Admin Roles, Access & Bilingual Console</span></a>
+<a href="#a-stores-plans"><span class="toc-grid-num">2</span><span>Store Onboarding & Plan Management</span></a>
+<a href="#a-rules-payments"><span class="toc-grid-num">3</span><span>Business Rules, Commission & Payments</span></a>
+<a href="#a-discovery"><span class="toc-grid-num">4</span><span>Discovery & Marketplace Controls</span></a>
+<a href="#a-catalog"><span class="toc-grid-num">5</span><span>Catalog & Photo Quality Operations</span></a>
+<a href="#a-town-hub"><span class="toc-grid-num">6</span><span>Town Hub Curation & Moderation</span></a>
+<a href="#a-gyms-events"><span class="toc-grid-num">7</span><span>Gyms, Events & Local Directory Oversight</span></a>
+<a href="#a-tickets"><span class="toc-grid-num">8</span><span>Support Tickets, Disputes & Grievance Handling</span></a>
+<a href="#a-ops-checklist"><span class="toc-grid-num">9</span><span>Ops Checklist & Pre-Launch Pending Tracker</span></a></div>
+      </div>
+
+      
+      <section class="section" id="a-roles">
+        <div class="section-head">
+          <span class="section-num">1</span>
+          <div>
+            <h2>Admin Roles, Access & Bilingual Console</h2>
+            <p class="section-sub">Permission-based access designed so every operator sees only what they need.</p>
+          </div>
+        </div>
+        
+        <div class="meta-strip"><span class="badge b-live">Live / Ready</span><span class="badge b-plan">Full EN | ಕನ್ನಡ Parity</span></div>
+        <div class="grid-3">
+          <div class="card"><h3>Role-Scoped Permissions</h3><p>Sensitive controls like platform settings, commission, receiving UPI, and role management stay strictly restricted to authorized admins.</p></div>
+          <div class="card"><h3>Audit Trail Visibility</h3><p>Key changes — including settings edits, approvals, and payment verifications — remain recorded so town leads can review who changed what and when.</p></div>
+          <div class="card"><h3>English &amp; Kannada Switch</h3><p>Navigation, settings forms, validation messages, and status labels work cleanly in both languages on mobile and desktop.</p></div>
+        </div>
+        <div class="sec-nav">
+          <span></span>
+          <a href="#a-stores-plans">2. Stores & Plans &rarr;</a>
+        </div>
+      </section>
+    
+
+      <section class="section" id="a-stores-plans">
+        <div class="section-head">
+          <span class="section-num">2</span>
+          <div>
+            <h2>Store Onboarding & Plan Management</h2>
+            <p class="section-sub">Reviewing new shop applications and managing canonical tiers.</p>
+          </div>
+        </div>
+        
+        <div class="grid-2">
+          <div class="card"><h3>Review &amp; Activate New Stores</h3><p>Verify shop identity, address/map link, opening hours, and UPI setup before marking a store live. Approve pending profile updates cleanly without breaking live orders.</p></div>
+          <div class="card"><h3>Manage Starter, Growth &amp; Power</h3><p>Keep pricing, item limits, and feature toggles aligned on the 3 canonical plans (Starter ₹0/365d, Growth ₹399/30d, Power ₹599/30d). Apply temporary grace overrides only when needed.</p></div>
+        </div>
+        <div class="sec-nav">
+          <a href="#a-roles">&larr; 1. Roles & Access</a>
+          <a href="#a-rules-payments">3. Rules & Payments &rarr;</a>
+        </div>
+      </section>
+    
+
+      <section class="section" id="a-rules-payments">
+        <div class="section-head">
+          <span class="section-num">3</span>
+          <div>
+            <h2>Business Rules, Commission & Payments</h2>
+            <p class="section-sub">Adjust commercial policies safely with strict validation guardrails.</p>
+          </div>
+        </div>
+        
+        <div class="flist">
+          <div class="fitem"><div class="fitem-head"><h3>Commission Rate (0% Default)</h3><span class="badge b-live">Validated 0–20%</span></div><p>Strictly defaults to <strong>0%</strong>. Any adjustment requires authorized admin confirmation and immediately displays cleanly across billing views.</p></div>
+          <div class="fitem"><div class="fitem-head"><h3>Payment Grace Days</h3><span class="badge b-live">Validated 1–30d</span></div><p>Controls how many days sellers get before dues pause new orders (default 3 days). Keeps payment reminders fair and predictable.</p></div>
+          <div class="fitem"><div class="fitem-head"><h3>Receiving UPI &amp; Seller Proofs</h3><span class="badge b-live">Live / Ready</span></div><p>Update HyloDirect's official receiving UPI/QR for dues or plan upgrades, and verify incoming 12-digit payment reference submissions cleanly.</p></div>
+          <div class="fitem"><div class="fitem-head"><h3>Referral Rules</h3><span class="badge b-live">Live / Ready</span></div><p>Tune referral minimum orders, caps, and reward validity while keeping seller dues offsets accurate and non-duplicated.</p></div>
+        </div>
+        <div class="sec-nav">
+          <a href="#a-stores-plans">&larr; 2. Stores & Plans</a>
+          <a href="#a-discovery">4. Discovery &rarr;</a>
+        </div>
+      </section>
+    
+
+      <section class="section" id="a-discovery">
+        <div class="section-head">
+          <span class="section-num">4</span>
+          <div>
+            <h2>Discovery & Marketplace Controls</h2>
+            <p class="section-sub">Keep search results fair, relevant, and helpful for local buyers.</p>
+          </div>
+        </div>
+        
+        <div class="grid-2">
+          <div class="card"><h3>Price Comparison Marketplaces</h3><p>Toggle which major online marketplaces appear in buyer price comparisons (hide the trigger cleanly if none are enabled).</p></div>
+          <div class="card"><h3>Optional Plan Visibility Boost</h3><p>Capped visibility boost for Growth and Power stores — <strong>off by default</strong>. Never overrides closed/paused stores or pushes irrelevant shops above nearby open matches.</p></div>
+        </div>
+        <div class="sec-nav">
+          <a href="#a-rules-payments">&larr; 3. Rules & Payments</a>
+          <a href="#a-catalog">5. Catalog & Photos &rarr;</a>
+        </div>
+      </section>
+    
+
+      <section class="section" id="a-catalog">
+        <div class="section-head">
+          <span class="section-num">5</span>
+          <div>
+            <h2>Catalog & Photo Quality Operations</h2>
+            <p class="section-sub">Maintain crisp, trustworthy product imagery across every shelf.</p>
+          </div>
+        </div>
+        
+        <div class="grid-3">
+          <div class="card"><h3>Pending Photo Queue</h3><p>Review seller-submitted Front, Detail, and Back photos. Compare original vs enhanced studio shots; never alter back-label ingredients or FSSAI info.</p></div>
+          <div class="card"><h3>Cleanup &amp; Duplicate Control</h3><p>Keep duplicate entries, test items, and placeholder images under control before launching a new town. Always review dry-run summaries before applying cleanups.</p></div>
+          <div class="card"><h3>Cloud Photo Readiness</h3><p>Verify that local product photos and any legacy inline images are cleanly migrated to fast cloud delivery so pages load reliably on mobile data.</p></div>
+        </div>
+        <div class="sec-nav">
+          <a href="#a-discovery">&larr; 4. Discovery</a>
+          <a href="#a-town-hub">6. Town Hub Ops &rarr;</a>
+        </div>
+      </section>
+    
+
+      <section class="section" id="a-town-hub">
+        <div class="section-head">
+          <span class="section-num">6</span>
+          <div>
+            <h2>Town Hub Curation & Moderation</h2>
+            <p class="section-sub">Keep community feeds trustworthy, timely, and free of spam.</p>
+          </div>
+        </div>
+        
+        <div class="grid-2">
+          <div class="card"><h3>Verified Notices &amp; Urgent Alerts</h3><p>Publish official "Today in Town" updates with category label, clear source/time stamp, and optional local sponsor credit. Approve urgent blood-donor and lost-and-found alerts promptly.</p></div>
+          <div class="card"><h3>Flagged Queue &amp; Pinned Requests</h3><p>Listings reported by 3+ unique users automatically pause for review. Restore legitimate posts or archive violations. Approve 7-day pinned listing requests after verifying payment.</p></div>
+        </div>
+        <div class="sec-nav">
+          <a href="#a-catalog">&larr; 5. Catalog & Photos</a>
+          <a href="#a-gyms-events">7. Gyms & Events &rarr;</a>
+        </div>
+      </section>
+    
+
+      <section class="section" id="a-gyms-events">
+        <div class="section-head">
+          <span class="section-num">7</span>
+          <div>
+            <h2>Gyms, Events & Local Directory Oversight</h2>
+            <p class="section-sub">Support local fitness and event partners smoothly.</p>
+          </div>
+        </div>
+        
+        <div class="card"><p>Approve new gym profiles, confirm batch timings and contact links, monitor free trial pass activity, and handle any reported directory listings or expired event notices using the same calm moderation queue.</p></div>
+        <div class="sec-nav">
+          <a href="#a-town-hub">&larr; 6. Town Hub Ops</a>
+          <a href="#a-tickets">8. Support & Escrow &rarr;</a>
+        </div>
+      </section>
+    
+
+      <section class="section" id="a-tickets">
+        <div class="section-head">
+          <span class="section-num">8</span>
+          <div>
+            <h2>Support Tickets, Disputes & Grievance Handling</h2>
+            <p class="section-sub">Consistent, polite escalation paths for shoppers and shopkeepers.</p>
+          </div>
+        </div>
+        
+        <div class="grid-2">
+          <div class="card"><h3>Order &amp; Shop Support</h3><p>Triage customer and seller tickets promptly — check order status, pickup handover confirmation, payment proof, and substitute history before resolving.</p></div>
+          <div class="card"><h3>Grievance Redressal</h3><p>Escalate privacy, account-deletion, or unauthorized listing claims to the Grievance Officer within published response timelines.</p></div>
+        </div>
+        <div class="sec-nav">
+          <a href="#a-gyms-events">&larr; 7. Gyms & Events</a>
+          <a href="#a-ops-checklist">9. Ops Checklist &rarr;</a>
+        </div>
+      </section>
+    
+
+      <section class="section" id="a-ops-checklist">
+        <div class="section-head">
+          <span class="section-num">9</span>
+          <div>
+            <h2>Ops Checklist & Pre-Launch Pending Tracker</h2>
+            <p class="section-sub">Rhythm for daily, weekly, and pre-launch operational readiness.</p>
+          </div>
+        </div>
+        
+        <div class="grid-2">
+          <div class="card">
+            <h3>Recurring Admin Rhythm</h3>
+            <ul class="clist">
+              <li><strong>Daily:</strong> Review new store approvals, pending payment proofs, flagged Town Hub posts, urgent alerts, and open support tickets.</li>
+              <li><strong>Weekly:</strong> Audit pending studio photo submissions, check catalog placeholders, and review store ratings trends.</li>
+              <li><strong>Monthly:</strong> Review commission/grace rules, plan quotas, and backup health with town leadership.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Honest Pre-Launch Pending Items</h3>
+            <ul class="clist">
+              <li><span class="badge b-next">Pending Setup</span> Run final batch upload of local product photos to cloud storage.</li>
+              <li><span class="badge b-next">Pending Setup</span> Apply final test-item cleanup and replace 3 placeholder product images.</li>
+              <li><span class="badge b-next">Pending Setup</span> Finalize production environment settings, legal office placeholders, and automated backup policy.</li>
+              <li><span class="badge b-next">Pending Setup</span> Complete real-device mobile QA sign-off and publish flagged Town Hub / Fitness database rules.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="sec-nav">
+          <a href="#a-tickets">&larr; 8. Support & Escrow</a>
+          <span></span>
+        </div>
+      </section>
+    
+
+      <footer class="doc-footer">
+        <div class="logo-lockup">
+          <span class="logo-badge-sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" width="22" height="22" aria-hidden="true">
+  <path d="M32 6C19.85 6 10 15.65 10 27.55C10 38.2 21.8 49.4 29.9 56.6C31.1 57.65 32.9 57.65 34.1 56.6C42.2 49.4 54 38.2 54 27.55C54 15.65 44.15 6 32 6Z" fill="#1E3A8A"/>
+  <circle cx="32" cy="27" r="14.5" fill="#FFFFFF"/>
+  <path d="M21 25.5L23.5 19.5H40.5L43 25.5C43 27.4 41.5 28.8 39.7 28.8C38.4 28.8 37.3 28 36.8 26.9C36.3 28 35.2 28.8 33.9 28.8C32.9 28.8 32.3 28.3 32 27.7C31.7 28.3 31.1 28.8 30.1 28.8C28.8 28.8 27.7 28 27.2 26.9C26.7 28 25.6 28.8 24.3 28.8C22.5 28.8 21 27.4 21 25.5Z" fill="#1E3A8A"/>
+  <path d="M27.3 19.5L26.2 25.5H29.4L29.9 19.5H27.3ZM34.1 19.5L34.6 25.5H37.8L36.7 19.5H34.1Z" fill="#FFFFFF"/>
+  <path d="M23.5 28.8V36.5H40.5V28.8H38V34.2H26V28.8H23.5Z" fill="#1E3A8A"/>
+  <path d="M17.5 41.5C12.2 44.8 14.5 52.8 28.5 51.6C37.8 50.8 46.2 46.5 51.5 41.2" stroke="#F59E0B" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M46.2 38.2L55.2 37.4L52.6 46.2L46.2 38.2Z" fill="#F59E0B"/>
+</svg></span>
+          <div>
+            <strong style="color:var(--navy);">HyloDirect</strong> — Bloomlite Technologies (OPC) Private Limited<br />
+            <span>Your Town's Marketplace — Delivered or Picked Up</span>
+          </div>
+        </div>
+        <div class="tabular" style="text-align:right;">
+          Snapshot: <strong>f47df01</strong> · December 2026<br />
+          English &amp; Kannada: 1,763 matched labels · Starter / Growth / Power
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <button type="button" id="backTop" class="back-top" aria-label="Back to top">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+  </button>
+
+  <script>
+  (function () {
+    const sections = Array.from(document.querySelectorAll('section.section[id]'));
+    const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+    const mobileLinks = Array.from(document.querySelectorAll('.mobile-jump a'));
+    const searchInput = document.getElementById('tocSearch');
+    const noResults = document.getElementById('noResults');
+    const backTop = document.getElementById('backTop');
+
+    function setActive(id) {
+      tocLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id));
+      mobileLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id));
+    }
+
+    if ('IntersectionObserver' in window && sections.length) {
+      const obs = new IntersectionObserver((entries) => {
+        const visible = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]) setActive(visible[0].target.id);
+      }, { rootMargin: '-20% 0px -65% 0px', threshold: 0.01 });
+      sections.forEach(s => obs.observe(s));
+    }
+
+    if (searchInput) {
+      searchInput.addEventListener('input', () => {
+        const q = searchInput.value.trim().toLowerCase();
+        let shown = 0;
+        sections.forEach(sec => {
+          const match = !q || sec.textContent.toLowerCase().includes(q);
+          sec.classList.toggle('hidden-by-filter', !match);
+          const link = tocLinks.find(a => a.getAttribute('href') === '#' + sec.id);
+          if (link) link.style.display = match ? '' : 'none';
+          if (match) shown++;
+        });
+        if (noResults) noResults.style.display = shown === 0 ? 'block' : 'none';
+      });
+    }
+
+    if (backTop) {
+      window.addEventListener('scroll', () => {
+        backTop.classList.toggle('visible', window.scrollY > 360);
+      }, { passive: true });
+      backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    }
+  })();
+</script>
+</body>
+</html>
