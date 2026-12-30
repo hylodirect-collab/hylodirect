@@ -16,6 +16,7 @@ import {
   type ServiceBusiness,
 } from '@/lib/fitness/types';
 import { validateFitnessMemberPayload } from '@/lib/fitness/validation';
+import { notifyFitnessMemberEvent } from '@/lib/notifications/membership-alerts.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -152,6 +153,14 @@ export async function POST(req: NextRequest) {
     } else {
       await memberRef.set(record);
     }
+
+    // Fire fail-soft FCM push (+ in-app mirror) immediately after write succeeds.
+    await notifyFitnessMemberEvent({
+      event: 'activated',
+      member: record,
+      gymName: biz.name,
+      gymNameKn: biz.nameKn,
+    });
 
     return NextResponse.json({ ok: true, member: record }, { status: 201 });
   } catch (error) {

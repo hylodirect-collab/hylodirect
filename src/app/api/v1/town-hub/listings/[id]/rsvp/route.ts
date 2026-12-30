@@ -9,6 +9,7 @@ import {
   type TownListing,
 } from '@/lib/town-hub/types';
 import { isListingExpired } from '@/lib/town-hub/store.server';
+import { notifyEventRsvpChange } from '@/lib/notifications/membership-alerts.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -73,7 +74,12 @@ export async function POST(
         updatedAt: nowIso,
       });
 
-      return { kind: 'created' as const, passCode, rsvpCount: nextCount };
+      return {
+        kind: 'created' as const,
+        passCode,
+        rsvpCount: nextCount,
+        eventTitle: String(listing.title || ''),
+      };
     });
 
     if (outcome.kind === 'not_found') {
@@ -90,6 +96,16 @@ export async function POST(
         { error: 'This event has ended.', code: 'EVENT_ENDED' },
         { status: 400 }
       );
+    }
+
+    if (outcome.kind === 'created') {
+      await notifyEventRsvpChange({
+        event: 'confirmed',
+        uid: identity.uid,
+        eventId: cleanId,
+        eventTitle: outcome.eventTitle,
+        passCode: outcome.passCode,
+      });
     }
 
     return NextResponse.json({
@@ -143,7 +159,7 @@ export async function DELETE(
         return { kind: 'not_found' as const };
       }
 
-      const listing = listingSnap.data() as { rsvpCount?: number };
+      const listing = listingSnap.data() as { rsvpCount?: number; title?: string };
       const currentCount = Math.max(0, Number(listing.rsvpCount || 0));
 
       if (!rsvpSnap.exists) {
@@ -157,11 +173,24 @@ export async function DELETE(
         updatedAt: new Date().toISOString(),
       });
 
-      return { kind: 'removed' as const, rsvpCount: nextCount };
+      return {
+        kind: 'removed' as const,
+        rsvpCount: nextCount,
+        eventTitle: String(listing.title || ''),
+      };
     });
 
     if (outcome.kind === 'not_found') {
       return NextResponse.json({ error: 'Event not found.', code: 'NOT_FOUND' }, { status: 404 });
+    }
+
+    if (outcome.kind === 'removed') {
+      await notifyEventRsvpChange({
+        event: 'cancelled',
+        uid: identity.uid,
+        eventId: cleanId,
+        eventTitle: outcome.eventTitle,
+      });
     }
 
     return NextResponse.json({

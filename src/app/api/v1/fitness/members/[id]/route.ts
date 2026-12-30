@@ -16,6 +16,7 @@ import {
   inferMonthsFromPlanLabel,
   isValidYmdDate,
 } from '@/lib/fitness/validation';
+import { notifyFitnessMemberEvent } from '@/lib/notifications/membership-alerts.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -94,9 +95,29 @@ export async function PATCH(
     }
 
     await memberRef.update(patch);
+    const updatedMember = { ...current, ...patch } as FitnessMember;
+
+    // Fire fail-soft push strictly on meaningful status/expiry transitions (never on 'remind' or no-ops).
+    if (action === 'pause' && current.status !== 'paused') {
+      await notifyFitnessMemberEvent({ event: 'paused', member: updatedMember });
+    } else if (
+      action === 'resume' &&
+      current.status === 'paused' &&
+      updatedMember.status === 'active'
+    ) {
+      await notifyFitnessMemberEvent({ event: 'resumed', member: updatedMember });
+    } else if (
+      action === 'renew' &&
+      (updatedMember.expiryDate !== current.expiryDate ||
+        current.status !== 'active' ||
+        updatedMember.planLabel !== current.planLabel)
+    ) {
+      await notifyFitnessMemberEvent({ event: 'renewed', member: updatedMember });
+    }
+
     return NextResponse.json({
       ok: true,
-      member: { ...current, ...patch } as FitnessMember,
+      member: updatedMember,
     });
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {
@@ -140,6 +161,7 @@ export async function DELETE(
     }
 
     await memberRef.delete();
+    await notifyFitnessMemberEvent({ event: 'cancelled', member: current });
     return NextResponse.json({ ok: true });
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {

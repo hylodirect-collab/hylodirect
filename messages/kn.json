@@ -1339,5 +1339,21 @@
     "signOut": "ಸೈನ್ ಔಟ್",
     "editProfile": "ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ",
     "accountTitle": "ಖಾತೆ"
+  },
+  "pushAlerts": {
+    "gymActivatedTitle": "ಸದಸ್ಯತ್ವ ಸಕ್ರಿಯಗೊಂಡಿದೆ",
+    "gymActivatedBody": "{gymName} ನಲ್ಲಿ ನಿಮ್ಮ {plan} ಸದಸ್ಯತ್ವ {expiryDate} ವರೆಗೆ ಸಕ್ರಿಯವಾಗಿದೆ.",
+    "gymRenewedTitle": "ಸದಸ್ಯತ್ವ ನವೀಕರಿಸಲಾಗಿದೆ",
+    "gymRenewedBody": "{gymName} ನಲ್ಲಿ ನಿಮ್ಮ {plan} ಸದಸ್ಯತ್ವ {expiryDate} ವರೆಗೆ ವಿಸ್ತರಿಸಲಾಗಿದೆ.",
+    "gymPausedTitle": "ಸದಸ್ಯತ್ವ ತಡೆಹಿಡಿಯಲಾಗಿದೆ",
+    "gymPausedBody": "{gymName} ನಲ್ಲಿ ನಿಮ್ಮ ಸದಸ್ಯತ್ವವನ್ನು ಜಿಮ್ ಮಾಲೀಕರು ತಾತ್ಕಾಲಿಕವಾಗಿ ತಡೆಹಿಡಿದಿದ್ದಾರೆ.",
+    "gymResumedTitle": "ಸದಸ್ಯತ್ವ ಪುನಃ ಆರಂಭವಾಗಿದೆ",
+    "gymResumedBody": "{gymName} ನಲ್ಲಿ ನಿಮ್ಮ ಸದಸ್ಯತ್ವ {expiryDate} ವರೆಗೆ ಮತ್ತೆ ಸಕ್ರಿಯವಾಗಿದೆ.",
+    "gymCancelledTitle": "ಸದಸ್ಯತ್ವ ರದ್ದಾಗಿದೆ",
+    "gymCancelledBody": "{gymName} ನಲ್ಲಿ ನಿಮ್ಮ ಸದಸ್ಯತ್ವ ದಾಖಲೆಯನ್ನು ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ.",
+    "rsvpConfirmedTitle": "ಕಾರ್ಯಕ್ರಮ RSVP ದೃಢೀಕರಿಸಲಾಗಿದೆ",
+    "rsvpConfirmedBody": "{eventTitle} ಕಾರ್ಯಕ್ರಮಕ್ಕಾಗಿ ನಿಮ್ಮ ಪಾಸ್ ಸಿದ್ಧವಾಗಿದೆ. ಕೋಡ್: {passCode}.",
+    "rsvpCancelledTitle": "ಕಾರ್ಯಕ್ರಮ RSVP ರದ್ದಾಗಿದೆ",
+    "rsvpCancelledBody": "{eventTitle} ಕಾರ್ಯಕ್ರಮದ ನಿಮ್ಮ RSVP ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ."
   }
 }

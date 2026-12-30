@@ -1339,5 +1339,21 @@
     "signOut": "Sign Out",
     "editProfile": "Edit profile",
     "accountTitle": "Account"
+  },
+  "pushAlerts": {
+    "gymActivatedTitle": "Membership activated",
+    "gymActivatedBody": "Your {plan} membership at {gymName} is active until {expiryDate}.",
+    "gymRenewedTitle": "Membership renewed",
+    "gymRenewedBody": "Your {plan} membership at {gymName} is extended until {expiryDate}.",
+    "gymPausedTitle": "Membership paused",
+    "gymPausedBody": "Your membership at {gymName} has been paused by the gym owner.",
+    "gymResumedTitle": "Membership resumed",
+    "gymResumedBody": "Your membership at {gymName} is active again until {expiryDate}.",
+    "gymCancelledTitle": "Membership cancelled",
+    "gymCancelledBody": "Your membership record at {gymName} has been cancelled.",
+    "rsvpConfirmedTitle": "Event RSVP confirmed",
+    "rsvpConfirmedBody": "Your pass for {eventTitle} is ready. Code: {passCode}.",
+    "rsvpCancelledTitle": "Event RSVP cancelled",
+    "rsvpCancelledBody": "Your RSVP for {eventTitle} has been cancelled."
   }
 }
