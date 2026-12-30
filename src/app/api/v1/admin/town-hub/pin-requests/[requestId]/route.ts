@@ -4,6 +4,7 @@ import {
   requireAdminRole,
   requireApiIdentity,
 } from '@/lib/api/auth';
+import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
 import {
   TOWN_HUB_PIN_DAYS,
@@ -23,6 +24,11 @@ export async function PATCH(
   try {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
+    await requireAdminModulePermission(
+      identity,
+      'canModerateTownHub',
+      'You do not have permission to moderate Town Hub pin requests.'
+    );
 
     const { requestId } = await context.params;
     const cleanId = (requestId || '').trim();

@@ -6,6 +6,7 @@ import {
   requireCustomerRole,
   requireStoreOwnerRole,
 } from '@/lib/api/auth';
+import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { getOrderDisplayNumber } from '@/lib/orders/order-queue';
 import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
@@ -70,6 +71,11 @@ export async function GET(req: NextRequest) {
 
     if (portal === 'admin') {
       requireAdminRole(identity);
+      await requireAdminModulePermission(
+        identity,
+        'canManageTickets',
+        'You do not have permission to manage support tickets.'
+      );
       const snap = storeIdFilter
         ? await adminDb
             .collection('tickets')

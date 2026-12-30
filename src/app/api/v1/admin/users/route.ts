@@ -133,8 +133,12 @@ export async function POST(req: NextRequest) {
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
     const phoneInput = typeof body.phone === 'string' ? body.phone.trim() : '';
     const e164Phone = phoneInput ? normalizeE164Phone(phoneInput) : null;
-    const cityId = sanitizeSafeText(body.cityId || 'shiggaon', 40).toLowerCase() || 'shiggaon';
+    const cityId = sanitizeSafeText(body.cityId, 40).toLowerCase();
     const initialFlagged = body.initialStatus === 'flagged';
+
+    if (accountType === 'vendor' && !cityId) {
+      return NextResponse.json({ error: 'Town / city ID is required for store owners.' }, { status: 400 });
+    }
 
     if (name.length < 2) {
       return NextResponse.json({ error: 'Name must be at least 2 characters.' }, { status: 400 });
@@ -175,7 +179,7 @@ export async function POST(req: NextRequest) {
       roles = sortRoles(['vendor', 'customer']);
       approvalStatus = body.autoApproveStore === false ? 'PENDING_APPROVAL' : 'APPROVED';
     } else if (accountType === 'subadmin') {
-      const requestedSub = resolveAdminSubRole('admin', String(body.adminRole || 'moderation_admin'));
+      const requestedSub = resolveAdminSubRole('admin', typeof body.adminRole === 'string' ? body.adminRole : null);
       if (requestedSub === 'super_admin' && callerSubRole !== 'super_admin') {
         return NextResponse.json(
           { error: 'Only an existing Super Admin can create another Super Admin.' },
@@ -198,7 +202,7 @@ export async function POST(req: NextRequest) {
     await adminAuth.setCustomUserClaims(createdAuth.uid, {
       role: primaryRole,
       roles,
-      ...(adminRole ? { adminRole } : {}),
+      ...(adminRole ? { adminRole, isAdmin: true, permVersion: 1 } : {}),
       approvalStatus,
     });
 
@@ -212,7 +216,15 @@ export async function POST(req: NextRequest) {
       cityId,
       role: primaryRole,
       roles,
-      ...(adminRole ? { adminRole } : {}),
+      ...(adminRole
+        ? {
+            adminRole,
+            adminStatus: 'active',
+            assignedTownIds: 'all',
+            permissionOverrides: {},
+            permVersion: 1,
+          }
+        : {}),
       approvalStatus,
       isFlagged: initialFlagged,
       ...(initialFlagged ? { flagReason: 'Flagged on provisioning' } : {}),
@@ -229,7 +241,8 @@ export async function POST(req: NextRequest) {
       const storeNameEn = sanitizeSafeText(body.storeNameEn, 80) || `${name}'s Store`;
       const storeNameKn = sanitizeSafeText(body.storeNameKn, 80) || storeNameEn;
       const storeCategory = sanitizeSafeText(body.storeCategory, 60) || 'Grocery & Kirana';
-      const addressLine = sanitizeSafeText(body.addressLine, 140) || 'Shiggaon Market Road';
+      const addressLine = sanitizeSafeText(body.addressLine, 140);
+      const rawPin = typeof body.pincode === 'string' ? body.pincode.replace(/\D/g, '').slice(0, 6) : '';
       const upiId = sanitizeSafeText(body.upiId, 80);
       const isApproved = body.autoApproveStore !== false;
       createdStoreId = createdAuth.uid;
@@ -243,7 +256,7 @@ export async function POST(req: NextRequest) {
         phone: e164Phone || '',
         upiId,
         cityId,
-        pincodes: ['581205'],
+        pincodes: rawPin ? [rawPin] : [],
         isOpen: true,
         isActive: true,
         isApproved,
@@ -289,7 +302,9 @@ export async function POST(req: NextRequest) {
 
     revalidateCacheTags([
       CACHE_TAGS.ADMIN_OVERVIEW,
-      ...(createdStoreId ? [CACHE_TAGS.STORES, CACHE_TAGS.CITY_CATALOG, cityCatalogTag(cityId)] : []),
+      ...(createdStoreId
+        ? [CACHE_TAGS.STORES, CACHE_TAGS.CITY_CATALOG, ...(cityId ? [cityCatalogTag(cityId)] : [])]
+        : []),
     ]);
 
     return NextResponse.json(

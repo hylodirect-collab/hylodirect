@@ -14,7 +14,7 @@ async function requirePaymentAdmin(req: NextRequest) {
   const identity = await requireApiIdentity(req);
   requireAdminRole(identity);
   const { subRole, permissions } = await getCallerAdminPermissions(identity);
-  if (!permissions.canManageSettings && !permissions.canApproveStores) {
+  if (!permissions.canReviewPayments) {
     throw new ApiAuthenticationError(
       `Your admin role (${subRole}) does not have permission to review seller payments.`,
       403,

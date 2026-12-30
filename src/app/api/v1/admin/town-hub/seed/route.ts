@@ -4,6 +4,7 @@ import {
   requireAdminRole,
   requireApiIdentity,
 } from '@/lib/api/auth';
+import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { invalidateTownHubCache } from '@/lib/town-hub/store.server';
 import { resolveEffectivePlan, type StorePlanLike } from '@/lib/plans/entitlements';
@@ -73,6 +74,11 @@ export async function POST(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
+    await requireAdminModulePermission(
+      identity,
+      'canModerateTownHub',
+      'You do not have permission to seed Town Hub data.'
+    );
 
     const body = (await req.json().catch(() => ({}))) as {
       townId?: unknown;
@@ -606,6 +612,11 @@ export async function DELETE(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
+    await requireAdminModulePermission(
+      identity,
+      'canModerateTownHub',
+      'You do not have permission to delete seeded Town Hub data.'
+    );
 
     const rawTownId = req.nextUrl.searchParams.get('townId') || '';
     if (!isValidTownId(rawTownId)) {

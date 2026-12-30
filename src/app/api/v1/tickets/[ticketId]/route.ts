@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, getIdentityRoles, requireApiIdentity } from '@/lib/api/auth';
+import { getCallerAdminPermissions } from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
 import type { SupportTicket, TicketMessage, TicketSenderRole, TicketStatus } from '@/types/ticket';
@@ -22,14 +23,23 @@ export async function GET(
 
     const ticket = { ...(snap.data() as Omit<SupportTicket, 'id'>), id: snap.id };
     const roles = getIdentityRoles(identity);
-    const isAdmin = roles.includes('admin');
+    const isAdminClaim = roles.includes('admin');
     const isCustomer = ticket.customerId === identity.uid;
     const isSeller =
       roles.includes('vendor') &&
       (ticket.storeOwnerUid === identity.uid || ticket.storeId === identity.uid);
 
-    if (!isAdmin && !isCustomer && !isSeller) {
-      return NextResponse.json({ error: 'Forbidden.' }, { status: 403 });
+    if (!isCustomer && !isSeller) {
+      if (!isAdminClaim) {
+        return NextResponse.json({ error: 'Forbidden.' }, { status: 403 });
+      }
+      const caller = await getCallerAdminPermissions(identity);
+      if (!caller.permissions.canManageTickets) {
+        return NextResponse.json(
+          { error: 'You do not have permission to view support tickets.' },
+          { status: 403 }
+        );
+      }
     }
 
     return NextResponse.json({ ticket });
@@ -68,7 +78,12 @@ export async function PATCH(
       typeof body.resolutionNote === 'string' ? body.resolutionNote.trim().slice(0, 500) : '';
 
     const roles = getIdentityRoles(identity);
-    const isAdmin = roles.includes('admin');
+    const isAdminClaim = roles.includes('admin');
+    let isAdmin = false;
+    if (isAdminClaim) {
+      const caller = await getCallerAdminPermissions(identity);
+      isAdmin = caller.permissions.canManageTickets;
+    }
     const ticketRef = adminDb.collection('tickets').doc(ticketId);
     const nowIso = new Date().toISOString();
 

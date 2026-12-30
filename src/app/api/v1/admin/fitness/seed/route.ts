@@ -4,6 +4,7 @@ import {
   requireAdminRole,
   requireApiIdentity,
 } from '@/lib/api/auth';
+import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { invalidateFitnessCache } from '@/lib/fitness/store.server';
 import {
@@ -22,6 +23,11 @@ export async function POST(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
+    await requireAdminModulePermission(
+      identity,
+      'canManageFitness',
+      'You do not have permission to manage Fitness & Gyms.'
+    );
 
     const body = (await req.json().catch(() => ({}))) as {
       townId?: unknown;
@@ -147,6 +153,11 @@ export async function DELETE(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
+    await requireAdminModulePermission(
+      identity,
+      'canManageFitness',
+      'You do not have permission to delete seeded Fitness & Gyms data.'
+    );
 
     const rawTownId = req.nextUrl.searchParams.get('townId') || '';
     if (!isValidTownId(rawTownId)) {

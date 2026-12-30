@@ -49,6 +49,7 @@ import { TestDataSeederBar } from '@/components/admin/TestDataSeederBar';
 import { TrashManager } from '@/components/admin/TrashManager';
 import { TicketsBoard } from '@/components/tickets/TicketsBoard';
 import { AdminSectionErrorBoundary } from '@/components/admin/AdminSectionErrorBoundary';
+import { AdminPermissionsManager } from '@/components/admin/AdminPermissionsManager';
 import { UserManagementManager } from '@/components/admin/UserManagementManager';
 import { NotificationAnalyticsManager } from '@/components/admin/NotificationAnalyticsManager';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
@@ -60,7 +61,7 @@ import { NotificationPreferencesPanel } from '@/components/common/NotificationPr
 import { NotificationsBellDrawer } from '@/components/common/NotificationsBellDrawer';
 import { RoleExperienceSwitcher } from '@/components/common/RoleExperienceSwitcher';
 import { apiFetch } from '@/lib/api/client';
-import { ADMIN_ROLE_LABELS, getAdminModulePermissions, type AdminModulePermissions } from '@/lib/auth/promo-rbac';
+import { ADMIN_ROLE_LABELS, ALL_FALSE_ADMIN_PERMISSIONS, type AdminModulePermissions } from '@/lib/auth/promo-rbac';
 import type { AdminSubRole } from '@/types/promotional-offers';
 
 type MoreSubView =
@@ -160,10 +161,11 @@ export default function AdminDashboardPage() {
   const [refreshSignal, setRefreshSignal] = useState(0);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const [callerSubRole, setCallerSubRole] = useState<AdminSubRole>('super_admin');
-  const [permissions, setPermissions] = useState<AdminModulePermissions>(() =>
-    getAdminModulePermissions('super_admin')
-  );
+  const [callerSubRole, setCallerSubRole] = useState<AdminSubRole | null>(null);
+  const [permissions, setPermissions] = useState<AdminModulePermissions>(() => ({
+    ...ALL_FALSE_ADMIN_PERMISSIONS,
+  }));
+  const [usersSubTab, setUsersSubTab] = useState<'permissions' | 'accounts'>('accounts');
 
   const [metrics, setMetrics] = useState<AdminMetrics>({
     totalCities: 0,
@@ -308,7 +310,7 @@ export default function AdminDashboardPage() {
     return false;
   }, true);
 
-  if (metricsLoading) {
+  if (metricsLoading || (!callerSubRole && !metricsError)) {
     return <HyloAdminSkeleton />;
   }
 
@@ -374,7 +376,7 @@ export default function AdminDashboardPage() {
       subtitle: 'Verified civic notices & alerts',
       icon: Megaphone,
       iconCls: 'bg-info-surface text-brand dark:text-info',
-      allowed: permissions.canManageSettings || permissions.canApproveStores,
+      allowed: permissions.canModerateTownHub || callerSubRole === 'analyst',
     },
     {
       id: 'reviews',
@@ -398,7 +400,7 @@ export default function AdminDashboardPage() {
       subtitle: `${metrics.pendingSellerPaymentsCount ?? 0} awaiting UTR review`,
       icon: Wallet,
       iconCls: 'bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300',
-      allowed: permissions.canManageSettings || permissions.canApproveStores || callerSubRole === 'analyst',
+      allowed: permissions.canReviewPayments || callerSubRole === 'analyst',
     },
     {
       id: 'merch',
@@ -422,7 +424,7 @@ export default function AdminDashboardPage() {
       subtitle: 'Customer, seller & escalation queue',
       icon: LifeBuoy,
       iconCls: 'bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300',
-      allowed: permissions.canApproveStores || permissions.canManageSettings || callerSubRole === 'analyst',
+      allowed: permissions.canManageTickets || callerSubRole === 'analyst',
     },
     {
       id: 'audit',
@@ -460,7 +462,7 @@ export default function AdminDashboardPage() {
                   Hylo<span className="text-[#F59E0B]">Direct</span>
                 </h1>
                 <span className="shrink-0 rounded-full bg-[#1E3A8A]/10 dark:bg-blue-500/15 px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
-                  {ADMIN_ROLE_LABELS[callerSubRole] || callerSubRole}
+                  {callerSubRole ? ADMIN_ROLE_LABELS[callerSubRole] || callerSubRole : 'Restricted'}
                 </span>
               </div>
               <p className="hidden truncate text-xs font-medium text-slate-600 dark:text-slate-300 sm:block">
@@ -512,7 +514,7 @@ export default function AdminDashboardPage() {
                     </div>
                     <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#1E3A8A]/10 dark:bg-blue-500/15 px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
                       <ClipboardCheck className="h-3 w-3" />
-                      {ADMIN_ROLE_LABELS[callerSubRole] || callerSubRole}
+                      {callerSubRole ? ADMIN_ROLE_LABELS[callerSubRole] || callerSubRole : 'Restricted'}
                     </span>
                   </div>
 
@@ -814,7 +816,7 @@ export default function AdminDashboardPage() {
               <AdminPendingImagesQueue onDataChanged={handleDataUpdate} />
             ) : (
               <AdminPaymentsQueue
-                canReviewPayments={permissions.canManageSettings || permissions.canApproveStores}
+                canReviewPayments={permissions.canReviewPayments}
                 onDataChanged={handleDataUpdate}
               />
             )}
@@ -908,7 +910,43 @@ export default function AdminDashboardPage() {
             )}
 
             {moreSubView === 'leads' && <SellerLeadsManager onDataChanged={handleDataUpdate} />}
-            {moreSubView === 'users' && <UserManagementManager onDataChanged={handleDataUpdate} />}
+            {moreSubView === 'users' && (
+              <div className="space-y-3">
+                {callerSubRole === 'super_admin' && permissions.canManageUsers && (
+                  <div className="flex gap-2 rounded-2xl border border-line bg-surface p-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setUsersSubTab('permissions')}
+                      className={`min-h-[44px] flex-1 rounded-xl px-3 text-xs font-extrabold leading-[1.4] ${
+                        usersSubTab === 'permissions'
+                          ? 'bg-brand text-white'
+                          : 'text-ink-secondary hover:bg-surface-subtle'
+                      }`}
+                    >
+                      Admin Permissions
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setUsersSubTab('accounts')}
+                      className={`min-h-[44px] flex-1 rounded-xl px-3 text-xs font-extrabold leading-[1.4] ${
+                        usersSubTab === 'accounts'
+                          ? 'bg-brand text-white'
+                          : 'text-ink-secondary hover:bg-surface-subtle'
+                      }`}
+                    >
+                      Accounts & Provisioning
+                    </button>
+                  </div>
+                )}
+                {callerSubRole === 'super_admin' &&
+                permissions.canManageUsers &&
+                usersSubTab === 'permissions' ? (
+                  <AdminPermissionsManager onDataChanged={handleDataUpdate} />
+                ) : (
+                  <UserManagementManager onDataChanged={handleDataUpdate} />
+                )}
+              </div>
+            )}
             {moreSubView === 'master' && <MasterItemManager onDataChanged={handleDataUpdate} />}
             {moreSubView === 'categories' && <CategoriesManager />}
             {moreSubView === 'settings' && (
@@ -935,7 +973,7 @@ export default function AdminDashboardPage() {
             {moreSubView === 'growth' && <PlansAndReferralsManager />}
             {moreSubView === 'payments' && (
               <AdminPaymentsQueue
-                canReviewPayments={permissions.canManageSettings || permissions.canApproveStores}
+                canReviewPayments={permissions.canReviewPayments}
                 onDataChanged={handleDataUpdate}
               />
             )}

@@ -59,24 +59,44 @@ service cloud.firestore {
         request.resource.data.uid == resource.data.uid;
     }
 
+    function adminUserExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function getAdminUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdminNotSuspended() {
+      return !adminUserExists() ||
+        getAdminUserData().get('adminStatus', 'active') != 'suspended';
+    }
+
     function isAdmin() {
-      return isSignedIn() && (
-        ('admin' in request.auth.token && request.auth.token.admin == true) ||
-        ('role' in request.auth.token && request.auth.token.role == 'admin') ||
-        ('roles' in request.auth.token &&
-         request.auth.token.roles is list &&
-         'admin' in request.auth.token.roles) ||
-        (
-          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+      return isSignedIn() &&
+        isAdminNotSuspended() && (
+          ('admin' in request.auth.token && request.auth.token.admin == true) ||
+          ('role' in request.auth.token && request.auth.token.role == 'admin') ||
+          ('roles' in request.auth.token &&
+           request.auth.token.roles is list &&
+           'admin' in request.auth.token.roles) ||
           (
-            ('role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
-            ('roles' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles is list &&
-             'admin' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles)
+            adminUserExists() &&
+            (
+              ('role' in getAdminUserData() &&
+               getAdminUserData().role == 'admin') ||
+              ('roles' in getAdminUserData() &&
+               getAdminUserData().roles is list &&
+               'admin' in getAdminUserData().roles)
+            )
           )
-        )
-      );
+        );
+    }
+
+    function isActiveAdminWithRole(allowedRoles) {
+      return isAdmin() &&
+        adminUserExists() &&
+        getAdminUserData().get('adminRole', 'analyst') in allowedRoles;
     }
 
     function isTicketStoreOwner(data) {
@@ -350,7 +370,7 @@ service cloud.firestore {
       }
 
       allow read: if isSignedIn();
-      allow create, update: if isAdmin() && isValidPlanConfig(docId, request.resource.data);
+      allow create, update: if isActiveAdminWithRole(['super_admin', 'settings_admin']) && isValidPlanConfig(docId, request.resource.data);
       allow delete: if false;
     }
 
@@ -443,7 +463,7 @@ service cloud.firestore {
         isValidTicket(request.resource.data) &&
         (
           (
-            isAdmin() &&
+            isActiveAdminWithRole(['super_admin', 'store_ops_admin', 'settings_admin', 'approver']) &&
             areImmutableFieldsUnchanged(['id', 'customerId', 'orderId', 'storeId', 'createdAt'])
           ) ||
           (
@@ -649,7 +669,7 @@ service cloud.firestore {
       );
 
       allow create: if isValidFitnessMember(request.resource.data) && (
-        isAdmin() ||
+        isActiveAdminWithRole(['super_admin', 'store_ops_admin']) ||
         (
           isSignedIn() &&
           request.resource.data.ownerUid == request.auth.uid &&
@@ -661,7 +681,7 @@ service cloud.firestore {
         isValidFitnessMember(request.resource.data) &&
         areImmutableFieldsUnchanged(['businessId', 'townId', 'ownerUid', 'createdAt']) &&
         (
-          isAdmin() ||
+          isActiveAdminWithRole(['super_admin', 'store_ops_admin']) ||
           (
             isSignedIn() &&
             'ownerUid' in resource.data &&
@@ -670,7 +690,7 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if isAdmin() || (
+      allow delete: if isActiveAdminWithRole(['super_admin', 'store_ops_admin']) || (
         isSignedIn() &&
         resource != null &&
         'ownerUid' in resource.data &&
