@@ -21,7 +21,9 @@ import {
   Truck,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { FieldInfoTooltip } from '@/components/common/FieldInfoTooltip';
+import { isValidGoogleMapsUrl } from '@/lib/maps';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { ThemeModeSwitch } from '@/components/ui/glass-controls';
 import { NotificationPreferencesPanel } from '@/components/common/NotificationPreferencesPanel';
@@ -206,6 +208,7 @@ export function VendorStoreSettingsPanel({
 }: VendorStoreSettingsPanelProps) {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
+  const tMaps = useTranslations('maps');
   const router = useRouter();
   const isWizard = !store;
   const { config: publicConfig } = usePublicConfig();
@@ -1335,15 +1338,25 @@ export function VendorStoreSettingsPanel({
         />
       </div>
       <div>
-        <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
-          {isKn ? 'Google Maps ಲಿಂಕ್' : 'Google Maps Link'}
+        <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
+          <span>{tMaps('googleMapsLinkLabel')}</span>
+          <FieldInfoTooltip
+            text={tMaps('googleMapsLinkTooltip')}
+            ariaLabel={tMaps('googleMapsLinkLabel')}
+          />
         </label>
         <input
+          type="url"
           value={googleMapsUrl}
           onChange={(e) => setGoogleMapsUrl(e.target.value)}
-          placeholder="Maps URL"
-          className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-base sm:text-sm"
+          placeholder="https://maps.app.goo.gl/..."
+          className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 py-2 text-base sm:text-sm"
         />
+        {googleMapsUrl.trim() && !isValidGoogleMapsUrl(googleMapsUrl) && (
+          <p className="mt-1 text-xs font-medium leading-[1.45] text-danger">
+            {tMaps('googleMapsLinkInvalid')}
+          </p>
+        )}
       </div>
     </div>
   );

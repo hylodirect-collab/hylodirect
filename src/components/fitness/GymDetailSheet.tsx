@@ -37,6 +37,7 @@ export function GymDetailSheet({
 }: GymDetailSheetProps) {
   const isKn = locale === 'kn';
   const t = useTranslations('fitness');
+  const tMaps = useTranslations('maps');
 
   if (!gym) return null;
 
@@ -99,10 +100,23 @@ export function GymDetailSheet({
             )}
           </div>
           <div className="absolute right-3 bottom-3 left-3 text-white">
-            <p className="flex items-start gap-1.5 text-xs font-medium leading-[1.45] text-white/90">
-              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span>{gym.address || gym.landmark}</span>
-            </p>
+            {gym.mapsHref ? (
+              <a
+                href={gym.mapsHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={tMaps('openInGoogleMaps')}
+                className="inline-flex max-w-full items-start gap-1.5 text-xs font-medium leading-[1.45] text-white/95 underline decoration-white/50 underline-offset-2 hover:text-white"
+              >
+                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span className="truncate">{gym.address || gym.landmark}</span>
+              </a>
+            ) : (
+              <p className="flex items-start gap-1.5 text-xs font-medium leading-[1.45] text-white/90">
+                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span>{gym.address || gym.landmark}</span>
+              </p>
+            )}
           </div>
         </div>
 

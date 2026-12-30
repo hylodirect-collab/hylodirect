@@ -8,6 +8,7 @@ import {
   storeTag,
 } from '@/lib/cache/firestore-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
+import { isValidGoogleMapsUrl } from '@/lib/maps';
 import { notifyAdminsStoreEvent } from '@/lib/notifications/admin-alerts.server';
 import {
   isValidDisplayTemplate,
@@ -131,15 +132,31 @@ export async function PUT(req: NextRequest) {
       validatedSchedule?.enabled
         ? formatScheduleSummary(validatedSchedule, 'en')
         : '';
+    const liveData = existing.exists ? existing.data() || {} : {};
+    const existingPlace =
+      liveData.place && typeof liveData.place === 'object'
+        ? (liveData.place as Record<string, unknown>)
+        : {};
+    const rawMapsUrl =
+      typeof placeInput.googleMapsUrl === 'string' ? placeInput.googleMapsUrl.trim().slice(0, 500) : '';
+    if (rawMapsUrl && !isValidGoogleMapsUrl(rawMapsUrl)) {
+      return NextResponse.json(
+        {
+          error: 'Use a valid https:// Google Maps link (maps.app.goo.gl, google.com/maps, or maps.google.com).',
+          code: 'INVALID_MAPS_URL',
+        },
+        { status: 400 }
+      );
+    }
     const place = {
+      ...existingPlace,
       addressLine: typeof placeInput.addressLine === 'string' ? placeInput.addressLine.slice(0, 300) : '',
       landmark: typeof placeInput.landmark === 'string' ? placeInput.landmark.slice(0, 200) : '',
       openingHours:
         derivedHours ||
         (typeof placeInput.openingHours === 'string' ? placeInput.openingHours.slice(0, 100) : ''),
-      googleMapsUrl: typeof placeInput.googleMapsUrl === 'string' ? placeInput.googleMapsUrl.slice(0, 500) : '',
+      googleMapsUrl: rawMapsUrl,
     };
-    const liveData = existing.exists ? existing.data() || {} : {};
     const existingBank =
       liveData.bankDetails && typeof liveData.bankDetails === 'object'
         ? (liveData.bankDetails as Record<string, unknown>)

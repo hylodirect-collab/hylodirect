@@ -67,6 +67,7 @@ export interface PublicServiceBusiness extends Omit<ServiceBusiness, 'ownerUid'>
   phoneHref?: string;
   whatsappHref?: string;
   instagramHref?: string;
+  mapsHref?: string;
   canManage?: boolean;
   lowestMonthlyInr?: number | null;
 }

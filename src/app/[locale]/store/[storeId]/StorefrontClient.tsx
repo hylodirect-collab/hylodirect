@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   AlertCircle,
@@ -10,6 +10,7 @@ import {
   Clock,
   LayoutGrid,
   LayoutList,
+  MapPin,
   Minus,
   Plus,
   ShoppingBag,
@@ -25,6 +26,7 @@ import type { SellerOfferBanner, StoreBundle } from '@/types/phase4';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
+import { buildGoogleMapsUrl } from '@/lib/maps';
 import { HyloCategorySkeleton, HyloProductListingSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { useCart } from '@/components/customer/CartProvider';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
@@ -75,6 +77,7 @@ export default function StorefrontPage({
 }) {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
+  const tMaps = useTranslations('maps');
   const params = useParams<{ storeId: string }>();
   const storeId = params.storeId;
   const router = useRouter();
@@ -762,22 +765,74 @@ export default function StorefrontPage({
                 <h1 className="mt-0.5 truncate text-base font-bold leading-[1.45] text-ink sm:text-xl">
                   {storeDisplayName}
                 </h1>
-                <p className="truncate text-xs font-medium leading-[1.5] text-ink-secondary">
-                  {activeTheme.tagline || displayStore.place?.addressLine}
-                </p>
+                {(() => {
+                  const storeMapsUrl = buildGoogleMapsUrl({
+                    googleMapsUrl: displayStore.place?.googleMapsUrl,
+                    location: displayStore.place?.location,
+                    name: storeDisplayName,
+                    address: [displayStore.place?.addressLine, displayStore.place?.landmark]
+                      .filter(Boolean)
+                      .join(', '),
+                    townName: storeCityName,
+                  });
+                  const addressText = [displayStore.place?.addressLine, displayStore.place?.landmark]
+                    .filter(Boolean)
+                    .join(' · ');
+                  return (
+                    <div className="space-y-0.5">
+                      {activeTheme.tagline && (
+                        <p className="truncate text-xs font-medium leading-[1.5] text-ink-secondary">
+                          {activeTheme.tagline}
+                        </p>
+                      )}
+                      {addressText && (
+                        <a
+                          href={storeMapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={tMaps('openInGoogleMaps')}
+                          className="inline-flex max-w-full items-center gap-1 text-xs font-medium leading-[1.5] text-ink-secondary underline decoration-line-strong underline-offset-2 hover:text-brand dark:hover:text-info"
+                        >
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-brand dark:text-info" strokeWidth={1.75} aria-hidden="true" />
+                          <span className="truncate">{addressText}</span>
+                        </a>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
-            <ShareBloom
-              url={`/${locale}/store/${encodeURIComponent(displayStore.id)}`}
-              title={storeDisplayName}
-              text={
-                activeTheme.tagline ||
-                (isKn
-                  ? `HyloDirect ನಲ್ಲಿ ${storeDisplayName} ಸ್ಥಳೀಯ ಉತ್ಪನ್ನಗಳನ್ನು ನೋಡಿ.`
-                  : `Shop local products from ${storeDisplayName} on HyloDirect.`)
-              }
-              locale={locale}
-            />
+            <div className="flex shrink-0 items-center gap-1.5">
+              <a
+                href={buildGoogleMapsUrl({
+                  googleMapsUrl: displayStore.place?.googleMapsUrl,
+                  location: displayStore.place?.location,
+                  name: storeDisplayName,
+                  address: [displayStore.place?.addressLine, displayStore.place?.landmark]
+                    .filter(Boolean)
+                    .join(', '),
+                  townName: storeCityName,
+                })}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={tMaps('openInGoogleMaps')}
+                title={tMaps('directions')}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-brand transition duration-150 ease-out hover:bg-info-surface active:scale-[0.96] dark:text-info"
+              >
+                <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              </a>
+              <ShareBloom
+                url={`/${locale}/store/${encodeURIComponent(displayStore.id)}`}
+                title={storeDisplayName}
+                text={
+                  activeTheme.tagline ||
+                  (isKn
+                    ? `HyloDirect ನಲ್ಲಿ ${storeDisplayName} ಸ್ಥಳೀಯ ಉತ್ಪನ್ನಗಳನ್ನು ನೋಡಿ.`
+                    : `Shop local products from ${storeDisplayName} on HyloDirect.`)
+                }
+                locale={locale}
+              />
+            </div>
           </div>
 
           {!storeAvailability.isOpen && (

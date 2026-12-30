@@ -1,3 +1,4 @@
+import { buildGoogleMapsUrl } from '@/lib/maps';
 import type { DeliveryLocation } from '@/types/order';
 
 export const SHIGGAON_CENTER: Readonly<{ lat: number; lng: number }> = {
@@ -41,9 +42,10 @@ export function sanitizeDeliveryLocation(raw: unknown): DeliveryLocation | undef
 }
 
 export function buildGoogleMapsPinUrl(location: Pick<DeliveryLocation, 'lat' | 'lng'>): string {
-  const lat = Number(location.lat).toFixed(6);
-  const lng = Number(location.lng).toFixed(6);
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lng}`)}`;
+  return buildGoogleMapsUrl({
+    location: { lat: Number(location.lat), lng: Number(location.lng) },
+    name: '',
+  });
 }
 
 export function formatCoordinates(location: Pick<DeliveryLocation, 'lat' | 'lng'>): string {

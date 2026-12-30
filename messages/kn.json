@@ -1183,5 +1183,12 @@
     "planStarter": "ಸ್ಟಾರ್ಟರ್",
     "planGrowth": "ಗ್ರೋತ್",
     "planPower": "ಪವರ್"
+  },
+  "maps": {
+    "directions": "ಮಾರ್ಗ",
+    "openInGoogleMaps": "Google Maps ನಲ್ಲಿ ತೆರೆಯಿರಿ",
+    "googleMapsLinkLabel": "Google Maps ಲಿಂಕ್",
+    "googleMapsLinkTooltip": "ಪಿಕಪ್ ಗ್ರಾಹಕರು ನೇರವಾಗಿ ನ್ಯಾವಿಗೇಟ್ ಮಾಡಲು Google Maps ನ ಶೇರ್ ಲಿಂಕ್ ಅಂಟಿಸಿ",
+    "googleMapsLinkInvalid": "ಮಾನ್ಯವಾದ https:// Google Maps ಲಿಂಕ್ ಬಳಸಿ (maps.app.goo.gl, google.com/maps, ಅಥವಾ maps.google.com)."
   }
 }

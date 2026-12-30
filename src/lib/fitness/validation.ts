@@ -4,6 +4,7 @@ import {
   isValidTownId,
   normalizeIndianPhoneDigits,
 } from '@/lib/town-hub/validation';
+import { buildGoogleMapsUrl } from '@/lib/maps';
 import type {
   GymBatch,
   GymBatchGender,
@@ -193,6 +194,9 @@ export function buildGymContactLinks(input: {
   phone?: string;
   whatsapp?: string;
   instagram?: string;
+  address?: string;
+  landmark?: string;
+  townName?: string;
 }) {
   const phoneHref = buildPhoneHref(input.phone);
   const whatsappHref = buildWhatsAppHref(
@@ -200,10 +204,16 @@ export function buildGymContactLinks(input: {
     `Hi, I found ${input.name} on HyloDirect. I would like to know about membership plans and a free trial.`
   );
   const ig = normalizeInstagramInput(input.instagram);
+  const mapsHref = buildGoogleMapsUrl({
+    name: input.name,
+    address: input.address || input.landmark,
+    townName: input.townName,
+  });
   return {
     phoneHref,
     whatsappHref,
     instagramHref: ig.href,
+    mapsHref,
   };
 }
 

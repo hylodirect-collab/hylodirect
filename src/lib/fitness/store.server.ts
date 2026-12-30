@@ -40,6 +40,9 @@ export function toPublicServiceBusiness(
     phone: biz.phone,
     whatsapp: biz.whatsapp,
     instagram: biz.instagram,
+    address: biz.address,
+    landmark: biz.landmark,
+    townName: biz.townName || biz.townId,
   });
   const canManage = Boolean(
     options?.viewerIsAdmin || (options?.viewerUid && options.viewerUid === ownerUid)
@@ -49,6 +52,7 @@ export function toPublicServiceBusiness(
     ...(links.phoneHref ? { phoneHref: links.phoneHref } : {}),
     ...(links.whatsappHref ? { whatsappHref: links.whatsappHref } : {}),
     ...(links.instagramHref ? { instagramHref: links.instagramHref } : {}),
+    ...(links.mapsHref ? { mapsHref: links.mapsHref } : {}),
     lowestMonthlyInr: getLowestMonthlyPrice(biz.plans || []),
     canManage,
   };

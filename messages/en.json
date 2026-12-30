@@ -1183,5 +1183,12 @@
     "planStarter": "Starter",
     "planGrowth": "Growth",
     "planPower": "Power"
+  },
+  "maps": {
+    "directions": "Directions",
+    "openInGoogleMaps": "Open in Google Maps",
+    "googleMapsLinkLabel": "Google Maps Link",
+    "googleMapsLinkTooltip": "Paste the Share link from Google Maps so pickup customers can navigate directly",
+    "googleMapsLinkInvalid": "Use a valid https:// Google Maps link (maps.app.goo.gl, google.com/maps, or maps.google.com)."
   }
 }
