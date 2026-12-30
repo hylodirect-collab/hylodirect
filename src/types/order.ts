@@ -60,6 +60,34 @@ export interface OrderLineItem {
   bundleConstituents?: BundleConstituent[];
 }
 
+export type SubstituteProposalStatus = 'PENDING' | 'ACCEPTED' | 'SKIPPED' | 'HELD_EXPIRED';
+
+export interface SubstituteProposal {
+  id: string;
+  originalItemIndex: number;
+  originalStoreItemId: string;
+  originalName: BilingualText;
+  originalUnit: string;
+  originalUnitPrice: number;
+  originalQty: number;
+  substituteStoreItemId?: string;
+  substituteMasterItemId?: string;
+  substituteName?: BilingualText;
+  substituteUnit?: string;
+  substituteUnitPrice?: number;
+  substituteImageUrl?: string;
+  substituteCategoryId?: string;
+  /** Signed total line delta in INR: (substituteUnitPrice - originalUnitPrice) * originalQty. */
+  priceDeltaInr: number;
+  status: SubstituteProposalStatus;
+  proposedAt: string;
+  expiresAt: string;
+  proposedByUid: string;
+  resolvedAt?: string;
+  resolvedBy?: 'buyer' | 'seller' | 'auto_hold';
+  prepaidAdjustmentNote?: boolean;
+}
+
 export interface OrderRating {
   stars: number;
   comment?: string;
@@ -93,6 +121,7 @@ export interface OrderRecord {
   cityId: string;
   fulfillmentMode: FulfillmentMode;
   items: OrderLineItem[];
+  substitutions?: SubstituteProposal[];
   itemsSubtotal: number;
   deliveryFee: number;
   platformFee?: number;

@@ -23,10 +23,12 @@ import {
   ChevronUp,
   Calendar,
   LifeBuoy,
+  Repeat2,
   ShieldCheck,
   ShoppingBag,
 } from 'lucide-react';
 import { PickupCounterModeView } from '@/components/vendor/PickupCounterModeView';
+import { SubstituteSuggestModal } from '@/components/vendor/SubstituteSuggestModal';
 import {
   StickyBar,
   StickyBulkActionBar,
@@ -89,7 +91,12 @@ export function VendorOrdersQueue({
   const isKn = useLocale() === 'kn';
   const tPay = useTranslations('ordersPayment');
   const tCounter = useTranslations('counterMode');
+  const tSub = useTranslations('substitutes');
   const [counterMode, setCounterMode] = useState(false);
+  const [substituteTarget, setSubstituteTarget] = useState<{
+    order: OrderRecord;
+    itemIndex: number;
+  } | null>(null);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMoreOrders, setHasMoreOrders] = useState(false);
@@ -954,56 +961,89 @@ export function VendorOrdersQueue({
                       {ord.items?.map((i, idx) => {
                         const isPacked = Boolean(packedMap[idx]);
                         const packLabel = formatCleanPackSize(i.unit);
+                        const canSuggestSub =
+                          !i.isCombo &&
+                          (ord.status === 'ACCEPTED' || ord.status === 'PREPARING');
+                        const itemSub = (ord.substitutions || []).find(
+                          (p) => p.originalStoreItemId === i.storeItemId
+                        );
                         return (
-                          <button
+                          <div
                             key={`${i.storeItemId}-${idx}`}
-                            type="button"
-                            onClick={() =>
-                              setPackedItemsByOrder((prev) => ({
-                                ...prev,
-                                [ord.id]: {
-                                  ...(prev[ord.id] || {}),
-                                  [idx]: !isPacked,
-                                },
-                              }))
-                            }
-                            className={`flex w-full items-start justify-between gap-2 px-2.5 py-2 text-left transition ${
+                            className={`transition ${
                               isPacked ? 'bg-emerald-50/60 dark:bg-emerald-950/35' : 'hover:bg-slate-50 dark:hover:bg-slate-800'
                             }`}
                           >
-                            <div className="flex min-w-0 flex-1 items-start gap-2">
-                              <span
-                                aria-hidden="true"
-                                className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] font-extrabold ${
-                                  isPacked
-                                    ? 'border-[#10B981] bg-[#10B981] text-white'
-                                    : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-transparent'
-                                }`}
-                              >
-                                <Check className="h-3 w-3" strokeWidth={3} />
-                              </span>
-                              <span className="inline-flex h-5 min-w-[26px] shrink-0 items-center justify-center rounded-md bg-[#1E3A8A]/10 dark:bg-blue-500/15 px-1.5 text-[11px] font-extrabold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
-                                {i.qty}×
-                              </span>
-                              <div className="min-w-0 flex-1">
-                                <p
-                                  className={`text-xs font-bold leading-snug break-words ${
-                                    isPacked ? 'text-slate-500 dark:text-slate-400 line-through' : 'text-slate-900 dark:text-slate-100'
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPackedItemsByOrder((prev) => ({
+                                  ...prev,
+                                  [ord.id]: {
+                                    ...(prev[ord.id] || {}),
+                                    [idx]: !isPacked,
+                                  },
+                                }))
+                              }
+                              className="flex w-full items-start justify-between gap-2 px-2.5 py-2 text-left"
+                            >
+                              <div className="flex min-w-0 flex-1 items-start gap-2">
+                                <span
+                                  aria-hidden="true"
+                                  className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] font-extrabold ${
+                                    isPacked
+                                      ? 'border-success bg-success text-white'
+                                      : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-transparent'
                                   }`}
                                 >
-                                  {i.name?.en}
-                                </p>
-                                {packLabel && (
-                                  <span className="mt-0.5 inline-block rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
-                                    {packLabel}
+                                  <Check className="h-3 w-3" strokeWidth={3} />
+                                </span>
+                                <span className="inline-flex h-5 min-w-[26px] shrink-0 items-center justify-center rounded-md bg-info-surface px-1.5 text-[11px] font-extrabold text-brand dark:text-info tabular-nums">
+                                  {i.qty}×
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <p
+                                    className={`text-xs font-bold leading-snug break-words ${
+                                      isPacked ? 'text-slate-500 dark:text-slate-400 line-through' : 'text-slate-900 dark:text-slate-100'
+                                    }`}
+                                  >
+                                    {i.name?.en}
+                                  </p>
+                                  {packLabel && (
+                                    <span className="mt-0.5 inline-block rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+                                      {packLabel}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              <span className="shrink-0 whitespace-nowrap pt-0.5 text-xs font-extrabold text-slate-950 dark:text-slate-50 tabular-nums">
+                                {formatInr(i.lineTotal)}
+                              </span>
+                            </button>
+                            {canSuggestSub && (
+                              <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 pb-2 pl-9">
+                                {itemSub && (
+                                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold leading-[1.3] text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
+                                    {itemSub.status === 'PENDING'
+                                      ? tSub('badgePending')
+                                      : itemSub.status === 'ACCEPTED'
+                                        ? tSub('badgeAccepted')
+                                        : tSub('badgeHold')}
                                   </span>
                                 )}
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setSubstituteTarget({ order: ord, itemIndex: idx })
+                                  }
+                                  className="ml-auto inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-line bg-surface px-2.5 text-[11px] font-semibold leading-[1.3] text-brand transition hover:bg-info-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:text-info"
+                                >
+                                  <Repeat2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                  <span>{tSub('suggestBtn')}</span>
+                                </button>
                               </div>
-                            </div>
-                            <span className="shrink-0 whitespace-nowrap pt-0.5 text-xs font-extrabold text-slate-950 dark:text-slate-50 tabular-nums">
-                              {formatInr(i.lineTotal)}
-                            </span>
-                          </button>
+                            )}
+                          </div>
                         );
                       })}
                     </div>
@@ -1221,6 +1261,33 @@ export function VendorOrdersQueue({
           Export Selected
         </StickyButton>
       </StickyBulkActionBar>
+      {substituteTarget && substituteTarget.order.items[substituteTarget.itemIndex] && (
+        <SubstituteSuggestModal
+          open
+          onClose={() => setSubstituteTarget(null)}
+          order={
+            orders.find((o) => o.id === substituteTarget.order.id) || substituteTarget.order
+          }
+          itemIndex={substituteTarget.itemIndex}
+          item={substituteTarget.order.items[substituteTarget.itemIndex]}
+          onOrderUpdated={(patch) => {
+            setOrders((prev) =>
+              prev.map((ord) =>
+                ord.id === substituteTarget.order.id
+                  ? {
+                      ...ord,
+                      items: patch.items,
+                      substitutions: patch.substitutions,
+                      itemsSubtotal: patch.itemsSubtotal,
+                      grandTotal: patch.grandTotal,
+                    }
+                  : ord
+              )
+            );
+          }}
+        />
+      )}
+
       {noShowTarget && (
         <div
           className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/55 p-3 sm:items-center"

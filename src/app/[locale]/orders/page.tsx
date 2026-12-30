@@ -48,6 +48,7 @@ import { getHyloMessage } from '@/lib/messages/catalog';
 import { HyloOrderSkeleton } from '@/components/common/HyloSkeletons';
 import { CopyChip } from '@/components/ui/glass-controls';
 import { OrderPaymentFallbackCard } from '@/components/orders/OrderPaymentFallbackCard';
+import { OrderSubstituteBanner } from '@/components/orders/OrderSubstituteBanner';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { formatInr, formatItemCount } from '@/lib/format/currency';
 import { RichItemDetails } from '@/components/common/RichItemDetails';
@@ -1504,6 +1505,27 @@ export default function CustomerOrdersPage() {
                               <div className="flex-1 whitespace-nowrap">{renderNudgeButton(ord)}</div>
                             </div>
                           </div>
+                        )}
+
+                        {Array.isArray(ord.substitutions) && ord.substitutions.length > 0 && (
+                          <OrderSubstituteBanner
+                            order={ord}
+                            onOrderUpdated={(orderId, patch) => {
+                              setOrders((prev) =>
+                                prev.map((row) =>
+                                  row.id === orderId
+                                    ? {
+                                        ...row,
+                                        items: patch.items,
+                                        substitutions: patch.substitutions,
+                                        itemsSubtotal: patch.itemsSubtotal,
+                                        grandTotal: patch.grandTotal,
+                                      }
+                                    : row
+                                )
+                              );
+                            }}
+                          />
                         )}
 
                         {(() => {
