@@ -44,6 +44,7 @@ import { SellerBasketTemplatesModal } from '@/components/vendor/SellerBasketTemp
 import { StudioPolishModal } from '@/components/vendor/StudioPolishModal';
 import { TitleCleanupButton } from '@/components/vendor/TitleCleanupButton';
 import { VoiceInventoryBar } from '@/components/vendor/VoiceInventoryBar';
+import { BillToCsvImporterPanel } from '@/components/vendor/BillToCsvImporterPanel';
 import { ShoppingBasket, Sparkles, Wand2 } from 'lucide-react';
 import { useVisualViewportHeight } from '@/hooks/useVisualViewportHeight';
 import {
@@ -101,6 +102,8 @@ export function VendorInventoryManager({
   const tPoster = useTranslations('offerPoster');
   const tBasket = useTranslations('usualBaskets');
   const tStudio = useTranslations('studioPolish');
+  const tBillCsv = useTranslations('billCsvImport');
+  const [csvSheetMode, setCsvSheetMode] = useState<'ai_bill' | 'direct'>('ai_bill');
   const [posterModalOpen, setPosterModalOpen] = useState(false);
   const [basketModalOpen, setBasketModalOpen] = useState(false);
   const [studioPolishOpen, setStudioPolishOpen] = useState(false);
@@ -2892,46 +2895,108 @@ export function VendorInventoryManager({
           if (!csvBusy) setCsvOpen(false);
         }}
         busy={csvBusy}
-        title="Bulk Import Inventory CSV"
-        subtitle="Format: masterItemId,mrp,sellingPrice,stockQty (one per line)"
+        title={tBillCsv('sheetTitle')}
+        subtitle={
+          csvSheetMode === 'ai_bill'
+            ? tBillCsv('sheetSubtitleAi')
+            : 'Format: masterItemId,mrp,sellingPrice,stockQty (one per line)'
+        }
         className="sm:max-w-lg"
         footer={
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setCsvOpen(false)}
-              className="min-h-11 rounded-xl border border-line bg-surface px-4 py-2 text-xs font-bold text-ink-secondary hover:bg-surface-subtle"
-            >
-              Close
-            </button>
-            <button
-              type="button"
-              disabled={csvBusy || !csvText.trim()}
-              onClick={() => void handleBulkCsvImport()}
-              className="min-h-11 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
-            >
-              {csvBusy ? 'Importing...' : 'Run Import'}
-            </button>
-          </div>
+          csvSheetMode === 'direct' ? (
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setCsvOpen(false)}
+                className="min-h-11 rounded-xl border border-line bg-surface px-4 py-2 text-xs font-bold text-ink-secondary hover:bg-surface-subtle"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                disabled={csvBusy || !csvText.trim()}
+                onClick={() => void handleBulkCsvImport()}
+                className="min-h-11 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+              >
+                {csvBusy ? 'Importing...' : 'Run Import'}
+              </button>
+            </div>
+          ) : (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setCsvOpen(false)}
+                className="min-h-11 rounded-xl border border-line bg-surface px-4 py-2 text-xs font-bold text-ink-secondary hover:bg-surface-subtle"
+              >
+                {tBillCsv('closeBtn')}
+              </button>
+            </div>
+          )
         }
       >
         <div className="space-y-3">
-          <textarea
-            rows={6}
-            value={csvText}
-            onChange={(e) => setCsvText(e.target.value)}
-            placeholder={'masterItemId,mrp,sellingPrice,stockQty\nchana-dal-1-kg,110,98,30'}
-            className="w-full rounded-xl border border-line bg-surface-subtle p-3 font-mono text-xs text-ink"
-          />
-          {csvErrors.length > 0 && (
-            <div className="max-h-32 space-y-1 overflow-y-auto rounded-xl border border-danger/30 bg-danger-surface p-2.5 text-xs text-danger">
-              {csvErrors.map((e, i) => (
-                <p key={i}>
-                  {e.row > 0 ? `Row ${e.row}: ` : ''}
-                  {e.message}
-                </p>
-              ))}
-            </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => setCsvSheetMode('ai_bill')}
+              className={`min-h-[44px] rounded-xl text-xs font-semibold transition ${
+                csvSheetMode === 'ai_bill'
+                  ? 'bg-brand text-white'
+                  : 'border border-line bg-surface-subtle text-ink'
+              }`}
+            >
+              {tBillCsv('tabAiBill')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setCsvSheetMode('direct')}
+              className={`min-h-[44px] rounded-xl text-xs font-semibold transition ${
+                csvSheetMode === 'direct'
+                  ? 'bg-brand text-white'
+                  : 'border border-line bg-surface-subtle text-ink'
+              }`}
+            >
+              {tBillCsv('tabDirectCsv')}
+            </button>
+          </div>
+
+          {csvSheetMode === 'ai_bill' ? (
+            <BillToCsvImporterPanel
+              categories={categories}
+              storeItems={storeItems}
+              masterItems={masterItems}
+              onImported={async (count, errs) => {
+                setToast(tBillCsv('importedToast', { count }));
+                if (errs.length > 0) {
+                  setCsvErrors(errs.map((message, idx) => ({ row: idx + 1, message })));
+                } else {
+                  setCsvErrors([]);
+                }
+                await loadAll();
+                onInventoryChanged?.();
+                if (errs.length === 0) setCsvOpen(false);
+              }}
+            />
+          ) : (
+            <>
+              <textarea
+                rows={6}
+                value={csvText}
+                onChange={(e) => setCsvText(e.target.value)}
+                placeholder={'masterItemId,mrp,sellingPrice,stockQty\nchana-dal-1-kg,110,98,30'}
+                className="w-full rounded-xl border border-line bg-surface-subtle p-3 font-mono text-xs text-ink"
+              />
+              {csvErrors.length > 0 && (
+                <div className="max-h-32 space-y-1 overflow-y-auto rounded-xl border border-danger/30 bg-danger-surface p-2.5 text-xs text-danger">
+                  {csvErrors.map((e, i) => (
+                    <p key={i}>
+                      {e.row > 0 ? `Row ${e.row}: ` : ''}
+                      {e.message}
+                    </p>
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </div>
       </ActionBottomSheet>
