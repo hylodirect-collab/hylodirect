@@ -35,6 +35,7 @@ export function GymHeroCard({
 }: GymHeroCardProps) {
   const isKn = locale === 'kn';
   const t = useTranslations('fitness');
+  const tMaps = useTranslations('maps');
   const displayName = (isKn && gym.nameKn ? gym.nameKn : gym.name) || gym.name;
   const live = computeGymOpenStatus(gym.batches || [], nowMs);
   const stagger = getStaggerClass(index);
@@ -46,76 +47,81 @@ export function GymHeroCard({
       data-module="gyms"
       className={`flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-xs transition-colors duration-150 hover:border-sf-accent-border ${stagger}`}
     >
-      {/* Tappable Hero Section -> opens Full Gym Detail Sheet */}
+      {/* Tappable Two-Layer Card: Crisp Fitness Gradient Strip + Pure White/Dark Body (CR-63) */}
       <button
         type="button"
         onClick={() => onOpenDetail(gym)}
         className="hd-press-surface block w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sf-accent"
       >
-        <div className="relative aspect-[16/9] w-full overflow-hidden hd-hero-fitness">
-          {gym.coverImage ? (
-            // eslint-disable-next-line @next/next/no-img-element
+        {/* Crisp ~36px Fitness Gradient Header Band */}
+        <div className="hd-hero-fitness flex h-9 items-center justify-between gap-2 px-3.5 text-white">
+          <div className="flex min-w-0 items-center gap-1.5">
+            {live.isOpen ? (
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-slate-950/60 px-2 py-0.5 text-xs font-semibold leading-none text-white">
+                <span aria-hidden="true" className="hd-live-dot h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                <span>{t('openNowLabel')}</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-slate-950/55 px-2 py-0.5 text-xs font-semibold leading-none text-white/90">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-slate-300" />
+                <span>{t('closedNowLabel')}</span>
+              </span>
+            )}
+          </div>
+
+          {typeof gym.lowestMonthlyInr === 'number' && gym.lowestMonthlyInr > 0 && (
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-bold leading-none text-emerald-900 tabular-nums">
+              {t('fromPerMonth', { amount: formatInrAmount(gym.lowestMonthlyInr).replace('₹', '') })}
+            </span>
+          )}
+        </div>
+
+        {/* Optional Cover Photo (clean, zero cramped overlay text) */}
+        {gym.coverImage && (
+          <div className="aspect-[16/9] w-full overflow-hidden border-b border-line bg-surface-subtle">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={gym.coverImage}
               alt={displayName}
               loading={index < 2 ? 'eager' : 'lazy'}
               className="h-full w-full object-cover"
             />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center">
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/25 bg-white/15 text-white backdrop-blur-xs">
-                <Dumbbell className="h-7 w-7" strokeWidth={1.75} aria-hidden="true" />
-              </span>
-            </div>
-          )}
+          </div>
+        )}
 
-          {/* Subtle bottom dark scrim for legible floating metadata */}
-          <div aria-hidden="true" className="hd-scrim-bottom pointer-events-none absolute inset-0" />
-
-          {/* Top-left live status badge (ONLY looping pulse on Open Now dot) */}
-          <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
-            {live.isOpen ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-950/75 px-2.5 py-1 text-xs font-semibold leading-[1.35] text-white backdrop-blur-xs">
-                <span aria-hidden="true" className="hd-live-dot h-2 w-2 rounded-full bg-emerald-400" />
-                <span>{t('openNowLabel')}</span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-950/70 px-2.5 py-1 text-xs font-semibold leading-[1.35] text-white/90 backdrop-blur-xs">
-                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-slate-400" />
-                <span>{t('closedNowLabel')}</span>
+        {/* 100% Pure Crisp White/Dark Body */}
+        <div className="space-y-3 bg-surface p-3.5">
+          {/* Gym Identity Row */}
+          <div className="flex items-start gap-2.5">
+            {!gym.coverImage && (
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-sf-accent-border bg-sf-accent-soft text-sf-accent-ink">
+                <Dumbbell className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
               </span>
             )}
-          </div>
-
-          {/* Floating price pill */}
-          {typeof gym.lowestMonthlyInr === 'number' && gym.lowestMonthlyInr > 0 && (
-            <span className="absolute right-3 bottom-3 rounded-full bg-surface/95 px-2.5 py-1 text-xs font-bold leading-[1.35] text-sf-accent-ink shadow-xs tabular-nums">
-              {t('fromPerMonth', { amount: formatInrAmount(gym.lowestMonthlyInr).replace('₹', '') })}
-            </span>
-          )}
-
-          {/* Name & Landmark overlaid on hero scrim */}
-          <div className="absolute right-3 bottom-3 left-3 pr-28">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <h3 className="line-clamp-1 text-base font-bold leading-[1.4] text-white">
-                {displayName}
-              </h3>
-              {gym.isVerified && (
-                <BadgeCheck
-                  aria-label={t('verifiedBadge')}
-                  className="h-4.5 w-4.5 shrink-0 text-emerald-300"
-                  strokeWidth={2.2}
-                />
-              )}
+            <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <h3
+                  className={`font-store-display truncate text-[15px] font-bold tracking-[-0.005em] text-ink ${
+                    isKn ? 'leading-[1.4]' : 'leading-[1.32]'
+                  }`}
+                >
+                  {displayName}
+                </h3>
+                {gym.isVerified && (
+                  <BadgeCheck
+                    aria-label={t('verifiedBadge')}
+                    className="h-4 w-4 shrink-0 text-success"
+                    strokeWidth={2.2}
+                  />
+                )}
+              </div>
+              <p className="mt-0.5 flex items-center gap-1 truncate text-xs font-medium leading-[1.45] text-ink-secondary">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
+                <span className="truncate">{gym.landmark || gym.address}</span>
+              </p>
             </div>
-            <p className="mt-0.5 flex items-center gap-1 truncate text-xs font-medium leading-[1.4] text-white/85">
-              <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span className="truncate">{gym.landmark || gym.address}</span>
-            </p>
           </div>
-        </div>
 
-        <div className="space-y-3 p-3.5">
           {/* 2–3 facility chips */}
           {topFacilities.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
@@ -184,12 +190,12 @@ export function GymHeroCard({
         </div>
       </button>
 
-      {/* Single-row action bar: Primary Book Free Trial + Call / WhatsApp / optional Instagram */}
-      <div className="flex items-center gap-2 border-t border-line px-3.5 py-2.5">
+      {/* Single-row action bar: Primary Book Free Trial + Call / WhatsApp / Instagram / Maps */}
+      <div className="flex items-center gap-1.5 border-t border-line bg-surface px-3 py-2.5 sm:gap-2 sm:px-3.5">
         <button
           type="button"
           onClick={() => onBookTrial(gym)}
-          className="hd-press-surface inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-sf-cta px-3 text-xs font-semibold leading-[1.45] text-white hover:bg-sf-cta-hover"
+          className="hd-press-surface inline-flex min-h-[42px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl bg-sf-cta px-2.5 text-xs font-semibold leading-[1.4] text-white hover:bg-sf-cta-hover"
         >
           <Ticket className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
           <span className="truncate">{t('bookTrialBtn')}</span>
@@ -200,7 +206,7 @@ export function GymHeroCard({
             href={gym.phoneHref}
             aria-label={`${t('callBtn')} ${displayName}`}
             title={t('callBtn')}
-            className="hd-press-surface inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-ink hover:bg-surface-subtle"
+            className="hd-press-surface inline-flex h-[42px] w-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-ink hover:bg-surface-subtle sm:w-11"
           >
             <Phone className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </a>
@@ -213,7 +219,7 @@ export function GymHeroCard({
             rel="noopener noreferrer"
             aria-label={`${t('whatsappBtn')} ${displayName}`}
             title={t('whatsappBtn')}
-            className="hd-press-surface inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-success/30 bg-success-surface text-success hover:opacity-90"
+            className="hd-press-surface inline-flex h-[42px] w-10 shrink-0 items-center justify-center rounded-xl border border-success/30 bg-success-surface text-success hover:opacity-90 sm:w-11"
           >
             <MessageCircle className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </a>
@@ -226,9 +232,22 @@ export function GymHeroCard({
             rel="noopener noreferrer"
             aria-label={`${t('instagramBtn')} ${displayName}`}
             title={t('instagramBtn')}
-            className="hd-btn-instagram hd-press-surface inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border hover:opacity-90"
+            className="hd-btn-instagram hd-press-surface inline-flex h-[42px] w-10 shrink-0 items-center justify-center rounded-xl border hover:opacity-90 sm:w-11"
           >
             <InstagramMark className="h-4 w-4" strokeWidth={1.75} />
+          </a>
+        )}
+
+        {gym.mapsHref && (
+          <a
+            href={gym.mapsHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${tMaps('openInGoogleMaps')} — ${displayName}`}
+            title={tMaps('directions')}
+            className="hd-press-surface inline-flex h-[42px] w-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-sf-accent-ink hover:bg-sf-accent-soft sm:w-11"
+          >
+            <MapPin className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </a>
         )}
       </div>

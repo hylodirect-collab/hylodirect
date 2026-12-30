@@ -1005,7 +1005,14 @@
     "tabDealsShort": "ಡೀಲ್ಸ್",
     "tabMore": "ಇನ್ನಷ್ಟು",
     "dockMenuTitle": "ಎಲ್ಲಾ ಟೌನ್ ಹಬ್ ವಿಭಾಗಗಳು",
-    "dockMenuClose": "ಮೆನು ಮುಚ್ಚಿ"
+    "dockMenuClose": "ಮೆನು ಮುಚ್ಚಿ",
+    "wizardSecCore": "ಮೂಲ ವಿವರಗಳು",
+    "wizardSecLocation": "ಸ್ಥಳ ಮತ್ತು ಸಮಯ",
+    "wizardSecMedia": "ಫೋಟೋ ಮತ್ತು ಸಂಪರ್ಕ",
+    "wizardStatusRequired": "ಅಗತ್ಯ",
+    "wizardStatusComplete": "ಪೂರ್ಣ",
+    "wizardStatusOptional": "ಐಚ್ಛಿಕ",
+    "wizardPhotoCount": "{count} ಫೋಟೋ"
   },
   "homeDiscovery": {
     "searchPlaceholder1": "ಕಿರಾಣಿ, ಹಾಲು ಮತ್ತು ದಿನಸಿ ಹುಡುಕಿ...",

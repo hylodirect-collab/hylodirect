@@ -9,7 +9,7 @@ import {
   Calendar,
   Check,
   CheckCircle2,
-  ChevronLeft,
+  ChevronDown,
   Home,
   ImagePlus,
   Loader2,
@@ -19,7 +19,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { StatusPill } from '@/components/common/BrandUI';
+import { StatusPill, type StatusTone } from '@/components/common/BrandUI';
 import { apiFetch } from '@/lib/api/client';
 import { PLAN_BADGE_STYLES } from '@/lib/design-config';
 import {
@@ -58,6 +58,8 @@ export type TownHubPostType =
   | 'event'
   | 'alert';
 
+type AccordionSectionId = 'core' | 'location' | 'media';
+
 interface EligibilityState {
   loaded: boolean;
   hasStore: boolean;
@@ -82,6 +84,69 @@ const PLAN_LABELS: Record<'en' | 'kn', Record<CanonicalPlanKey, string>> = {
   kn: { starter: 'ಸ್ಟಾರ್ಟರ್', growth: 'ಗ್ರೋತ್', power: 'ಪವರ್' },
 };
 
+const INPUT_CLS =
+  'min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted focus:border-sf-accent focus:outline-none focus:ring-2 focus:ring-sf-accent/20';
+
+const TEXTAREA_CLS =
+  'w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm leading-[1.55] text-ink placeholder:text-muted focus:border-sf-accent focus:outline-none focus:ring-2 focus:ring-sf-accent/20';
+
+const LABEL_CLS = 'block text-xs font-semibold leading-[1.45] text-ink-secondary';
+
+interface AccordionSectionProps {
+  id: AccordionSectionId;
+  title: string;
+  pillLabel: string;
+  pillTone: StatusTone;
+  open: boolean;
+  onToggle: (id: AccordionSectionId) => void;
+  children: React.ReactNode;
+}
+
+function ComposerSection({
+  id,
+  title,
+  pillLabel,
+  pillTone,
+  open,
+  onToggle,
+  children,
+}: AccordionSectionProps) {
+  const panelId = `town-composer-panel-${id}`;
+  return (
+    <section className="overflow-hidden rounded-2xl border border-line bg-surface shadow-2xs">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => onToggle(id)}
+        className="flex min-h-[54px] w-full items-center justify-between gap-2.5 px-3.5 py-3 text-left transition-colors duration-150 hover:bg-surface-subtle/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sf-accent"
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="truncate text-sm font-bold leading-[1.35] text-ink">
+            {title}
+          </span>
+          <StatusPill tone={pillTone} className="shrink-0 whitespace-nowrap tabular-nums">
+            {pillLabel}
+          </StatusPill>
+        </div>
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 text-muted transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            open ? 'rotate-180' : ''
+          }`}
+          strokeWidth={2}
+          aria-hidden="true"
+        />
+      </button>
+
+      {open && (
+        <div id={panelId} className="space-y-3 border-t border-line px-3.5 py-3.5">
+          {children}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function TownHubPostWizard(props: TownHubPostWizardProps) {
   if (!props.open) return null;
   return (
@@ -104,7 +169,12 @@ function TownHubPostWizardInner({
   const t = useTranslations('townHub');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [step, setStep] = useState(1);
+  const [openSections, setOpenSections] = useState<Record<AccordionSectionId, boolean>>({
+    core: true,
+    location: false,
+    media: false,
+  });
+
   const [postType, setPostType] = useState<TownHubPostType>(initialMode || 'rent');
   const [rentCategory, setRentCategory] = useState<RentCategory>('Home');
   const [buySellCategory, setBuySellCategory] = useState<BuySellCategory>('Bike');
@@ -188,7 +258,10 @@ function TownHubPostWizardInner({
     };
   }, [open, area]);
 
-  const totalSteps = postType === 'rent' ? 5 : 4;
+  const toggleSection = (id: AccordionSectionId) => {
+    setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
   const maxImages =
     postType === 'rent'
       ? TOWN_HUB_MAX_RENT_IMAGES
@@ -216,23 +289,92 @@ function TownHubPostWizardInner({
               : 'hylodirect/town-hub/flash-deals';
 
   const resetAndClose = () => {
-    setStep(1);
     setErrorMsg(null);
     setCreatedInfo(null);
     onClose();
   };
 
-  const handleBack = () => {
-    setErrorMsg(null);
-    if (createdInfo || step <= 1) {
-      resetAndClose();
-      return;
-    }
-    setStep((s) => s - 1);
-  };
-
   const isDealBlocked =
     postType === 'flash_deal' && eligibility.loaded && !eligibility.canPostFlashDeal;
+
+  const requiresPhone =
+    postType === 'rent' ||
+    postType === 'job' ||
+    postType === 'buy_sell' ||
+    postType === 'alert';
+
+  const showWhatsappField = requiresPhone;
+
+  // Section completion statuses (CR-58 / CR-63)
+  const coreComplete = (() => {
+    if (postType === 'rent') {
+      const rentNum = Number(rentAmount);
+      return title.trim().length >= 3 && Number.isFinite(rentNum) && rentNum >= 500;
+    }
+    if (postType === 'buy_sell') {
+      const priceNum = Number(priceAmount);
+      return title.trim().length >= 3 && Number.isFinite(priceNum) && priceNum >= 1;
+    }
+    if (postType === 'event') {
+      return title.trim().length >= 3 && organizerName.trim().length >= 2;
+    }
+    if (postType === 'alert') {
+      return title.trim().length >= 3 && description.trim().length >= 5;
+    }
+    if (postType === 'job') {
+      const minNum = salaryMin.trim() ? Number(salaryMin) : undefined;
+      const maxNum = salaryMax.trim() ? Number(salaryMax) : undefined;
+      return (
+        roleTitle.trim().length >= 2 &&
+        businessName.trim().length >= 2 &&
+        (minNum === undefined || (Number.isFinite(minNum) && minNum >= 0)) &&
+        (maxNum === undefined || (Number.isFinite(maxNum) && maxNum >= 0)) &&
+        (minNum === undefined || maxNum === undefined || maxNum >= minNum)
+      );
+    }
+    const priceNum = Number(priceAmount);
+    const qtyNum = Number(quantityCap);
+    const mrpNum = mrpAmount.trim() ? Number(mrpAmount) : undefined;
+    return (
+      title.trim().length >= 3 &&
+      Number.isFinite(priceNum) &&
+      priceNum >= 1 &&
+      Number.isFinite(qtyNum) &&
+      qtyNum >= 1 &&
+      (mrpNum === undefined || (Number.isFinite(mrpNum) && mrpNum >= priceNum))
+    );
+  })();
+
+  const locationComplete = (() => {
+    if (postType === 'event') {
+      return Number.isFinite(Date.parse(eventDateTime)) && venue.trim().length >= 2 && area.trim().length >= 2;
+    }
+    if (postType === 'job') {
+      return timings.trim().length >= 2 && area.trim().length >= 2;
+    }
+    if (postType === 'flash_deal') {
+      return true;
+    }
+    return area.trim().length >= 2;
+  })();
+
+  const phoneValid = Boolean(normalizeIndianPhoneDigits(contactPhone));
+  const mediaPillLabel =
+    images.length > 0
+      ? t('wizardPhotoCount', { count: images.length })
+      : requiresPhone
+        ? phoneValid
+          ? t('wizardStatusComplete')
+          : t('wizardStatusRequired')
+        : t('wizardStatusOptional');
+  const mediaPillTone: StatusTone =
+    images.length > 0
+      ? 'success'
+      : requiresPhone
+        ? phoneValid
+          ? 'success'
+          : 'accent'
+        : 'neutral';
 
   const handlePhotoPick = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -260,115 +402,24 @@ function TownHubPostWizardInner({
     }
   };
 
-  const handleContinue = () => {
+  const handleSubmit = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (isDealBlocked || submitting || uploading) return;
     setErrorMsg(null);
-    if (step === 1) {
-      if (isDealBlocked) return;
-      setStep(2);
+
+    // Auto-expand the first collapsed section with a validation error
+    if (!coreComplete) {
+      setOpenSections((prev) => ({ ...prev, core: true }));
+      setErrorMsg(t('wizardErrorGeneric'));
       return;
     }
-
-    if (postType === 'rent') {
-      if (step === 2) return setStep(3);
-      if (step === 3) {
-        if (title.trim().length < 3) return setErrorMsg(t('wizardErrorGeneric'));
-        return setStep(4);
-      }
-      if (step === 4) {
-        const rentNum = Number(rentAmount);
-        if (!Number.isFinite(rentNum) || rentNum < 500 || area.trim().length < 2) {
-          return setErrorMsg(t('wizardErrorGeneric'));
-        }
-        return setStep(5);
-      }
-    } else if (postType === 'buy_sell') {
-      if (step === 2) {
-        if (title.trim().length < 3) return setErrorMsg(t('wizardErrorGeneric'));
-        return setStep(3);
-      }
-      if (step === 3) {
-        const priceNum = Number(priceAmount);
-        if (!Number.isFinite(priceNum) || priceNum < 1 || area.trim().length < 2) {
-          return setErrorMsg(t('wizardErrorGeneric'));
-        }
-        return setStep(4);
-      }
-    } else if (postType === 'event') {
-      if (step === 2) {
-        if (title.trim().length < 3 || organizerName.trim().length < 2) {
-          return setErrorMsg(t('wizardErrorGeneric'));
-        }
-        return setStep(3);
-      }
-      if (step === 3) {
-        const eventMs = Date.parse(eventDateTime);
-        if (!Number.isFinite(eventMs) || venue.trim().length < 2 || area.trim().length < 2) {
-          return setErrorMsg(t('wizardErrorGeneric'));
-        }
-        return setStep(4);
-      }
-    } else if (postType === 'alert') {
-      if (step === 2) return setStep(3);
-      if (step === 3) {
-        if (title.trim().length < 3 || description.trim().length < 5 || area.trim().length < 2) {
-          return setErrorMsg(t('wizardErrorGeneric'));
-        }
-        return setStep(4);
-      }
-    } else if (postType === 'job') {
-      if (step === 2) {
-        if (roleTitle.trim().length < 2 || businessName.trim().length < 2) {
-          return setErrorMsg(t('wizardErrorGeneric'));
-        }
-        return setStep(3);
-      }
-      if (step === 3) {
-        const minNum = salaryMin.trim() ? Number(salaryMin) : undefined;
-        const maxNum = salaryMax.trim() ? Number(salaryMax) : undefined;
-        if (
-          timings.trim().length < 2 ||
-          area.trim().length < 2 ||
-          (minNum !== undefined && (!Number.isFinite(minNum) || minNum < 0)) ||
-          (maxNum !== undefined && (!Number.isFinite(maxNum) || maxNum < 0)) ||
-          (minNum !== undefined && maxNum !== undefined && maxNum < minNum)
-        ) {
-          return setErrorMsg(t('wizardErrorGeneric'));
-        }
-        return setStep(4);
-      }
-    } else {
-      if (step === 2) {
-        if (title.trim().length < 3) return setErrorMsg(t('wizardErrorGeneric'));
-        return setStep(3);
-      }
-      if (step === 3) {
-        const priceNum = Number(priceAmount);
-        const qtyNum = Number(quantityCap);
-        const mrpNum = mrpAmount.trim() ? Number(mrpAmount) : undefined;
-        if (
-          !Number.isFinite(priceNum) ||
-          priceNum < 1 ||
-          !Number.isFinite(qtyNum) ||
-          qtyNum < 1 ||
-          (mrpNum !== undefined && (!Number.isFinite(mrpNum) || mrpNum < priceNum))
-        ) {
-          return setErrorMsg(t('wizardErrorGeneric'));
-        }
-        return setStep(4);
-      }
+    if (!locationComplete) {
+      setOpenSections((prev) => ({ ...prev, location: true }));
+      setErrorMsg(t('wizardErrorGeneric'));
+      return;
     }
-
-    void handleSubmit();
-  };
-
-  const handleSubmit = async () => {
-    setErrorMsg(null);
-    const requiresPhone =
-      postType === 'rent' ||
-      postType === 'job' ||
-      postType === 'buy_sell' ||
-      postType === 'alert';
-    if (requiresPhone && !normalizeIndianPhoneDigits(contactPhone)) {
+    if (requiresPhone && !phoneValid) {
+      setOpenSections((prev) => ({ ...prev, media: true }));
       setErrorMsg(t('wizardErrorGeneric'));
       return;
     }
@@ -496,69 +547,54 @@ function TownHubPostWizardInner({
     }
   };
 
-  const isLastStep = step === totalSteps;
-  const progressPct = Math.round((step / totalSteps) * 100);
   const currentPlanKey = eligibility.planKey ?? 'starter';
 
   const typeOptions: Array<{
     id: TownHubPostType;
     icon: typeof Home;
-    title: string;
-    desc: string;
+    label: string;
   }> = [
-    { id: 'rent', icon: Home, title: t('wizardTypeRentTitle'), desc: t('wizardTypeRentDesc') },
-    { id: 'flash_deal', icon: Tag, title: t('wizardTypeDealTitle'), desc: t('wizardTypeDealDesc') },
-    { id: 'job', icon: Briefcase, title: t('wizardTypeJobTitle'), desc: t('wizardTypeJobDesc') },
-    { id: 'buy_sell', icon: ShoppingBag, title: t('wizardTypeBuySellTitle'), desc: t('wizardTypeBuySellDesc') },
-    { id: 'event', icon: Calendar, title: t('wizardTypeEventTitle'), desc: t('wizardTypeEventDesc') },
-    { id: 'alert', icon: AlertTriangle, title: t('wizardTypeAlertTitle'), desc: t('wizardTypeAlertDesc') },
+    { id: 'rent', icon: Home, label: t('tabRentals') },
+    { id: 'flash_deal', icon: Tag, label: t('tabDealsShort') },
+    { id: 'job', icon: Briefcase, label: t('tabJobs') },
+    { id: 'buy_sell', icon: ShoppingBag, label: t('tabBuySell') },
+    { id: 'event', icon: Calendar, label: t('tabEvents') },
+    { id: 'alert', icon: AlertTriangle, label: t('tabAlerts') },
   ];
-
-  const showWhatsappField =
-    postType === 'rent' ||
-    postType === 'job' ||
-    postType === 'buy_sell' ||
-    postType === 'alert';
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={t('wizardTitle')}
+      data-surface="town"
       className="fixed inset-0 z-[75] flex flex-col bg-canvas text-ink"
     >
+      {/* Slim Top Header */}
       <div className="shrink-0 border-b border-line bg-surface px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
         <div className="mx-auto flex max-w-lg items-center gap-3">
           <button
             type="button"
-            onClick={handleBack}
-            aria-label={step <= 1 ? t('wizardClose') : t('wizardBack')}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition duration-150 ease-out hover:bg-surface-subtle active:scale-[0.98]"
+            onClick={resetAndClose}
+            aria-label={t('wizardClose')}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition duration-150 hover:bg-surface-subtle active:scale-[0.97]"
           >
-            {step <= 1 ? (
-              <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            ) : (
-              <ChevronLeft className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-            )}
+            <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </button>
-
-          <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-subtle">
-            <div
-              className="h-full rounded-full bg-brand transition-all duration-200 ease-out dark:bg-accent"
-              style={{ width: `${createdInfo ? 100 : progressPct}%` }}
-            />
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-base font-bold leading-[1.35] text-ink">
+              {t('wizardTitle')}
+            </h2>
+            <p className="truncate text-xs leading-[1.4] text-muted">
+              {townName}
+            </p>
           </div>
-
-          <span className="shrink-0 text-xs font-semibold leading-[1.5] text-muted tabular-nums">
-            {createdInfo
-              ? t('wizardStepCounter', { step: totalSteps, total: totalSteps })
-              : t('wizardStepCounter', { step, total: totalSteps })}
-          </span>
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] px-4 py-6">
-        <div className="mx-auto w-full max-w-lg space-y-5">
+      {/* Scrollable Collapsible Accordion Body */}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] px-3.5 py-4 sm:px-4">
+        <div className="mx-auto w-full max-w-lg space-y-3">
           {createdInfo ? (
             <div className="space-y-4 rounded-2xl border border-line bg-surface p-6 text-center">
               <div
@@ -574,7 +610,7 @@ function TownHubPostWizardInner({
                   <CheckCircle2 className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
                 )}
               </div>
-              <h2 className="text-xl font-bold leading-[1.45] text-ink">
+              <h2 className="text-xl font-bold leading-[1.4] text-ink">
                 {createdInfo.requiresApproval
                   ? t('wizardAlertPendingTitle')
                   : t('wizardSuccessTitle')}
@@ -588,7 +624,7 @@ function TownHubPostWizardInner({
                 <button
                   type="button"
                   onClick={resetAndClose}
-                  className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-brand px-5 text-sm font-semibold leading-[1.5] text-white transition duration-150 ease-out hover:bg-brand-hover active:scale-[0.98]"
+                  className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-brand px-5 text-sm font-semibold leading-[1.5] text-white transition hover:bg-brand-hover active:scale-[0.98]"
                 >
                   {t('backToHub')}
                 </button>
@@ -596,220 +632,304 @@ function TownHubPostWizardInner({
                 <Link
                   href={`/${locale}/town-hub/${createdInfo.type}/${createdInfo.id}`}
                   onClick={resetAndClose}
-                  className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-brand px-5 text-sm font-semibold leading-[1.5] text-white transition duration-150 ease-out hover:bg-brand-hover active:scale-[0.98]"
+                  className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-brand px-5 text-sm font-semibold leading-[1.5] text-white transition hover:bg-brand-hover active:scale-[0.98]"
                 >
                   {t('wizardViewListing')}
                 </Link>
               )}
             </div>
           ) : (
-            <>
-              {step === 1 && (
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <h2 className="text-xl font-bold leading-[1.45] text-ink">
-                      {t('wizardChooseTypeTitle')}
-                    </h2>
-                    <p className="text-sm leading-[1.6] text-ink-secondary">
-                      {t('wizardChooseTypeHelper')}
-                    </p>
-                  </div>
+            <form id="town-hub-composer-form" onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
+              {/* Compact 6-Type Selector Grid */}
+              <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-line bg-surface p-1.5 sm:grid-cols-6">
+                {typeOptions.map((opt) => {
+                  const active = postType === opt.id;
+                  const Icon = opt.icon;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        setPostType(opt.id);
+                        setImages([]);
+                        setErrorMsg(null);
+                      }}
+                      className={`hd-press-surface flex min-h-[50px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-center transition-colors duration-150 ${
+                        active
+                          ? 'bg-sf-cta text-white shadow-xs'
+                          : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" strokeWidth={active ? 2 : 1.75} aria-hidden="true" />
+                      <span className="w-full truncate text-xs font-semibold leading-[1.25]">
+                        {opt.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
 
-                  <div className="space-y-2.5">
-                    {typeOptions.map((opt) => {
-                      const active = postType === opt.id;
-                      const Icon = opt.icon;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => {
-                            setPostType(opt.id);
-                            setImages([]);
-                            setErrorMsg(null);
-                          }}
-                          className={`flex min-h-[64px] w-full min-w-0 items-center gap-3 rounded-2xl border p-3.5 text-left transition duration-150 ease-out active:scale-[0.98] ${
-                            active
-                              ? 'border-brand bg-info-surface dark:border-info'
-                              : 'border-line bg-surface hover:border-line-strong'
-                          }`}
-                        >
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-subtle text-brand dark:text-info">
-                            <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-sm font-semibold leading-[1.5] text-ink">
-                              {opt.title}
-                            </span>
-                            <span className="block text-xs leading-[1.5] text-ink-secondary">
-                              {opt.desc}
-                            </span>
-                          </span>
-                          <span
-                            aria-hidden="true"
-                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
-                              active
-                                ? 'border-brand bg-brand text-white dark:border-info dark:bg-info dark:text-canvas'
-                                : 'border-line-strong bg-surface'
-                            }`}
-                          >
-                            {active && <Check className="h-3.5 w-3.5" strokeWidth={2} />}
-                          </span>
-                        </button>
-                      );
-                    })}
+              {isDealBlocked && (
+                <div className="space-y-2.5 rounded-2xl border border-accent/40 bg-accent-surface p-3.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Store className="h-4 w-4 text-accent-ink" strokeWidth={1.75} aria-hidden="true" />
+                    <span className="text-xs font-bold leading-[1.4] text-accent-ink">
+                      {t('wizardUpgradeTitle')}
+                    </span>
+                    {eligibility.planKey && (
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-xs font-medium leading-[1.35] ${
+                          PLAN_BADGE_STYLES[currentPlanKey] ?? PLAN_BADGE_STYLES.starter
+                        }`}
+                      >
+                        {t('wizardPlanLabel', {
+                          plan: PLAN_LABELS[locale][currentPlanKey],
+                        })}
+                      </span>
+                    )}
                   </div>
-
-                  {isDealBlocked && (
-                    <div className="space-y-3 rounded-2xl border border-accent/40 bg-accent-surface p-4">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Store className="h-4 w-4 text-accent-ink" strokeWidth={1.75} aria-hidden="true" />
-                        <span className="text-sm font-semibold leading-[1.5] text-accent-ink">
-                          {t('wizardUpgradeTitle')}
-                        </span>
-                        {eligibility.planKey && (
-                          <span
-                            className={`rounded-full border px-2 py-0.5 text-xs font-medium leading-[1.5] ${
-                              PLAN_BADGE_STYLES[currentPlanKey] ?? PLAN_BADGE_STYLES.starter
-                            }`}
-                          >
-                            {t('wizardPlanLabel', {
-                              plan: PLAN_LABELS[locale][currentPlanKey],
-                            })}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs leading-[1.6] text-accent-ink">
-                        {eligibility.hasStore
-                          ? t('wizardUpgradeDesc')
-                          : t('wizardStoreOnlyDesc')}
-                      </p>
-                      {eligibility.hasStore && (
-                        <Link
-                          href={`/${locale}/vendor/dashboard`}
-                          onClick={resetAndClose}
-                          className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-brand px-4 text-xs font-semibold leading-[1.5] text-white transition duration-150 ease-out hover:bg-brand-hover"
-                        >
-                          {t('wizardUpgradeCta')}
-                        </Link>
-                      )}
-                    </div>
+                  <p className="text-xs leading-[1.55] text-accent-ink">
+                    {eligibility.hasStore ? t('wizardUpgradeDesc') : t('wizardStoreOnlyDesc')}
+                  </p>
+                  {eligibility.hasStore && (
+                    <Link
+                      href={`/${locale}/vendor/dashboard`}
+                      onClick={resetAndClose}
+                      className="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-brand px-4 text-xs font-semibold text-white transition hover:bg-brand-hover"
+                    >
+                      {t('wizardUpgradeCta')}
+                    </Link>
                   )}
                 </div>
               )}
 
-              {postType === 'rent' && step === 2 && (
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <h2 className="text-xl font-bold leading-[1.45] text-ink">
-                      {t('wizardCategoryTitle')}
-                    </h2>
-                    <p className="text-sm leading-[1.6] text-ink-secondary">
-                      {t('wizardCategoryHelper')}
-                    </p>
-                  </div>
-                  <div className="space-y-2.5">
-                    {VALID_RENT_CATEGORIES.map((cat) => {
-                      const active = rentCategory === cat;
-                      return (
-                        <button
-                          key={cat}
-                          type="button"
-                          onClick={() => setRentCategory(cat)}
-                          className={`flex min-h-[56px] w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition duration-150 ease-out active:scale-[0.98] ${
-                            active
-                              ? 'border-brand bg-info-surface dark:border-info'
-                              : 'border-line bg-surface hover:border-line-strong'
-                          }`}
-                        >
-                          <span className="text-sm font-semibold leading-[1.5] text-ink">
+              {/* Section 1: Core Details (open by default) */}
+              <ComposerSection
+                id="core"
+                title={t('wizardSecCore')}
+                pillLabel={coreComplete ? t('wizardStatusComplete') : t('wizardStatusRequired')}
+                pillTone={coreComplete ? 'success' : 'accent'}
+                open={openSections.core}
+                onToggle={toggleSection}
+              >
+                {postType === 'rent' && (
+                  <>
+                    <div className="flex flex-wrap gap-1.5">
+                      {VALID_RENT_CATEGORIES.map((cat) => {
+                        const active = rentCategory === cat;
+                        return (
+                          <button
+                            key={cat}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setRentCategory(cat)}
+                            className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold transition ${
+                              active
+                                ? 'border-sf-cta bg-sf-cta text-white'
+                                : 'border-line bg-surface text-ink-secondary hover:bg-surface-subtle'
+                            }`}
+                          >
                             {t(`categories.${cat}`)}
-                          </span>
-                          <span
-                            aria-hidden="true"
-                            className={`flex h-6 w-6 items-center justify-center rounded-full border ${
-                              active
-                                ? 'border-brand bg-brand text-white dark:border-info dark:bg-info dark:text-canvas'
-                                : 'border-line-strong bg-surface'
-                            }`}
-                          >
-                            {active && <Check className="h-3.5 w-3.5" strokeWidth={2} />}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <label className="block space-y-1">
+                      <span className={LABEL_CLS}>{t('wizardTitleLabel')}</span>
+                      <input
+                        type="text"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        maxLength={120}
+                        placeholder={t('wizardTitlePlaceholder')}
+                        className={INPUT_CLS}
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className={LABEL_CLS}>{t('wizardDescLabel')}</span>
+                      <textarea
+                        rows={3}
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        maxLength={1000}
+                        placeholder={t('wizardDescPlaceholder')}
+                        className={TEXTAREA_CLS}
+                      />
+                    </label>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <label className="block min-w-0 space-y-1">
+                        <span className={LABEL_CLS}>{t('wizardRentLabel')}</span>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={500}
+                          value={rentAmount}
+                          onChange={(e) => setRentAmount(e.target.value)}
+                          className={`${INPUT_CLS} font-semibold tabular-nums`}
+                        />
+                      </label>
+                      <label className="block min-w-0 space-y-1">
+                        <span className={LABEL_CLS}>{t('wizardDepositLabel')}</span>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          value={depositAmount}
+                          onChange={(e) => setDepositAmount(e.target.value)}
+                          className={`${INPUT_CLS} font-semibold tabular-nums`}
+                        />
+                      </label>
+                    </div>
+                  </>
+                )}
 
-              {postType === 'alert' && step === 2 && (
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <h2 className="text-xl font-bold leading-[1.45] text-ink">
-                      {t('wizardAlertTagTitle')}
-                    </h2>
-                    <p className="text-sm leading-[1.6] text-ink-secondary">
-                      {t('wizardAlertTagHelper')}
-                    </p>
-                  </div>
-                  <div className="space-y-2.5">
-                    {VALID_ALERT_TAGS.map((tag) => {
-                      const active = alertTag === tag;
-                      return (
-                        <button
-                          key={tag}
-                          type="button"
-                          onClick={() => setAlertTag(tag)}
-                          className={`flex min-h-[56px] w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition duration-150 ease-out active:scale-[0.98] ${
-                            active
-                              ? tag === 'Blood Donor'
-                                ? 'border-danger bg-danger-surface'
-                                : 'border-brand bg-info-surface dark:border-info'
-                              : 'border-line bg-surface hover:border-line-strong'
-                          }`}
-                        >
-                          <span className="text-sm font-semibold leading-[1.5] text-ink">
-                            {t(`alertTags.${tag}`)}
-                          </span>
-                          <span
-                            aria-hidden="true"
-                            className={`flex h-6 w-6 items-center justify-center rounded-full border ${
-                              active
-                                ? tag === 'Blood Donor'
-                                  ? 'border-danger bg-danger text-white'
-                                  : 'border-brand bg-brand text-white'
-                                : 'border-line-strong bg-surface'
-                            }`}
-                          >
-                            {active && <Check className="h-3.5 w-3.5" strokeWidth={2} />}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+                {postType === 'flash_deal' && (
+                  <>
+                    <label className="block space-y-1">
+                      <span className={LABEL_CLS}>{t('wizardTitleLabel')}</span>
+                      <input
+                        type="text"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        maxLength={120}
+                        placeholder={t('wizardTitlePlaceholder')}
+                        className={INPUT_CLS}
+                      />
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      <label className="block min-w-0 space-y-1">
+                        <span className={LABEL_CLS}>{t('wizardPriceLabel')}</span>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          value={priceAmount}
+                          onChange={(e) => setPriceAmount(e.target.value)}
+                          className={`${INPUT_CLS} px-2.5 font-semibold tabular-nums`}
+                        />
+                      </label>
+                      <label className="block min-w-0 space-y-1">
+                        <span className={LABEL_CLS}>{t('wizardMrpLabel')}</span>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          value={mrpAmount}
+                          onChange={(e) => setMrpAmount(e.target.value)}
+                          className={`${INPUT_CLS} px-2.5 font-semibold tabular-nums`}
+                        />
+                      </label>
+                      <label className="block min-w-0 space-y-1">
+                        <span className={LABEL_CLS}>{t('wizardQtyLabel')}</span>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          max={500}
+                          value={quantityCap}
+                          onChange={(e) => setQuantityCap(e.target.value)}
+                          className={`${INPUT_CLS} px-2.5 font-semibold tabular-nums`}
+                        />
+                      </label>
+                    </div>
+                  </>
+                )}
 
-              {postType === 'buy_sell' && step === 2 && (
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <h2 className="text-xl font-bold leading-[1.45] text-ink">
-                      {t('wizardBuySellDetailsTitle')}
-                    </h2>
-                    <p className="text-sm leading-[1.6] text-ink-secondary">
-                      {t('wizardBuySellDetailsHelper')}
-                    </p>
-                  </div>
-                  <div className="space-y-3">
-                    <div className="grid grid-cols-2 gap-3">
-                      <label className="block space-y-1">
-                        <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                          {t('wizardCategoryLabel')}
-                        </span>
+                {postType === 'job' && (
+                  <>
+                    <label className="block space-y-1">
+                      <span className={LABEL_CLS}>{t('wizardRoleLabel')}</span>
+                      <input
+                        type="text"
+                        value={roleTitle}
+                        onChange={(e) => setRoleTitle(e.target.value)}
+                        maxLength={100}
+                        placeholder={t('wizardRolePlaceholder')}
+                        className={INPUT_CLS}
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className={LABEL_CLS}>{t('wizardBusinessLabel')}</span>
+                      <input
+                        type="text"
+                        value={businessName}
+                        onChange={(e) => setBusinessName(e.target.value)}
+                        maxLength={100}
+                        placeholder={t('wizardBusinessPlaceholder')}
+                        className={INPUT_CLS}
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className={LABEL_CLS}>{t('wizardDescLabel')}</span>
+                      <textarea
+                        rows={3}
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        maxLength={800}
+                        placeholder={t('wizardDescPlaceholder')}
+                        className={TEXTAREA_CLS}
+                      />
+                    </label>
+                    <div className="space-y-1.5">
+                      <span className={LABEL_CLS}>{t('wizardSalaryPeriodLabel')}</span>
+                      <div className="grid grid-cols-2 gap-2">
+                        {VALID_SALARY_PERIODS.map((period) => {
+                          const active = salaryPeriod === period;
+                          return (
+                            <button
+                              key={period}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => setSalaryPeriod(period)}
+                              className={`min-h-[40px] rounded-xl border px-3 text-xs font-semibold transition ${
+                                active
+                                  ? 'border-sf-cta bg-sf-cta text-white'
+                                  : 'border-line bg-surface text-ink hover:bg-surface-subtle'
+                              }`}
+                            >
+                              {period === 'monthly' ? t('wizardMonthlyLabel') : t('wizardDailyLabel')}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <label className="block min-w-0 space-y-1">
+                        <span className={LABEL_CLS}>{t('wizardSalaryMinLabel')}</span>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          value={salaryMin}
+                          onChange={(e) => setSalaryMin(e.target.value)}
+                          className={`${INPUT_CLS} font-semibold tabular-nums`}
+                        />
+                      </label>
+                      <label className="block min-w-0 space-y-1">
+                        <span className={LABEL_CLS}>{t('wizardSalaryMaxLabel')}</span>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          value={salaryMax}
+                          onChange={(e) => setSalaryMax(e.target.value)}
+                          className={`${INPUT_CLS} font-semibold tabular-nums`}
+                        />
+                      </label>
+                    </div>
+                  </>
+                )}
+
+                {postType === 'buy_sell' && (
+                  <>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <label className="block min-w-0 space-y-1">
+                        <span className={LABEL_CLS}>{t('wizardCategoryLabel')}</span>
                         <select
                           value={buySellCategory}
                           onChange={(e) => setBuySellCategory(e.target.value as BuySellCategory)}
-                          className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink"
+                          className={INPUT_CLS}
                         >
                           {VALID_BUY_SELL_CATEGORIES.map((c) => (
                             <option key={c} value={c}>
@@ -818,14 +938,12 @@ function TownHubPostWizardInner({
                           ))}
                         </select>
                       </label>
-                      <label className="block space-y-1">
-                        <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                          {t('wizardConditionLabel')}
-                        </span>
+                      <label className="block min-w-0 space-y-1">
+                        <span className={LABEL_CLS}>{t('wizardConditionLabel')}</span>
                         <select
                           value={itemCondition}
                           onChange={(e) => setItemCondition(e.target.value as ItemCondition)}
-                          className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink"
+                          className={INPUT_CLS}
                         >
                           {VALID_ITEM_CONDITIONS.map((c) => (
                             <option key={c} value={c}>
@@ -836,661 +954,328 @@ function TownHubPostWizardInner({
                       </label>
                     </div>
                     <label className="block space-y-1">
-                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {t('wizardTitleLabel')}
-                      </span>
+                      <span className={LABEL_CLS}>{t('wizardTitleLabel')}</span>
                       <input
                         type="text"
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
                         maxLength={120}
                         placeholder={t('wizardBuySellTitlePlaceholder')}
-                        className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base leading-[1.5] text-ink placeholder:text-muted focus:border-brand focus:outline-none"
+                        className={INPUT_CLS}
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {t('wizardDescLabel')}
-                      </span>
-                      <textarea
-                        rows={4}
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        maxLength={1000}
-                        placeholder={t('wizardDescPlaceholder')}
-                        className="w-full rounded-xl border border-line bg-surface px-3.5 py-3 text-base leading-[1.6] text-ink placeholder:text-muted focus:border-brand focus:outline-none"
-                      />
-                    </label>
-                  </div>
-                </div>
-              )}
-
-              {postType === 'event' && step === 2 && (
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <h2 className="text-xl font-bold leading-[1.45] text-ink">
-                      {t('wizardEventDetailsTitle')}
-                    </h2>
-                    <p className="text-sm leading-[1.6] text-ink-secondary">
-                      {t('wizardEventDetailsHelper')}
-                    </p>
-                  </div>
-                  <div className="space-y-3">
-                    <label className="block space-y-1">
-                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {t('wizardTitleLabel')}
-                      </span>
-                      <input
-                        type="text"
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        maxLength={120}
-                        placeholder={t('wizardEventTitlePlaceholder')}
-                        className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base leading-[1.5] text-ink placeholder:text-muted focus:border-brand focus:outline-none"
-                      />
-                    </label>
-                    <label className="block space-y-1">
-                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {t('wizardOrganizerLabel')}
-                      </span>
-                      <input
-                        type="text"
-                        value={organizerName}
-                        onChange={(e) => setOrganizerName(e.target.value)}
-                        maxLength={100}
-                        placeholder={t('wizardOrganizerPlaceholder')}
-                        className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base leading-[1.5] text-ink placeholder:text-muted focus:border-brand focus:outline-none"
-                      />
-                    </label>
-                    <label className="block space-y-1">
-                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {t('wizardDescLabel')}
-                      </span>
-                      <textarea
-                        rows={4}
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        maxLength={1000}
-                        placeholder={t('wizardDescPlaceholder')}
-                        className="w-full rounded-xl border border-line bg-surface px-3.5 py-3 text-base leading-[1.6] text-ink placeholder:text-muted focus:border-brand focus:outline-none"
-                      />
-                    </label>
-                  </div>
-                </div>
-              )}
-
-              {postType === 'event' && step === 3 && (
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <h2 className="text-xl font-bold leading-[1.45] text-ink">
-                      {t('wizardEventScheduleTitle')}
-                    </h2>
-                    <p className="text-sm leading-[1.6] text-ink-secondary">
-                      {t('wizardEventScheduleHelper')}
-                    </p>
-                  </div>
-                  <div className="space-y-3">
-                    <label className="block space-y-1">
-                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {t('wizardEventDateLabel')}
-                      </span>
-                      <input
-                        type="datetime-local"
-                        value={eventDateTime}
-                        onChange={(e) => setEventDateTime(e.target.value)}
-                        className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base text-ink tabular-nums focus:border-brand focus:outline-none"
-                      />
-                    </label>
-                    <label className="block space-y-1">
-                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {t('wizardVenueLabel')}
-                      </span>
-                      <input
-                        type="text"
-                        value={venue}
-                        onChange={(e) => setVenue(e.target.value)}
-                        maxLength={120}
-                        placeholder={t('wizardVenuePlaceholder')}
-                        className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base text-ink placeholder:text-muted focus:border-brand focus:outline-none"
-                      />
-                    </label>
-                    <label className="block space-y-1">
-                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {t('wizardAreaLabel')}
-                      </span>
-                      <input
-                        type="text"
-                        value={area}
-                        onChange={(e) => setArea(e.target.value)}
-                        maxLength={100}
-                        placeholder={t('wizardAreaPlaceholder')}
-                        className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base text-ink placeholder:text-muted focus:border-brand focus:outline-none"
-                      />
-                    </label>
-                  </div>
-                </div>
-              )}
-
-              {postType === 'buy_sell' && step === 3 && (
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <h2 className="text-xl font-bold leading-[1.45] text-ink">
-                      {t('wizardPricingTitle')}
-                    </h2>
-                    <p className="text-sm leading-[1.6] text-ink-secondary">
-                      {t('wizardPricingHelper')}
-                    </p>
-                  </div>
-                  <div className="space-y-3">
-                    <label className="block space-y-1">
-                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {t('wizardSellPriceLabel')}
-                      </span>
+                      <span className={LABEL_CLS}>{t('wizardSellPriceLabel')}</span>
                       <input
                         type="number"
                         inputMode="numeric"
                         min={1}
                         value={priceAmount}
                         onChange={(e) => setPriceAmount(e.target.value)}
-                        className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base font-semibold text-ink tabular-nums focus:border-brand focus:outline-none"
+                        className={`${INPUT_CLS} font-semibold tabular-nums`}
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {t('wizardAreaLabel')}
-                      </span>
+                      <span className={LABEL_CLS}>{t('wizardDescLabel')}</span>
+                      <textarea
+                        rows={3}
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        maxLength={1000}
+                        placeholder={t('wizardDescPlaceholder')}
+                        className={TEXTAREA_CLS}
+                      />
+                    </label>
+                  </>
+                )}
+
+                {postType === 'event' && (
+                  <>
+                    <label className="block space-y-1">
+                      <span className={LABEL_CLS}>{t('wizardTitleLabel')}</span>
                       <input
                         type="text"
-                        value={area}
-                        onChange={(e) => setArea(e.target.value)}
-                        maxLength={100}
-                        placeholder={t('wizardAreaPlaceholder')}
-                        className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base text-ink placeholder:text-muted focus:border-brand focus:outline-none"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        maxLength={120}
+                        placeholder={t('wizardEventTitlePlaceholder')}
+                        className={INPUT_CLS}
                       />
                     </label>
-                  </div>
-                </div>
-              )}
+                    <label className="block space-y-1">
+                      <span className={LABEL_CLS}>{t('wizardOrganizerLabel')}</span>
+                      <input
+                        type="text"
+                        value={organizerName}
+                        onChange={(e) => setOrganizerName(e.target.value)}
+                        maxLength={100}
+                        placeholder={t('wizardOrganizerPlaceholder')}
+                        className={INPUT_CLS}
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className={LABEL_CLS}>{t('wizardDescLabel')}</span>
+                      <textarea
+                        rows={3}
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        maxLength={1000}
+                        placeholder={t('wizardDescPlaceholder')}
+                        className={TEXTAREA_CLS}
+                      />
+                    </label>
+                  </>
+                )}
 
-              {postType === 'alert' && step === 3 && (
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <h2 className="text-xl font-bold leading-[1.45] text-ink">
-                      {t('wizardDetailsTitle')}
-                    </h2>
-                    <p className="text-sm leading-[1.6] text-ink-secondary">
+                {postType === 'alert' && (
+                  <>
+                    <div className="flex flex-wrap gap-1.5">
+                      {VALID_ALERT_TAGS.map((tag) => {
+                        const active = alertTag === tag;
+                        return (
+                          <button
+                            key={tag}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setAlertTag(tag)}
+                            className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold transition ${
+                              active
+                                ? tag === 'Blood Donor'
+                                  ? 'border-danger bg-danger text-white'
+                                  : 'border-sf-cta bg-sf-cta text-white'
+                                : 'border-line bg-surface text-ink-secondary hover:bg-surface-subtle'
+                            }`}
+                          >
+                            {t(`alertTags.${tag}`)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="text-xs leading-[1.5] text-muted">
                       {t('wizardAlertReviewNotice')}
                     </p>
-                  </div>
-                  <div className="space-y-3">
                     <label className="block space-y-1">
-                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {t('wizardTitleLabel')}
-                      </span>
+                      <span className={LABEL_CLS}>{t('wizardTitleLabel')}</span>
                       <input
                         type="text"
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
                         maxLength={120}
                         placeholder={t('wizardAlertTitlePlaceholder')}
-                        className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base text-ink placeholder:text-muted focus:border-brand focus:outline-none"
+                        className={INPUT_CLS}
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {t('wizardDescLabel')}
-                      </span>
+                      <span className={LABEL_CLS}>{t('wizardDescLabel')}</span>
                       <textarea
-                        rows={4}
+                        rows={3}
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         maxLength={800}
                         placeholder={t('wizardDescPlaceholder')}
-                        className="w-full rounded-xl border border-line bg-surface px-3.5 py-3 text-base leading-[1.6] text-ink placeholder:text-muted focus:border-brand focus:outline-none"
+                        className={TEXTAREA_CLS}
+                      />
+                    </label>
+                  </>
+                )}
+              </ComposerSection>
+
+              {/* Section 2: Location & Timing (collapsed by default) */}
+              <ComposerSection
+                id="location"
+                title={t('wizardSecLocation')}
+                pillLabel={
+                  postType === 'flash_deal'
+                    ? t('wizardStatusOptional')
+                    : locationComplete
+                      ? t('wizardStatusComplete')
+                      : t('wizardStatusRequired')
+                }
+                pillTone={
+                  postType === 'flash_deal'
+                    ? 'neutral'
+                    : locationComplete
+                      ? 'success'
+                      : 'accent'
+                }
+                open={openSections.location}
+                onToggle={toggleSection}
+              >
+                {postType === 'event' && (
+                  <>
+                    <label className="block space-y-1">
+                      <span className={LABEL_CLS}>{t('wizardEventDateLabel')}</span>
+                      <input
+                        type="datetime-local"
+                        value={eventDateTime}
+                        onChange={(e) => setEventDateTime(e.target.value)}
+                        className={`${INPUT_CLS} tabular-nums`}
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {t('wizardAreaLabel')}
-                      </span>
+                      <span className={LABEL_CLS}>{t('wizardVenueLabel')}</span>
                       <input
                         type="text"
-                        value={area}
-                        onChange={(e) => setArea(e.target.value)}
-                        maxLength={100}
-                        placeholder={t('wizardAreaPlaceholder')}
-                        className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base text-ink placeholder:text-muted focus:border-brand focus:outline-none"
+                        value={venue}
+                        onChange={(e) => setVenue(e.target.value)}
+                        maxLength={120}
+                        placeholder={t('wizardVenuePlaceholder')}
+                        className={INPUT_CLS}
                       />
                     </label>
-                  </div>
-                </div>
-              )}
+                  </>
+                )}
 
-              {postType === 'job' && step === 2 && (
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <h2 className="text-xl font-bold leading-[1.45] text-ink">
-                      {t('wizardJobDetailsTitle')}
-                    </h2>
-                    <p className="text-sm leading-[1.6] text-ink-secondary">
-                      {t('wizardJobDetailsHelper')}
-                    </p>
-                  </div>
-                  <div className="space-y-3">
+                {postType === 'job' && (
+                  <>
                     <label className="block space-y-1">
-                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {t('wizardRoleLabel')}
-                      </span>
-                      <input
-                        type="text"
-                        value={roleTitle}
-                        onChange={(e) => setRoleTitle(e.target.value)}
-                        maxLength={100}
-                        placeholder={t('wizardRolePlaceholder')}
-                        className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base leading-[1.5] text-ink placeholder:text-muted focus:border-brand focus:outline-none dark:focus:border-accent"
-                      />
-                    </label>
-                    <label className="block space-y-1">
-                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {t('wizardBusinessLabel')}
-                      </span>
-                      <input
-                        type="text"
-                        value={businessName}
-                        onChange={(e) => setBusinessName(e.target.value)}
-                        maxLength={100}
-                        placeholder={t('wizardBusinessPlaceholder')}
-                        className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base leading-[1.5] text-ink placeholder:text-muted focus:border-brand focus:outline-none dark:focus:border-accent"
-                      />
-                    </label>
-                    <label className="block space-y-1">
-                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {t('wizardDescLabel')}
-                      </span>
-                      <textarea
-                        rows={4}
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        maxLength={800}
-                        placeholder={t('wizardDescPlaceholder')}
-                        className="w-full rounded-xl border border-line bg-surface px-3.5 py-3 text-base leading-[1.6] text-ink placeholder:text-muted focus:border-brand focus:outline-none dark:focus:border-accent"
-                      />
-                    </label>
-                  </div>
-                </div>
-              )}
-
-              {postType === 'job' && step === 3 && (
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <h2 className="text-xl font-bold leading-[1.45] text-ink">
-                      {t('wizardJobCompTitle')}
-                    </h2>
-                    <p className="text-sm leading-[1.6] text-ink-secondary">
-                      {t('wizardJobCompHelper')}
-                    </p>
-                  </div>
-                  <div className="space-y-3">
-                    <div className="space-y-1.5">
-                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {t('wizardSalaryPeriodLabel')}
-                      </span>
-                      <div className="grid grid-cols-2 gap-2">
-                        {VALID_SALARY_PERIODS.map((period) => {
-                          const active = salaryPeriod === period;
-                          return (
-                            <button
-                              key={period}
-                              type="button"
-                              onClick={() => setSalaryPeriod(period)}
-                              className={`min-h-[44px] rounded-xl border px-3 text-sm font-semibold leading-[1.5] transition duration-150 ease-out active:scale-[0.98] ${
-                                active
-                                  ? 'border-brand bg-info-surface text-brand dark:border-info dark:text-info'
-                                  : 'border-line bg-surface text-ink hover:bg-surface-subtle'
-                              }`}
-                            >
-                              {period === 'monthly'
-                                ? t('wizardMonthlyLabel')
-                                : t('wizardDailyLabel')}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                      <label className="block space-y-1">
-                        <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                          {t('wizardSalaryMinLabel')}
-                        </span>
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          min={0}
-                          value={salaryMin}
-                          onChange={(e) => setSalaryMin(e.target.value)}
-                          className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base font-semibold leading-[1.5] text-ink tabular-nums focus:border-brand focus:outline-none dark:focus:border-accent"
-                        />
-                      </label>
-                      <label className="block space-y-1">
-                        <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                          {t('wizardSalaryMaxLabel')}
-                        </span>
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          min={0}
-                          value={salaryMax}
-                          onChange={(e) => setSalaryMax(e.target.value)}
-                          className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base font-semibold leading-[1.5] text-ink tabular-nums focus:border-brand focus:outline-none dark:focus:border-accent"
-                        />
-                      </label>
-                    </div>
-
-                    <label className="block space-y-1">
-                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {t('wizardTimingsLabel')}
-                      </span>
+                      <span className={LABEL_CLS}>{t('wizardTimingsLabel')}</span>
                       <input
                         type="text"
                         value={timings}
                         onChange={(e) => setTimings(e.target.value)}
                         maxLength={80}
                         placeholder={t('wizardTimingsPlaceholder')}
-                        className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base leading-[1.5] text-ink placeholder:text-muted focus:border-brand focus:outline-none dark:focus:border-accent"
+                        className={INPUT_CLS}
                       />
                     </label>
-
-                    <label className="block space-y-1">
-                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {t('wizardAreaLabel')}
-                      </span>
-                      <input
-                        type="text"
-                        value={area}
-                        onChange={(e) => setArea(e.target.value)}
-                        maxLength={100}
-                        placeholder={t('wizardAreaPlaceholder')}
-                        className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base leading-[1.5] text-ink placeholder:text-muted focus:border-brand focus:outline-none dark:focus:border-accent"
-                      />
-                    </label>
-
                     <button
                       type="button"
                       onClick={() => setIsUrgentHiring((v) => !v)}
                       aria-pressed={isUrgentHiring}
-                      className={`flex min-h-[48px] w-full items-center justify-between rounded-xl border px-4 py-2.5 text-left transition duration-150 ease-out active:scale-[0.98] ${
+                      className={`flex min-h-[44px] w-full items-center justify-between rounded-xl border px-3.5 py-2 text-left transition ${
                         isUrgentHiring
                           ? 'border-accent bg-accent-surface text-accent-ink'
                           : 'border-line bg-surface text-ink hover:bg-surface-subtle'
                       }`}
                     >
-                      <span className="text-sm font-semibold leading-[1.5]">
+                      <span className="text-xs font-semibold leading-[1.4]">
                         {t('wizardUrgentLabel')}
                       </span>
                       <span
                         aria-hidden="true"
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
                           isUrgentHiring
                             ? 'border-accent bg-accent text-ink'
                             : 'border-line-strong bg-surface'
                         }`}
                       >
-                        {isUrgentHiring && <Check className="h-3.5 w-3.5" strokeWidth={2} />}
+                        {isUrgentHiring && <Check className="h-3 w-3" strokeWidth={2.5} />}
                       </span>
                     </button>
-                  </div>
-                </div>
-              )}
+                  </>
+                )}
 
-              {((postType === 'rent' && step === 3) || (postType === 'flash_deal' && step === 2)) && (
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <h2 className="text-xl font-bold leading-[1.45] text-ink">
-                      {t('wizardDetailsTitle')}
-                    </h2>
-                    <p className="text-sm leading-[1.6] text-ink-secondary">
-                      {t('wizardDetailsHelper')}
-                    </p>
-                  </div>
+                <label className="block space-y-1">
+                  <span className={LABEL_CLS}>{t('wizardAreaLabel')}</span>
+                  <input
+                    type="text"
+                    value={area}
+                    onChange={(e) => setArea(e.target.value)}
+                    maxLength={100}
+                    placeholder={t('wizardAreaPlaceholder')}
+                    className={INPUT_CLS}
+                  />
+                </label>
+              </ComposerSection>
+
+              {/* Section 3: Media & Contact (collapsed by default) */}
+              <ComposerSection
+                id="media"
+                title={t('wizardSecMedia')}
+                pillLabel={mediaPillLabel}
+                pillTone={mediaPillTone}
+                open={openSections.media}
+                onToggle={toggleSection}
+              >
+                {postType !== 'flash_deal' && (
                   <div className="space-y-3">
                     <label className="block space-y-1">
-                      <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                        {t('wizardTitleLabel')}
-                      </span>
+                      <span className={LABEL_CLS}>{t('wizardPhoneLabel')}</span>
                       <input
-                        type="text"
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        maxLength={120}
-                        placeholder={t('wizardTitlePlaceholder')}
-                        className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base leading-[1.5] text-ink placeholder:text-muted focus:border-brand focus:outline-none dark:focus:border-accent"
+                        type="tel"
+                        inputMode="tel"
+                        maxLength={13}
+                        value={contactPhone}
+                        onChange={(e) => setContactPhone(e.target.value)}
+                        className={`${INPUT_CLS} font-semibold tabular-nums`}
                       />
                     </label>
-                    {postType === 'rent' && (
+                    {showWhatsappField && (
                       <label className="block space-y-1">
-                        <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                          {t('wizardDescLabel')}
-                        </span>
-                        <textarea
-                          rows={4}
-                          value={description}
-                          onChange={(e) => setDescription(e.target.value)}
-                          maxLength={1000}
-                          placeholder={t('wizardDescPlaceholder')}
-                          className="w-full rounded-xl border border-line bg-surface px-3.5 py-3 text-base leading-[1.6] text-ink placeholder:text-muted focus:border-brand focus:outline-none dark:focus:border-accent"
-                        />
-                      </label>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {((postType === 'rent' && step === 4) || (postType === 'flash_deal' && step === 3)) && (
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <h2 className="text-xl font-bold leading-[1.45] text-ink">
-                      {t('wizardPricingTitle')}
-                    </h2>
-                    <p className="text-sm leading-[1.6] text-ink-secondary">
-                      {t('wizardPricingHelper')}
-                    </p>
-                  </div>
-
-                  {postType === 'rent' ? (
-                    <div className="space-y-3">
-                      <label className="block space-y-1">
-                        <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                          {t('wizardRentLabel')}
-                        </span>
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          min={500}
-                          value={rentAmount}
-                          onChange={(e) => setRentAmount(e.target.value)}
-                          className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base font-semibold leading-[1.5] text-ink tabular-nums focus:border-brand focus:outline-none dark:focus:border-accent"
-                        />
-                      </label>
-                      <label className="block space-y-1">
-                        <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                          {t('wizardDepositLabel')}
-                        </span>
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          min={0}
-                          value={depositAmount}
-                          onChange={(e) => setDepositAmount(e.target.value)}
-                          className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base font-semibold leading-[1.5] text-ink tabular-nums focus:border-brand focus:outline-none dark:focus:border-accent"
-                        />
-                      </label>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <label className="block space-y-1">
-                        <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                          {t('wizardPriceLabel')}
-                        </span>
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          min={1}
-                          value={priceAmount}
-                          onChange={(e) => setPriceAmount(e.target.value)}
-                          className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base font-semibold leading-[1.5] text-ink tabular-nums focus:border-brand focus:outline-none dark:focus:border-accent"
-                        />
-                      </label>
-                      <label className="block space-y-1">
-                        <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                          {t('wizardMrpLabel')}
-                        </span>
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          min={1}
-                          value={mrpAmount}
-                          onChange={(e) => setMrpAmount(e.target.value)}
-                          className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base font-semibold leading-[1.5] text-ink tabular-nums focus:border-brand focus:outline-none dark:focus:border-accent"
-                        />
-                      </label>
-                      <label className="block space-y-1">
-                        <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                          {t('wizardQtyLabel')}
-                        </span>
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          min={1}
-                          max={500}
-                          value={quantityCap}
-                          onChange={(e) => setQuantityCap(e.target.value)}
-                          className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base font-semibold leading-[1.5] text-ink tabular-nums focus:border-brand focus:outline-none dark:focus:border-accent"
-                        />
-                      </label>
-                    </div>
-                  )}
-
-                  <label className="block space-y-1">
-                    <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                      {t('wizardAreaLabel')}
-                    </span>
-                    <input
-                      type="text"
-                      value={area}
-                      onChange={(e) => setArea(e.target.value)}
-                      maxLength={100}
-                      placeholder={t('wizardAreaPlaceholder')}
-                      className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base leading-[1.5] text-ink placeholder:text-muted focus:border-brand focus:outline-none dark:focus:border-accent"
-                    />
-                  </label>
-                </div>
-              )}
-
-              {isLastStep && (
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <h2 className="text-xl font-bold leading-[1.45] text-ink">
-                      {t('wizardContactTitle')}
-                    </h2>
-                    <p className="text-sm leading-[1.6] text-ink-secondary">
-                      {t('wizardContactHelper', { max: maxImages })}
-                    </p>
-                  </div>
-
-                  {postType !== 'flash_deal' && (
-                    <div className="space-y-3">
-                      <label className="block space-y-1">
-                        <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                          {t('wizardPhoneLabel')}
-                        </span>
+                        <span className={LABEL_CLS}>{t('wizardWhatsappLabel')}</span>
                         <input
                           type="tel"
                           inputMode="tel"
                           maxLength={13}
-                          value={contactPhone}
-                          onChange={(e) => setContactPhone(e.target.value)}
-                          className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base font-semibold leading-[1.5] text-ink tabular-nums focus:border-brand focus:outline-none dark:focus:border-accent"
+                          value={whatsappNumber}
+                          onChange={(e) => setWhatsappNumber(e.target.value)}
+                          className={`${INPUT_CLS} font-semibold tabular-nums`}
                         />
                       </label>
-                      {showWhatsappField && (
-                        <label className="block space-y-1">
-                          <span className="text-xs font-semibold leading-[1.5] text-ink-secondary">
-                            {t('wizardWhatsappLabel')}
-                          </span>
-                          <input
-                            type="tel"
-                            inputMode="tel"
-                            maxLength={13}
-                            value={whatsappNumber}
-                            onChange={(e) => setWhatsappNumber(e.target.value)}
-                            className="min-h-[48px] w-full rounded-xl border border-line bg-surface px-3.5 text-base font-semibold leading-[1.5] text-ink tabular-nums focus:border-brand focus:outline-none dark:focus:border-accent"
-                          />
-                        </label>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="space-y-2.5">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      multiple={maxImages > 1}
-                      onChange={(e) => void handlePhotoPick(e.target.files)}
-                      className="hidden"
-                    />
-                    <button
-                      type="button"
-                      disabled={uploading || images.length >= maxImages}
-                      onClick={() => fileInputRef.current?.click()}
-                      className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong bg-surface px-4 text-sm font-semibold leading-[1.5] text-ink transition duration-150 ease-out hover:bg-surface-subtle disabled:opacity-50"
-                    >
-                      {uploading ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
-                          <span>{t('wizardCompressing')}</span>
-                        </>
-                      ) : (
-                        <>
-                          <ImagePlus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                          <span>
-                            {t('wizardAddPhoto')} ({images.length}/{maxImages})
-                          </span>
-                        </>
-                      )}
-                    </button>
-
-                    {images.length > 0 && (
-                      <div className="grid grid-cols-3 gap-2">
-                        {images.map((img, idx) => (
-                          <div
-                            key={`${img.src}-${idx}`}
-                            className="relative aspect-[4/3] overflow-hidden rounded-xl border border-line bg-surface-subtle"
-                          >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={img.src}
-                              alt={img.alt}
-                              className="h-full w-full object-cover"
-                            />
-                            <button
-                              type="button"
-                              aria-label={t('wizardRemovePhoto')}
-                              onClick={() =>
-                                setImages((prev) => prev.filter((_, i) => i !== idx))
-                              }
-                              className="absolute top-1 right-1 flex h-8 w-8 items-center justify-center rounded-full bg-surface/90 text-danger"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
                     )}
                   </div>
+                )}
+
+                <div className="space-y-2.5">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple={maxImages > 1}
+                    onChange={(e) => void handlePhotoPick(e.target.files)}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={uploading || images.length >= maxImages}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong bg-surface px-4 text-xs font-semibold text-ink transition hover:bg-surface-subtle disabled:opacity-50"
+                  >
+                    {uploading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+                        <span>{t('wizardCompressing')}</span>
+                      </>
+                    ) : (
+                      <>
+                        <ImagePlus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        <span>
+                          {t('wizardAddPhoto')} ({images.length}/{maxImages})
+                        </span>
+                      </>
+                    )}
+                  </button>
+
+                  {images.length > 0 && (
+                    <div className="grid grid-cols-3 gap-2">
+                      {images.map((img, idx) => (
+                        <div
+                          key={`${img.src}-${idx}`}
+                          className="relative aspect-[4/3] overflow-hidden rounded-xl border border-line bg-surface-subtle"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={img.src}
+                            alt={img.alt}
+                            className="h-full w-full object-cover"
+                          />
+                          <button
+                            type="button"
+                            aria-label={t('wizardRemovePhoto')}
+                            onClick={() =>
+                              setImages((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                            className="absolute top-1 right-1 flex h-8 w-8 items-center justify-center rounded-full bg-surface/90 text-danger"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
+              </ComposerSection>
 
               {errorMsg && (
                 <div role="alert" className="rounded-xl border border-danger/30 bg-danger-surface px-3.5 py-2.5">
@@ -1499,28 +1284,23 @@ function TownHubPostWizardInner({
                   </StatusPill>
                 </div>
               )}
-            </>
+            </form>
           )}
         </div>
       </div>
 
+      {/* Sticky Safe-Area Submit Bar */}
       {!createdInfo && (
         <div className="shrink-0 border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto max-w-lg">
             <button
-              type="button"
+              type="submit"
+              form="town-hub-composer-form"
               disabled={submitting || uploading || isDealBlocked}
-              onClick={handleContinue}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold leading-[1.5] text-white transition duration-150 ease-out hover:bg-brand-hover active:scale-[0.98] disabled:opacity-50"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold leading-[1.5] text-white transition hover:bg-brand-hover active:scale-[0.98] disabled:opacity-50"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />}
-              <span>
-                {submitting
-                  ? t('wizardPublishing')
-                  : isLastStep
-                    ? t('wizardPublish')
-                    : t('wizardContinue')}
-              </span>
+              <span>{submitting ? t('wizardPublishing') : t('wizardPublish')}</span>
             </button>
           </div>
         </div>

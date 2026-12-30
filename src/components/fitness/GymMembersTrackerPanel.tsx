@@ -35,6 +35,9 @@ import {
 } from '@/lib/fitness/validation';
 import { formatInrAmount } from '@/lib/town-hub/validation';
 
+const FIT_INPUT_CLS =
+  'min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted focus:border-sf-accent focus:outline-none focus:ring-2 focus:ring-sf-accent/20';
+
 export interface GymMembersTrackerPanelProps {
   gym: PublicServiceBusiness;
   locale: 'en' | 'kn';
@@ -381,17 +384,21 @@ export function GymMembersTrackerPanel({
                 className="space-y-2.5 rounded-2xl border border-line bg-surface p-3.5 shadow-xs"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold leading-[1.4] text-ink">
+                  <div className="min-w-0 flex-1">
+                    <p
+                      className={`font-store-display truncate text-[15px] font-bold tracking-[-0.005em] text-ink ${
+                        locale === 'kn' ? 'leading-[1.4]' : 'leading-[1.32]'
+                      }`}
+                    >
                       {m.name}
                     </p>
-                    <p className="mt-0.5 text-xs text-ink-secondary tabular-nums">
+                    <p className="mt-0.5 truncate text-xs text-ink-secondary tabular-nums">
                       {m.planLabel} · {m.batchLabel} · {formatYmdDisplay(m.expiryDate, locale)}
                     </p>
                   </div>
 
-                  <div className="flex flex-col items-end gap-1">
-                    <StatusPill tone={statusTone} className="tabular-nums">
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <StatusPill tone={statusTone} className="whitespace-nowrap tabular-nums">
                       {expiryText}
                     </StatusPill>
                     <span className="text-xs font-bold text-ink tabular-nums">
@@ -491,7 +498,7 @@ export function GymMembersTrackerPanel({
               minLength={2}
               value={addName}
               onChange={(e) => setAddName(e.target.value)}
-              className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink"
+              className={FIT_INPUT_CLS}
             />
           </label>
           <label className="block space-y-1">
@@ -503,7 +510,7 @@ export function GymMembersTrackerPanel({
               maxLength={10}
               value={addPhone}
               onChange={(e) => setAddPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-              className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink tabular-nums"
+              className={`${FIT_INPUT_CLS} tabular-nums`}
             />
           </label>
           <div className="grid grid-cols-2 gap-2.5">
@@ -517,7 +524,7 @@ export function GymMembersTrackerPanel({
                   const found = gym.plans.find((p) => p.durationLabel === val);
                   if (found) setAddAmount(String(found.priceInr));
                 }}
-                className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-2.5 text-sm text-ink"
+                className={FIT_INPUT_CLS}
               >
                 {gym.plans.map((p) => (
                   <option key={p.durationLabel} value={p.durationLabel}>
@@ -535,7 +542,7 @@ export function GymMembersTrackerPanel({
                 min={0}
                 value={addAmount}
                 onChange={(e) => setAddAmount(e.target.value)}
-                className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink tabular-nums"
+                className={`${FIT_INPUT_CLS} tabular-nums`}
               />
             </label>
           </div>
@@ -546,7 +553,7 @@ export function GymMembersTrackerPanel({
               value={addCustomPlan}
               onChange={(e) => setAddCustomPlan(e.target.value)}
               placeholder="e.g. 2 Months"
-              className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink"
+              className={FIT_INPUT_CLS}
             />
           )}
           <div className="grid grid-cols-2 gap-2.5">
@@ -557,7 +564,7 @@ export function GymMembersTrackerPanel({
                 required
                 value={addStart}
                 onChange={(e) => setAddStart(e.target.value)}
-                className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-2.5 text-sm text-ink tabular-nums"
+                className={`${FIT_INPUT_CLS} px-2.5 tabular-nums`}
               />
             </label>
             <div className="space-y-1">
@@ -572,7 +579,7 @@ export function GymMembersTrackerPanel({
             <select
               value={addBatch}
               onChange={(e) => setAddBatch(e.target.value)}
-              className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-2.5 text-sm text-ink"
+              className={FIT_INPUT_CLS}
             >
               {gym.batches.map((b) => (
                 <option key={b.label} value={b.label}>
@@ -619,7 +626,7 @@ export function GymMembersTrackerPanel({
                   const found = gym.plans.find((p) => p.durationLabel === val);
                   if (found) setRenewAmount(String(found.priceInr));
                 }}
-                className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink"
+                className={FIT_INPUT_CLS}
               >
                 {gym.plans.map((p) => (
                   <option key={p.durationLabel} value={p.durationLabel}>
@@ -636,7 +643,7 @@ export function GymMembersTrackerPanel({
                 min={0}
                 value={renewAmount}
                 onChange={(e) => setRenewAmount(e.target.value)}
-                className="min-h-[44px] w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink tabular-nums"
+                className={`${FIT_INPUT_CLS} tabular-nums`}
               />
             </label>
             <p className="rounded-xl border border-sf-accent-border bg-sf-accent-soft px-3 py-2 text-xs font-semibold text-sf-accent-ink tabular-nums">

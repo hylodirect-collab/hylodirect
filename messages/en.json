@@ -1005,7 +1005,14 @@
     "tabDealsShort": "Deals",
     "tabMore": "More",
     "dockMenuTitle": "All Town Hub Sections",
-    "dockMenuClose": "Close menu"
+    "dockMenuClose": "Close menu",
+    "wizardSecCore": "Core Details",
+    "wizardSecLocation": "Location & Timing",
+    "wizardSecMedia": "Media & Contact",
+    "wizardStatusRequired": "Required",
+    "wizardStatusComplete": "Complete",
+    "wizardStatusOptional": "Optional",
+    "wizardPhotoCount": "{count} photo(s)"
   },
   "homeDiscovery": {
     "searchPlaceholder1": "Search groceries, milk & daily needs...",

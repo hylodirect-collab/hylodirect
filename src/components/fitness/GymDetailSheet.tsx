@@ -123,8 +123,25 @@ export function GymDetailSheet({
         </div>
 
         <div className="space-y-4 px-4">
-          {/* Contact Action Row */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <h2
+              className={`font-store-display truncate text-lg font-bold tracking-[-0.006em] text-ink ${
+                isKn ? 'leading-[1.4]' : 'leading-[1.3]'
+              }`}
+            >
+              {displayName}
+            </h2>
+            {gym.isVerified && (
+              <BadgeCheck
+                aria-label={t('verifiedBadge')}
+                className="h-4.5 w-4.5 shrink-0 text-success"
+                strokeWidth={2.2}
+              />
+            )}
+          </div>
+
+          {/* Contact Action Row (2x2 clean grid on 360px, single row on larger screens) */}
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             {gym.phoneHref && (
               <a
                 href={gym.phoneHref}
@@ -154,6 +171,18 @@ export function GymDetailSheet({
               >
                 <InstagramMark className="h-4 w-4 shrink-0" strokeWidth={1.75} />
                 <span>{t('instagramBtn')}</span>
+              </a>
+            )}
+            {gym.mapsHref && (
+              <a
+                href={gym.mapsHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={tMaps('openInGoogleMaps')}
+                className="hd-press-surface inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-sf-accent-border bg-sf-accent-soft px-3 text-xs font-semibold leading-[1.4] text-sf-accent-ink hover:opacity-90"
+              >
+                <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span>{tMaps('directions')}</span>
               </a>
             )}
           </div>
