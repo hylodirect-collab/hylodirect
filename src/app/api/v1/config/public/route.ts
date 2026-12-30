@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCachedCities } from '@/lib/cache/firestore-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
+import { getGlobalConfig } from '@/lib/config/globalConfig.server';
+import { pickPublicGlobalConfig } from '@/lib/config/globalConfigSchema';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 import { getFulfillmentSettings } from '@/lib/platform/fulfillment-settings.server';
 import { getPhoneOtpVerificationSettings } from '@/lib/platform/verification-settings.server';
@@ -71,11 +73,12 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    const [settings, cachedCities, fulfillment, verification] = await Promise.all([
+    const [settings, cachedCities, fulfillment, verification, globalConfig] = await Promise.all([
       getPlatformSettings(),
       getCachedCities(),
       getFulfillmentSettings(),
       getPhoneOtpVerificationSettings(),
+      getGlobalConfig(),
     ]);
 
     const cities: Record<
@@ -155,6 +158,7 @@ export async function GET(req: NextRequest) {
         phoneOtpEnabled: verification.phoneOtpEnabled,
         phoneOtpProvider: verification.phoneOtpProvider,
       },
+      globalConfig: pickPublicGlobalConfig(globalConfig),
       cities,
     };
     g.__hyloPublicConfigCache = {

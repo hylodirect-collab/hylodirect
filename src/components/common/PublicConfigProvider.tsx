@@ -12,6 +12,11 @@ import {
 import { usePathname } from 'next/navigation';
 import { DEFAULT_VERTICAL_TEMPLATE_MAP } from '@/lib/store/display-templates';
 import { DEFAULT_PRICE_COMPARE_MARKETPLACES } from '@/lib/priceCompare/marketplaces';
+import {
+  GLOBAL_CONFIG_DEFAULTS,
+  pickPublicGlobalConfig,
+  type PublicGlobalConfig,
+} from '@/lib/config/globalConfigSchema';
 import type { PriceCompareMarketplaceConfig } from '@/types/priceComparison';
 import type {
   LaunchAnimationConfig,
@@ -51,6 +56,7 @@ export interface PublicRuntimeConfig {
   };
   verticalTemplateDefaults?: VerticalTemplateDefaultsConfig;
   priceCompareMarketplaces?: PriceCompareMarketplaceConfig[];
+  globalConfig?: PublicGlobalConfig;
   cities: Record<string, PublicCityRule>;
 }
 
@@ -87,6 +93,7 @@ const DEFAULT_CONFIG: PublicRuntimeConfig = {
   },
   verticalTemplateDefaults: { ...DEFAULT_VERTICAL_TEMPLATE_MAP },
   priceCompareMarketplaces: DEFAULT_PRICE_COMPARE_MARKETPLACES.map((m) => ({ ...m })),
+  globalConfig: pickPublicGlobalConfig(GLOBAL_CONFIG_DEFAULTS),
   cities: {},
 };
 

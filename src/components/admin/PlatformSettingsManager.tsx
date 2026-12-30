@@ -45,6 +45,7 @@ import {
   DEFAULT_PRICE_COMPARE_MARKETPLACES,
   normalizePriceCompareMarketplaces,
 } from '@/lib/priceCompare/marketplaces';
+import { GlobalConfigManager } from '@/components/admin/GlobalConfigManager';
 import { PlanFeaturesMatrixCard } from '@/components/admin/PlanFeaturesMatrixCard';
 import { PlanRankingBoostCard } from '@/components/admin/PlanRankingBoostCard';
 import { CitiesManager } from '@/components/admin/CitiesManager';
@@ -63,6 +64,7 @@ import type {
 
 export type SettingsSectionKey =
   | 'hub'
+  | 'global-config'
   | 'business-rules'
   | 'towns'
   | 'verification'
@@ -79,6 +81,13 @@ export const SETTINGS_SECTIONS_META: ReadonlyArray<{
   icon: typeof Sliders;
   iconCls: string;
 }> = [
+  {
+    id: 'global-config',
+    title: 'Global Config JSON',
+    subtitle: 'Unified feature flags, plan visibility, free-on-launch & two-way JSON editor',
+    icon: Sliders,
+    iconCls: 'bg-accent-surface text-accent-ink',
+  },
   {
     id: 'business-rules',
     title: 'Business Rules, Security & Approvals',
@@ -189,6 +198,7 @@ export function PlatformSettingsManager({
   });
   const matrixSaveRef = useRef<(() => Promise<boolean>) | null>(null);
   const matrixDiscardRef = useRef<(() => void) | null>(null);
+  const [hubTab, setHubTab] = useState<'sections' | 'global-config'>('sections');
   const [openRuleSections, setOpenRuleSections] = useState<Record<string, boolean>>({
     catalog: true,
     timeouts: false,
@@ -408,6 +418,34 @@ export function PlatformSettingsManager({
           <ThemeModeSwitch locale={locale === 'kn' ? 'kn' : 'en'} variant="segmented" />
         </div>
 
+        <div className="flex gap-2 rounded-2xl border border-line bg-surface p-1.5">
+          <button
+            type="button"
+            onClick={() => setHubTab('sections')}
+            className={`min-h-[44px] flex-1 rounded-xl px-3 text-xs font-extrabold leading-[1.4] ${
+              hubTab === 'sections'
+                ? 'bg-brand text-white'
+                : 'text-ink-secondary hover:bg-surface-subtle'
+            }`}
+          >
+            {locale === 'kn' ? 'ವಿಭಾಗಗಳು' : 'Settings Sections'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setHubTab('global-config')}
+            className={`min-h-[44px] flex-1 rounded-xl px-3 text-xs font-extrabold leading-[1.4] ${
+              hubTab === 'global-config'
+                ? 'bg-brand text-white'
+                : 'text-ink-secondary hover:bg-surface-subtle'
+            }`}
+          >
+            {locale === 'kn' ? 'ಗ್ಲೋಬಲ್ ಕಾನ್ಫಿಗ್ JSON' : 'Global Config JSON'}
+          </button>
+        </div>
+
+        {hubTab === 'global-config' ? (
+          <GlobalConfigManager onSaved={() => { void loadSettings(); onDataChanged?.(); }} />
+        ) : (
         <div className="grid gap-2.5 sm:grid-cols-2">
           {SETTINGS_SECTIONS_META.map((item) => {
             const Icon = item.icon;
@@ -425,38 +463,42 @@ export function PlatformSettingsManager({
                   </span>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold leading-[1.4] text-slate-950 dark:text-slate-50">
-                      {item.id === 'verification'
-                        ? verificationT('sectionTitle')
-                        : item.id === 'fulfillment'
-                          ? fulfillmentT('sectionTitle')
-                          : item.id === 'business-rules'
-                            ? settingsT('secBusinessTitle')
-                            : item.id === 'towns'
-                              ? settingsT('secTownsTitle')
-                              : item.id === 'appearance'
-                                ? settingsT('secAppearanceTitle')
-                                : item.id === 'notifications'
-                                  ? settingsT('secNotificationsTitle')
-                                  : item.id === 'policies'
-                                    ? settingsT('secPoliciesTitle')
-                                    : settingsT('secAuditTitle')}
+                      {item.id === 'global-config'
+                        ? item.title
+                        : item.id === 'verification'
+                          ? verificationT('sectionTitle')
+                          : item.id === 'fulfillment'
+                            ? fulfillmentT('sectionTitle')
+                            : item.id === 'business-rules'
+                              ? settingsT('secBusinessTitle')
+                              : item.id === 'towns'
+                                ? settingsT('secTownsTitle')
+                                : item.id === 'appearance'
+                                  ? settingsT('secAppearanceTitle')
+                                  : item.id === 'notifications'
+                                    ? settingsT('secNotificationsTitle')
+                                    : item.id === 'policies'
+                                      ? settingsT('secPoliciesTitle')
+                                      : settingsT('secAuditTitle')}
                     </p>
                     <p className="line-clamp-1 text-xs leading-[1.4] text-slate-500 dark:text-slate-400">
-                      {item.id === 'verification'
-                        ? verificationT('sectionSubtitle')
-                        : item.id === 'fulfillment'
-                          ? fulfillmentT('sectionSubtitle')
-                          : item.id === 'business-rules'
-                            ? settingsT('secBusinessSub')
-                            : item.id === 'towns'
-                              ? settingsT('secTownsSub')
-                              : item.id === 'appearance'
-                                ? settingsT('secAppearanceSub')
-                                : item.id === 'notifications'
-                                  ? settingsT('secNotificationsSub')
-                                  : item.id === 'policies'
-                                    ? settingsT('secPoliciesSub')
-                                    : settingsT('secAuditSub')}
+                      {item.id === 'global-config'
+                        ? item.subtitle
+                        : item.id === 'verification'
+                          ? verificationT('sectionSubtitle')
+                          : item.id === 'fulfillment'
+                            ? fulfillmentT('sectionSubtitle')
+                            : item.id === 'business-rules'
+                              ? settingsT('secBusinessSub')
+                              : item.id === 'towns'
+                                ? settingsT('secTownsSub')
+                                : item.id === 'appearance'
+                                  ? settingsT('secAppearanceSub')
+                                  : item.id === 'notifications'
+                                    ? settingsT('secNotificationsSub')
+                                    : item.id === 'policies'
+                                      ? settingsT('secPoliciesSub')
+                                      : settingsT('secAuditSub')}
                     </p>
                   </div>
                 </div>
@@ -465,7 +507,19 @@ export function PlatformSettingsManager({
             );
           })}
         </div>
+        )}
       </div>
+    );
+  }
+
+  if (section === 'global-config') {
+    return (
+      <GlobalConfigManager
+        onSaved={() => {
+          void loadSettings();
+          onDataChanged?.();
+        }}
+      />
     );
   }
 

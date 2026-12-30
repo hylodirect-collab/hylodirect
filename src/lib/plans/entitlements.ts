@@ -312,27 +312,84 @@ export function resolveEffectivePlan(
   return resolved;
 }
 
+import {
+  isPilotFreeActive,
+  type GlobalConfig,
+  type GlobalFeatureKey,
+} from '@/lib/config/globalConfigSchema';
+
 export interface FeatureAccessResult {
   allowed: boolean;
   reason?: 'disabled' | 'plan_required';
   requiredPlan: SellerPlan;
   effectivePlan: SellerPlan;
   quota?: number;
+  pilotUnlocked?: boolean;
+}
+
+const FEATURE_TO_GLOBAL_KEY: Partial<Record<FeatureKey, GlobalFeatureKey>> = {
+  whatsapp_poster: 'offerPosters',
+  ai_studio_shot: 'studioPhotoPolish',
+  normal_studio_shot: 'studioPhotoPolish',
+};
+
+/**
+ * Pure helper evaluating whether a US-50 Global Config feature is unlocked for all plans
+ * via an active `launch.pilotFreeFeatures` entry (before `promoEndsAt`).
+ */
+export function isGlobalFeatureUnlocked(
+  globalConfig: Pick<GlobalConfig, 'features' | 'launch'> | null | undefined,
+  featureKey: GlobalFeatureKey,
+  now: Date | number = Date.now()
+): { enabled: boolean; pilotFree: boolean } {
+  if (!globalConfig) return { enabled: true, pilotFree: false };
+  const enabled = globalConfig.features[featureKey] !== false;
+  if (!enabled) return { enabled: false, pilotFree: false };
+  return {
+    enabled: true,
+    pilotFree: isPilotFreeActive(globalConfig, featureKey, now),
+  };
 }
 
 /**
  * Pure entitlement check returning whether a store can use a feature key under the current matrix.
+ * When `globalConfig` is provided, features listed in active `launch.pilotFreeFeatures`
+ * automatically unlock for all canonical plans until `promoEndsAt`.
  */
 export function canUseFeature(
   store: StorePlanLike | null | undefined,
   featureKey: FeatureKey,
   config?: PlanFeaturesConfig | null,
-  now: Date | number = Date.now()
+  now: Date | number = Date.now(),
+  globalConfig?: Pick<GlobalConfig, 'features' | 'launch'> | null
 ): FeatureAccessResult {
   const effectivePlan = resolveEffectivePlan(store, now);
   const rule = config?.features?.[featureKey] ?? DEFAULT_FEATURE_RULES[featureKey];
   const requiredPlan: SellerPlan = isSellerPlan(rule?.minPlan) ? rule.minPlan : 'STARTER';
   const quota = rule?.quotas?.[effectivePlan];
+
+  const mappedGlobalKey = FEATURE_TO_GLOBAL_KEY[featureKey];
+  if (globalConfig && mappedGlobalKey) {
+    const globalState = isGlobalFeatureUnlocked(globalConfig, mappedGlobalKey, now);
+    if (!globalState.enabled) {
+      return {
+        allowed: false,
+        reason: 'disabled',
+        requiredPlan,
+        effectivePlan,
+        ...(quota !== undefined ? { quota } : {}),
+      };
+    }
+    if (globalState.pilotFree) {
+      return {
+        allowed: true,
+        requiredPlan,
+        effectivePlan,
+        pilotUnlocked: true,
+        ...(quota !== undefined ? { quota } : {}),
+      };
+    }
+  }
 
   if (!rule || rule.enabled !== true) {
     return {

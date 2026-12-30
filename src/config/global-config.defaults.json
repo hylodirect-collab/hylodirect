@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "features": {
+    "parchi": true,
+    "voiceInventory": true,
+    "studioPhotoPolish": true,
+    "whatsappInbox": true,
+    "stampCards": true,
+    "offerPosters": true,
+    "usualBaskets": true,
+    "smartSubstitutes": true,
+    "rushMode": true,
+    "pickupCounterMode": true,
+    "townHub": true,
+    "gymsDirectory": true,
+    "priceCompare": true,
+    "billCsvImport": true
+  },
+  "businessRules": {
+    "commissionRate": 0,
+    "gracePeriodDays": 7,
+    "priceCompareMarketplaces": [
+      "amazon",
+      "flipkart",
+      "meesho"
+    ],
+    "paidPlanBoostEnabled": false
+  },
+  "plans": {
+    "starter": {
+      "visible": true,
+      "purchasable": true,
+      "isPopular": false,
+      "priceInr": 0,
+      "durationDays": 365,
+      "freeOnLaunch": false,
+      "launchFreeDays": 0,
+      "maxItems": 50,
+      "monthlyAiPhotoPolish": 2,
+      "monthlyAiTitleCleanup": 5,
+      "monthlyParchiScans": 3,
+      "voiceMutationsAllowed": false,
+      "stampCardMode": "preset"
+    },
+    "growth": {
+      "visible": true,
+      "purchasable": true,
+      "isPopular": true,
+      "priceInr": 399,
+      "durationDays": 30,
+      "freeOnLaunch": true,
+      "launchFreeDays": 30,
+      "maxItems": 500,
+      "monthlyAiPhotoPolish": 15,
+      "monthlyAiTitleCleanup": 50,
+      "monthlyParchiScans": 50,
+      "voiceMutationsAllowed": true,
+      "stampCardMode": "custom"
+    },
+    "power": {
+      "visible": true,
+      "purchasable": true,
+      "isPopular": false,
+      "priceInr": 599,
+      "durationDays": 30,
+      "freeOnLaunch": false,
+      "launchFreeDays": 0,
+      "maxItems": 2000,
+      "monthlyAiPhotoPolish": 50,
+      "monthlyAiTitleCleanup": 1000,
+      "monthlyParchiScans": 500,
+      "voiceMutationsAllowed": true,
+      "stampCardMode": "custom_plus"
+    }
+  },
+  "launch": {
+    "defaultSignupPlan": "starter",
+    "pilotFreeFeatures": [
+      "smartSubstitutes",
+      "voiceInventory",
+      "whatsappInbox",
+      "studioPhotoPolish",
+      "parchi",
+      "stampCards"
+    ],
+    "promoEndsAt": null,
+    "showPilotBadge": true
+  },
+  "portalUi": {
+    "defaultLocale": "en",
+    "maintenanceBannerEnabled": false,
+    "maintenanceBannerEn": "",
+    "maintenanceBannerKn": ""
+  }
+}

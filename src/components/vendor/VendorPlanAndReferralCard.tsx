@@ -6,7 +6,9 @@ import { useLocale, useTranslations } from 'next-intl';
 import { apiFetch } from '@/lib/api/client';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloActionLoader } from '@/components/common/HyloLoaders';
+import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { SellerPaymentProofSheet } from '@/components/vendor/SellerPaymentProofSheet';
+import { isLaunchPromoActive, type CanonicalConfigPlanKey } from '@/lib/config/globalConfigSchema';
 import { formatInr } from '@/lib/format/currency';
 import { formatStoreTimestamp } from '@/lib/store/pending-changes';
 import { StoreProfile } from '@/types/catalog';
@@ -62,6 +64,9 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
   const locale = (useLocale() === 'kn' ? 'kn' : 'en') as 'en' | 'kn';
   const isKn = locale === 'kn';
   const tPay = useTranslations('sellerPayments');
+  const { config: publicConfig } = usePublicConfig();
+  const globalCfg = publicConfig.globalConfig;
+  const promoActive = globalCfg ? isLaunchPromoActive(globalCfg) : false;
 
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [activeLimits, setActiveLimits] = useState<ResolvedPlanLimits | null>(
@@ -425,9 +430,19 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
         </div>
       ) : (
         <div className="grid gap-3.5 sm:grid-cols-2">
-          {plans.map((p) => {
+          {plans
+            .filter((p) => {
+              const key = String(p.id || '').toLowerCase() as CanonicalConfigPlanKey;
+              const cfgPlan = globalCfg?.plans?.[key];
+              return cfgPlan ? cfgPlan.visible !== false : true;
+            })
+            .map((p) => {
+            const planKey = String(p.id || '').toLowerCase() as CanonicalConfigPlanKey;
+            const cfgPlan = globalCfg?.plans?.[planKey];
+            const isPurchasable = cfgPlan ? cfgPlan.purchasable !== false : true;
+            const isFreeOnLaunch = Boolean(cfgPlan?.freeOnLaunch && promoActive);
             const isCurrent = p.id === activePlanId;
-            const price = Number(p.priceInr || 0);
+            const price = Number(cfgPlan?.priceInr ?? p.priceInr ?? 0);
             const isFreeTier = price <= 0;
             const isPremiumTier = !isFreeTier && maxPaidPrice > 0 && price >= maxPaidPrice;
             const isMidTier = !isFreeTier && !isPremiumTier;
@@ -467,6 +482,16 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
+                      {isFreeOnLaunch && (
+                        <span className="rounded-full bg-accent-surface px-2.5 py-0.5 text-xs font-extrabold leading-[1.4] text-accent-ink">
+                          {isKn ? 'ಪ್ರಾರಂಭದಲ್ಲಿ ಉಚಿತ' : 'Free on Launch'}
+                        </span>
+                      )}
+                      {!isPurchasable && (
+                        <span className="rounded-full border border-line bg-surface-subtle px-2.5 py-0.5 text-xs font-extrabold leading-[1.4] text-muted">
+                          {isKn ? 'ಶೀಘ್ರದಲ್ಲಿ' : 'Coming Soon'}
+                        </span>
+                      )}
                       {isCurrent && (
                         <span className="rounded-full bg-[#1E3A8A] px-2.5 py-0.5 text-[10px] font-extrabold text-[#F59E0B]">
                           Current Plan
@@ -505,7 +530,7 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
 
                 <button
                   type="button"
-                  disabled={activatingId === p.id}
+                  disabled={activatingId === p.id || !isPurchasable}
                   onClick={() => setConfirmPlan(p)}
                   className={`min-h-[44px] w-full rounded-xl px-4 text-xs font-extrabold transition disabled:opacity-50 ${
                     isCurrent
@@ -517,19 +542,27 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
                           : 'border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
-                  {activatingId === p.id
-                    ? 'Updating...'
-                    : isCurrent
-                      ? isKn
-                        ? 'ಯೋಜನೆ ನವೀಕರಿಸಿ'
-                        : 'Renew Plan'
-                      : isKn
-                        ? 'ಈ ಯೋಜನೆ ಆಯ್ಕೆಮಾಡಿ'
-                        : price > 0
-                          ? `Upgrade to ${p.nameEn}`
-                          : `Switch to ${p.nameEn}`}
+                  {!isPurchasable
+                    ? isKn
+                      ? 'ಶೀಘ್ರದಲ್ಲಿ'
+                      : 'Coming Soon'
+                    : activatingId === p.id
+                      ? 'Updating...'
+                      : isCurrent
+                        ? isKn
+                          ? 'ಯೋಜನೆ ನವೀಕರಿಸಿ'
+                          : 'Renew Plan'
+                        : isFreeOnLaunch
+                          ? isKn
+                            ? 'ಉಚಿತವಾಗಿ ಪ್ರಾರಂಭಿಸಿ'
+                            : 'Start Free on Launch'
+                          : isKn
+                            ? 'ಈ ಯೋಜನೆ ಆಯ್ಕೆಮಾಡಿ'
+                            : price > 0
+                              ? `Upgrade to ${p.nameEn}`
+                              : `Switch to ${p.nameEn}`}
                 </button>
-                {price > 0 && (
+                {price > 0 && isPurchasable && !isFreeOnLaunch && (
                   <button
                     type="button"
                     onClick={() =>

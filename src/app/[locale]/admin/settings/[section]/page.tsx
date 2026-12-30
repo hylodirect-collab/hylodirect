@@ -15,6 +15,7 @@ import {
 const VALID_SECTIONS = new Set(SETTINGS_SECTIONS_META.map((s) => s.id));
 
 const SHORT_SECTION_LABELS: Record<Exclude<SettingsSectionKey, 'hub'>, string> = {
+  'global-config': 'Global Config',
   'business-rules': 'Business Rules',
   towns: 'Towns',
   verification: 'Verification & OTP',
