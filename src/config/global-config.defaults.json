@@ -13,6 +13,7 @@
     "pickupCounterMode": true,
     "townHub": true,
     "gymsDirectory": true,
+    "functionHalls": true,
     "priceCompare": true,
     "billCsvImport": true
   },

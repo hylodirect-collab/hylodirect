@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Archive, Check, Database, Flag, ImagePlus, Loader2, Megaphone, Pencil, Pin, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { AdminFitnessApprovalsPanel } from '@/components/admin/AdminFitnessApprovalsPanel';
+import { AdminFunctionHallsPanel } from '@/components/admin/AdminFunctionHallsPanel';
 import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { StatusPill } from '@/components/common/BrandUI';
@@ -20,7 +21,7 @@ export function AdminTownUpdatesManager() {
   const cities = Object.values(config.cities || {});
 
   const [selectedTownId, setSelectedTownId] = useState<string>('');
-  const [adminView, setAdminView] = useState<'town_hub' | 'gyms'>('town_hub');
+  const [adminView, setAdminView] = useState<'town_hub' | 'gyms' | 'halls'>('town_hub');
   const [items, setItems] = useState<PublicTownListing[]>([]);
   const [flaggedItems, setFlaggedItems] = useState<PublicTownListing[]>([]);
   const [pendingAlerts, setPendingAlerts] = useState<PublicTownListing[]>([]);
@@ -330,6 +331,15 @@ export function AdminTownUpdatesManager() {
             >
               Gyms & Fitness
             </button>
+            <button
+              type="button"
+              onClick={() => setAdminView('halls')}
+              className={`min-h-[34px] rounded-lg px-3 text-xs font-semibold ${
+                adminView === 'halls' ? 'bg-brand text-white' : 'text-ink-secondary hover:text-ink'
+              }`}
+            >
+              Function Halls
+            </button>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -367,6 +377,8 @@ export function AdminTownUpdatesManager() {
           townId={selectedTownId}
           townName={selectedTownName || selectedTownId}
         />
+      ) : adminView === 'halls' ? (
+        <AdminFunctionHallsPanel townId={selectedTownId} />
       ) : (
         <>
 

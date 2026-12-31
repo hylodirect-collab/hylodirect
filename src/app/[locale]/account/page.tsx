@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { MyStampCardsStrip } from '@/components/account/MyStampCardsStrip';
+import { MyHallBookingsStrip } from '@/components/account/MyHallBookingsStrip';
 import { ActionBottomSheet } from '@/components/common/ActionBottomSheet';
 import { StatusPill } from '@/components/common/BrandUI';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
@@ -426,6 +427,7 @@ function CustomerAccountContent() {
 
         {/* 1b. Active Store Stamp Cards (progressive disclosure — hidden when empty) */}
         {experiences.customer && <MyStampCardsStrip authenticated={Boolean(user)} />}
+        {experiences.customer && <MyHallBookingsStrip authenticated={Boolean(user)} />}
 
         {/* 2. Orders & Shopping (always visible) */}
         {experiences.customer && (

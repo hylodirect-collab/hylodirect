@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import {
   AlertTriangle,
   Briefcase,
+  Building2,
   Calendar,
   ChevronLeft,
   ChevronRight,
@@ -136,6 +137,7 @@ function formatEventDateTime(iso: string, locale: 'en' | 'kn'): string {
 export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   const isKn = locale === 'kn';
   const t = useTranslations('townHub');
+  const tHalls = useTranslations('functionHalls');
   const router = useRouter();
   const { user } = useAuthSession();
   const { config, ready: configReady } = usePublicConfig();
@@ -622,6 +624,28 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             refreshKey={passesRefreshKey}
           />
         )}
+
+        {/* Function Halls Entry Tile (US-52, gated by globalConfig.features.functionHalls) */}
+        {activeTab === 'update' &&
+          config.globalConfig?.features.functionHalls !== false && (
+            <Link
+              href={`/${locale}/town-hub/halls`}
+              className="flex min-h-[56px] items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-3.5 py-2.5 transition hover:border-brand/40"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-surface text-accent-ink">
+                <Building2 className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold text-ink [&:lang(kn)]:leading-[1.4]">
+                  {tHalls('tileTitle')}
+                </p>
+                <p className="truncate text-xs text-ink-secondary">
+                  {tHalls('tileSubtitle')}
+                </p>
+              </div>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+            </Link>
+          )}
 
         {/* Zero-AI-Cost Time-of-Day Smart Strip (hidden on Updates & Alerts — CR-59/CR-61) */}
         {townId && activeTab !== 'update' && activeTab !== 'alert' && (

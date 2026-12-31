@@ -14,6 +14,7 @@ export const GLOBAL_FEATURE_KEYS = [
   'pickupCounterMode',
   'townHub',
   'gymsDirectory',
+  'functionHalls',
   'priceCompare',
   'billCsvImport',
 ] as const;
@@ -54,6 +55,7 @@ export const globalFeaturesSchema = z
     pickupCounterMode: z.boolean(),
     townHub: z.boolean(),
     gymsDirectory: z.boolean(),
+    functionHalls: z.boolean(),
     priceCompare: z.boolean(),
     billCsvImport: z.boolean(),
   })
