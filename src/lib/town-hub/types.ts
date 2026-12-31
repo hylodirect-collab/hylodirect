@@ -34,6 +34,7 @@ export type TownListingStatus =
   | 'active'
   | 'inactive'
   | 'expired'
+  | 'resolved'
   | 'under_review'
   | 'pending_approval';
 
@@ -63,6 +64,8 @@ export type TownListingPatchAction =
   | 'mark_sold'
   | 'approve_alert'
   | 'reject_alert'
+  | 'unpin'
+  | 'clear_alert'
   | 'restore_active'
   | 'archive';
 
@@ -223,6 +226,7 @@ export interface TownPulseSummary {
   activeJobsCount?: number;
   activeEventsCount?: number;
   activeUrgentAlertsCount?: number;
+  activeAlertIds?: string[];
   urgentUpdatesCount: number;
   advisoryUpdatesCount: number;
   latestUpdatedAt: string | null;

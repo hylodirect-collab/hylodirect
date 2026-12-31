@@ -6,12 +6,14 @@ import {
   requireAdminRole,
   requireApiIdentity,
 } from '@/lib/api/auth';
+import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
 import {
   findOwnedStoreContext,
   getTownHubPinPaymentInfo,
   getTownPulseSummary,
   invalidateTownHubCache,
+  queryActiveAlertsForAdmin,
   queryActiveTownListings,
   queryFlaggedTownListings,
   queryPendingAlerts,
@@ -72,6 +74,21 @@ export async function GET(req: NextRequest) {
       const identity = await requireApiIdentity(req);
       requireAdminRole(identity);
       const alerts = await queryPendingAlerts(townId);
+      return NextResponse.json(
+        { items: alerts },
+        { headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
+    if (sp.get('activeAlerts') === '1') {
+      const identity = await requireApiIdentity(req);
+      requireAdminRole(identity);
+      await requireAdminModulePermission(
+        identity,
+        'canModerateTownHub',
+        'You do not have permission to moderate Town Hub alerts.'
+      );
+      const alerts = await queryActiveAlertsForAdmin(townId);
       return NextResponse.json(
         { items: alerts },
         { headers: { 'Cache-Control': 'no-store' } }

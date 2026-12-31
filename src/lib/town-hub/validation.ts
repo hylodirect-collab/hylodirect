@@ -85,6 +85,8 @@ export const VALID_PATCH_ACTIONS: readonly TownListingPatchAction[] = [
   'mark_sold',
   'approve_alert',
   'reject_alert',
+  'unpin',
+  'clear_alert',
   'restore_active',
   'archive',
 ] as const;

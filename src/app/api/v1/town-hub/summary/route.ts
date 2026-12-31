@@ -29,6 +29,7 @@ export async function GET(req: NextRequest) {
       {
         townId,
         urgentAlertCount,
+        activeAlertIds: summary.activeAlertIds ?? [],
         activeUpdateCount,
         activeFlashDealsCount: summary.activeFlashDealsCount ?? 0,
         updatedAt: summary.latestUpdatedAt,

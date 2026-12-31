@@ -1,3 +1,4 @@
+import { FieldValue } from 'firebase-admin/firestore';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   ApiAuthenticationError,
@@ -5,6 +6,7 @@ import {
   getOptionalApiIdentity,
   requireApiIdentity,
 } from '@/lib/api/auth';
+import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { invalidateTownHubCache, toPublicTownListing } from '@/lib/town-hub/store.server';
 import {
@@ -179,6 +181,11 @@ export async function PATCH(
           { status: 403 }
         );
       }
+      await requireAdminModulePermission(
+        identity,
+        'canModerateTownHub',
+        'You do not have permission to approve Town Hub alerts.'
+      );
       if (current.type !== 'alert') {
         return NextResponse.json(
           { error: 'Only alerts can be approved here.', code: 'INVALID_ACTION' },
@@ -195,6 +202,11 @@ export async function PATCH(
           { status: 403 }
         );
       }
+      await requireAdminModulePermission(
+        identity,
+        'canModerateTownHub',
+        'You do not have permission to reject Town Hub alerts.'
+      );
       if (current.type !== 'alert') {
         return NextResponse.json(
           { error: 'Only alerts can be rejected here.', code: 'INVALID_ACTION' },
@@ -202,6 +214,41 @@ export async function PATCH(
         );
       }
       patch.status = 'inactive';
+    } else if (action === 'unpin') {
+      if (!isAdmin) {
+        return NextResponse.json(
+          { error: 'Only admins can unpin listings.', code: 'FORBIDDEN' },
+          { status: 403 }
+        );
+      }
+      await requireAdminModulePermission(
+        identity,
+        'canModerateTownHub',
+        'You do not have permission to unpin Town Hub listings.'
+      );
+      patch.isPinned = false;
+      patch.pinnedUntil = FieldValue.delete();
+    } else if (action === 'clear_alert') {
+      if (!isAdmin) {
+        return NextResponse.json(
+          { error: 'Only admins can clear alerts.', code: 'FORBIDDEN' },
+          { status: 403 }
+        );
+      }
+      await requireAdminModulePermission(
+        identity,
+        'canModerateTownHub',
+        'You do not have permission to clear Town Hub alerts.'
+      );
+      if (current.type !== 'alert') {
+        return NextResponse.json(
+          { error: 'Only alerts can be cleared here.', code: 'INVALID_ACTION' },
+          { status: 400 }
+        );
+      }
+      patch.status = 'resolved';
+      patch.isPinned = false;
+      patch.pinnedUntil = FieldValue.delete();
     } else if (action === 'mark_filled') {
       if (current.type !== 'job') {
         return NextResponse.json(
@@ -251,6 +298,9 @@ export async function PATCH(
     await docRef.update(patch);
     invalidateTownHubCache(current.townId);
     const updated = { ...current, ...patch } as TownListing;
+    if (action === 'unpin' || action === 'clear_alert') {
+      delete updated.pinnedUntil;
+    }
     if (updated.type === 'update' && patch.partnerCredit === null) {
       delete updated.partnerCredit;
     }

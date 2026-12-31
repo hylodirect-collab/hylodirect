@@ -25,6 +25,9 @@ export function AdminTownUpdatesManager() {
   const [items, setItems] = useState<PublicTownListing[]>([]);
   const [flaggedItems, setFlaggedItems] = useState<PublicTownListing[]>([]);
   const [pendingAlerts, setPendingAlerts] = useState<PublicTownListing[]>([]);
+  const [activeAlerts, setActiveAlerts] = useState<PublicTownListing[]>([]);
+  const [alertBusyId, setAlertBusyId] = useState<string | null>(null);
+  const [confirmClearAlertId, setConfirmClearAlertId] = useState<string | null>(null);
   const [pinRequests, setPinRequests] = useState<TownPinRequest[]>([]);
   const [loading, setLoading] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -56,7 +59,7 @@ export function AdminTownUpdatesManager() {
     if (!townId) return;
     setLoading(true);
     try {
-      const [updatesRes, flaggedRes, alertsRes, pinRes] = await Promise.all([
+      const [updatesRes, flaggedRes, alertsRes, activeAlertsRes, pinRes] = await Promise.all([
         apiFetch(
           `/api/v1/town-hub/listings?townId=${encodeURIComponent(townId)}&type=update&includeAll=1&limit=15`,
           { cache: 'no-store' }
@@ -67,6 +70,10 @@ export function AdminTownUpdatesManager() {
         ),
         apiFetch(
           `/api/v1/town-hub/listings?townId=${encodeURIComponent(townId)}&pendingAlerts=1`,
+          { cache: 'no-store' }
+        ),
+        apiFetch(
+          `/api/v1/town-hub/listings?townId=${encodeURIComponent(townId)}&activeAlerts=1`,
           { cache: 'no-store' }
         ),
         apiFetch(
@@ -85,6 +92,10 @@ export function AdminTownUpdatesManager() {
       if (alertsRes.ok) {
         const json = (await alertsRes.json()) as { items?: PublicTownListing[] };
         setPendingAlerts(Array.isArray(json.items) ? json.items : []);
+      }
+      if (activeAlertsRes.ok) {
+        const json = (await activeAlertsRes.json()) as { items?: PublicTownListing[] };
+        setActiveAlerts(Array.isArray(json.items) ? json.items : []);
       }
       if (pinRes.ok) {
         const json = (await pinRes.json()) as { items?: TownPinRequest[] };
@@ -211,6 +222,29 @@ export function AdminTownUpdatesManager() {
       body: JSON.stringify({ action }),
     });
     if (res.ok) await loadUpdates(selectedTownId);
+  };
+
+  const handleActiveAlertAction = async (id: string, action: 'unpin' | 'clear_alert') => {
+    setAlertBusyId(id);
+    setMsg(null);
+    try {
+      const res = await apiFetch(`/api/v1/town-hub/listings/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action }),
+      });
+      if (!res.ok) {
+        setMsg(tSeed('alertModError'));
+        return;
+      }
+      setConfirmClearAlertId(null);
+      setMsg(action === 'unpin' ? tSeed('alertUnpinnedMsg') : tSeed('alertClearedMsg'));
+      await loadUpdates(selectedTownId);
+    } catch {
+      setMsg(tSeed('alertModError'));
+    } finally {
+      setAlertBusyId(null);
+    }
   };
 
   const handlePinDecision = async (requestId: string, action: 'approve' | 'reject') => {
@@ -433,6 +467,115 @@ export function AdminTownUpdatesManager() {
           <p className="mt-2 text-xs font-medium leading-[1.5] text-ink-secondary tabular-nums">
             {seedFeedback}
           </p>
+        )}
+      </div>
+
+      <div className="space-y-2 rounded-2xl border border-line bg-surface p-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-brand dark:text-info" strokeWidth={1.75} aria-hidden="true" />
+            <h3 className="text-sm font-semibold leading-[1.5] text-ink">
+              {tSeed('activeAlertsTitle')}
+            </h3>
+          </div>
+          <StatusPill tone={activeAlerts.length > 0 ? 'danger' : 'neutral'}>
+            <span className="tabular-nums">{activeAlerts.length}</span>
+          </StatusPill>
+        </div>
+        {activeAlerts.length === 0 ? (
+          <p className="text-xs leading-[1.5] text-muted">{tSeed('activeAlertsEmpty')}</p>
+        ) : (
+          <div className="space-y-2">
+            {activeAlerts.map((alertItem) => {
+              if (alertItem.type !== 'alert') return null;
+              const isBusy = alertBusyId === alertItem.id;
+              const isConfirming = confirmClearAlertId === alertItem.id;
+              const expDate = alertItem.expiresAt
+                ? new Date(alertItem.expiresAt).toLocaleDateString('en-IN', {
+                    day: '2-digit',
+                    month: 'short',
+                    timeZone: 'Asia/Kolkata',
+                  })
+                : '';
+              return (
+                <div
+                  key={alertItem.id}
+                  className="flex flex-col gap-2.5 rounded-xl border border-line bg-surface-subtle p-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <StatusPill tone={alertItem.alertTag === 'Blood Donor' ? 'danger' : 'accent'}>
+                        {alertItem.alertTag}
+                      </StatusPill>
+                      {alertItem.isPinned && (
+                        <StatusPill tone="accent">{tSeed('pinnedBadge')}</StatusPill>
+                      )}
+                      {expDate && (
+                        <span className="text-xs text-muted tabular-nums">
+                          {tSeed('expiresLabel', { date: expDate })}
+                        </span>
+                      )}
+                    </div>
+                    <p className="truncate text-sm font-semibold leading-[1.5] text-ink">
+                      {alertItem.title}
+                    </p>
+                    <p className="truncate text-xs text-muted">{alertItem.area}</p>
+                  </div>
+
+                  {isConfirming ? (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-medium text-danger">
+                        {tSeed('confirmClearAlertPrompt')}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void handleActiveAlertAction(alertItem.id, 'clear_alert')}
+                        className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-danger px-3 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                      >
+                        {isBusy ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          tSeed('confirmClearAlertBtn')
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => setConfirmClearAlertId(null)}
+                        className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50"
+                      >
+                        {tSeed('cancelBtn')}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                      {alertItem.isPinned && (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleActiveAlertAction(alertItem.id, 'unpin')}
+                          className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-line-strong bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50"
+                        >
+                          <Pin className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          <span>{tSeed('unpinBtn')}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => setConfirmClearAlertId(alertItem.id)}
+                        className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-danger/30 bg-surface px-3 text-xs font-semibold text-danger hover:bg-danger-surface disabled:opacity-50"
+                      >
+                        <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        <span>{tSeed('clearAlertBtn')}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
 

@@ -298,6 +298,40 @@ export async function queryPendingAlerts(
     .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
 }
 
+export async function queryActiveAlertsForAdmin(
+  townId: string
+): Promise<PublicTownListing[]> {
+  const nowMs = Date.now();
+  const q = adminDb
+    .collection(TOWN_LISTINGS_COLLECTION)
+    .where('townId', '==', townId)
+    .where('type', '==', 'alert')
+    .where('status', '==', 'active');
+  let snap: FirebaseFirestore.QuerySnapshot;
+  try {
+    snap = await q
+      .orderBy('isPinned', 'desc')
+      .orderBy('createdAt', 'desc')
+      .limit(30)
+      .get();
+  } catch (error) {
+    if (!isFirestoreIndexError(error)) throw error;
+    snap = await q.limit(30).get();
+  }
+  return snap.docs
+    .map((doc) => {
+      const raw = { ...(doc.data() as Omit<TownListing, 'id'>), id: doc.id } as TownListing;
+      return raw;
+    })
+    .filter((raw) => !isListingExpired(raw, nowMs))
+    .map((raw) => toPublicTownListing(raw, { nowMs, viewerIsAdmin: true }))
+    .sort((a, b) => {
+      const pinDiff = Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned));
+      if (pinDiff !== 0) return pinDiff;
+      return (b.createdAt || '').localeCompare(a.createdAt || '');
+    });
+}
+
 export async function queryPendingPinRequests(
   townId?: string
 ): Promise<TownPinRequest[]> {
@@ -447,12 +481,14 @@ export async function getTownPulseSummary(townId: string): Promise<TownPulseSumm
       }
 
       let activeUrgentAlertsCount = 0;
+      const activeAlertIds: string[] = [];
       for (const doc of alertsSnap.docs) {
         const data = doc.data() as TownListing;
         if (isListingExpired(data, nowMs)) continue;
         if (data.type === 'alert') {
           activeUrgentAlertsCount += 1;
           urgentUpdatesCount += 1;
+          activeAlertIds.push(doc.id);
         }
         trackLatest(data);
       }
@@ -464,6 +500,7 @@ export async function getTownPulseSummary(townId: string): Promise<TownPulseSumm
         activeJobsCount,
         activeEventsCount,
         activeUrgentAlertsCount,
+        activeAlertIds,
         urgentUpdatesCount,
         advisoryUpdatesCount,
         latestUpdatedAt,

@@ -35,7 +35,6 @@ import { TicketPassCard } from '@/components/common/TicketPassCard';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { GymsDirectorySection } from '@/components/fitness/GymsDirectorySection';
 import { readSavedTownChoice } from '@/components/storefront/TownDetectionPrompt';
-import { ActivePassesRail } from '@/components/town-hub/ActivePassesRail';
 import { TownHubPostWizard } from '@/components/town-hub/TownHubPostWizard';
 import { TownHubShareSheet } from '@/components/town-hub/TownHubShareSheet';
 import { TownHubSmartStrip } from '@/components/town-hub/TownHubSmartStrip';
@@ -56,6 +55,11 @@ import type {
   TownPulseSummary,
   TownReportReason,
 } from '@/lib/town-hub/types';
+import {
+  computeHasUnseenAlerts,
+  getSeenAlertIds,
+  markAlertsAsSeen,
+} from '@/lib/town-hub/seenAlerts';
 import {
   formatInrAmount,
   formatSalaryRange,
@@ -144,7 +148,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
 
   const [townId, setTownId] = useState<string>('');
   const [activeTab, setActiveTab] = useState<HubTabId>('update');
-  const [passesRefreshKey, setPassesRefreshKey] = useState(0);
+  const [seenAlertIds, setSeenAlertIds] = useState<Set<string>>(() => new Set());
   const [items, setItems] = useState<PublicTownListing[]>([]);
   const [summary, setSummary] = useState<TownPulseSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -431,7 +435,6 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
       };
       setItems((prev) => prev.map((entry) => (entry.id === ev.id ? updated : entry)));
       setRsvpSheetEvent(updated);
-      setPassesRefreshKey((k) => k + 1);
     } catch {
       showToast(t('rsvpError'));
     } finally {
@@ -467,7 +470,6 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
         )
       );
       setRsvpSheetEvent(null);
-      setPassesRefreshKey((k) => k + 1);
       showToast(t('rsvpCancelled'));
     } catch {
       showToast(t('rsvpError'));
@@ -532,6 +534,48 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
   }, [user]);
 
   const urgentAlertCount = summary?.activeUrgentAlertsCount ?? 0;
+
+  // Hydrate seen alert IDs per town from localStorage (zero Firestore cost).
+  useEffect(() => {
+    if (!townId) return;
+    queueMicrotask(() => {
+      setSeenAlertIds(getSeenAlertIds(townId));
+    });
+  }, [townId]);
+
+  // Compute current active alert IDs from summary (plus loaded Alerts tab items).
+  const activeAlertIds = Array.from(
+    new Set([
+      ...(summary?.activeAlertIds ?? []),
+      ...(activeTab === 'alert'
+        ? items
+            .filter((entry) => entry.type === 'alert' && !entry.isInactive)
+            .map((entry) => entry.id)
+        : []),
+    ])
+  );
+
+  // Immediately mark active alerts as seen once viewed on the Alerts tab.
+  useEffect(() => {
+    if (activeTab !== 'alert' || loading || !townId) return;
+    const idsToMark = Array.from(
+      new Set([
+        ...(summary?.activeAlertIds ?? []),
+        ...items
+          .filter((entry) => entry.type === 'alert' && !entry.isInactive)
+          .map((entry) => entry.id),
+      ])
+    );
+    if (idsToMark.length === 0) return;
+    const currentSeen = getSeenAlertIds(townId);
+    if (!computeHasUnseenAlerts(idsToMark, currentSeen)) return;
+    const updated = markAlertsAsSeen(townId, idsToMark);
+    queueMicrotask(() => {
+      setSeenAlertIds(updated);
+    });
+  }, [activeTab, loading, townId, items, summary]);
+
+  const hasUnseenAlerts = computeHasUnseenAlerts(activeAlertIds, seenAlertIds);
 
   const tabs: Array<{ id: HubTabId; label: string; dockLabel?: string; icon: typeof Megaphone }> = [
     { id: 'update', label: t('tabUpdates'), icon: Megaphone },
@@ -616,15 +660,6 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
       </header>
 
       <main className="mx-auto max-w-4xl space-y-3 px-3.5 pt-3 sm:px-6 sm:pt-4">
-        {/* Your Active Passes Top Rail (signed-in users with active Gym / Event passes) */}
-        {activeTab !== 'alert' && (
-          <ActivePassesRail
-            locale={locale}
-            signedIn={Boolean(user)}
-            refreshKey={passesRefreshKey}
-          />
-        )}
-
         {/* Function Halls Entry Tile (US-52, gated by globalConfig.features.functionHalls) */}
         {activeTab === 'update' &&
           config.globalConfig?.features.functionHalls !== false && (
@@ -667,7 +702,6 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
               locale={locale}
               townId={townId}
               townName={townName}
-              onPassBooked={() => setPassesRefreshKey((k) => k + 1)}
             />
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1418,7 +1452,8 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                 const active = activeTab === tab.id;
                 const Icon = tab.icon;
                 const modKey = tabToModuleKey(tab.id);
-                const showAlertDot = tab.id === 'alert' && urgentAlertCount > 0;
+                const showAlertDot =
+                  tab.id === 'alert' && hasUnseenAlerts && activeTab !== 'alert';
                 return (
                   <button
                     key={tab.id}
@@ -1426,7 +1461,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                     data-module={modKey}
                     aria-label={
                       showAlertDot
-                        ? `${tab.label} (${t('alertDotAria', { count: urgentAlertCount })})`
+                        ? `${tab.label} (${t('alertUnseenAria')})`
                         : undefined
                     }
                     aria-current={active ? 'page' : undefined}
@@ -1476,7 +1511,8 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
             const active = activeTab === tab.id;
             const Icon = tab.icon;
             const modKey = tabToModuleKey(tab.id);
-            const showAlertDot = tab.id === 'alert' && urgentAlertCount > 0;
+            const showAlertDot =
+              tab.id === 'alert' && hasUnseenAlerts && activeTab !== 'alert';
             const label = tab.dockLabel || tab.label;
             return (
               <button
@@ -1485,7 +1521,7 @@ export function TownHubFeedClient({ locale }: TownHubFeedClientProps) {
                 data-module={modKey}
                 aria-label={
                   showAlertDot
-                    ? `${tab.label} (${t('alertDotAria', { count: urgentAlertCount })})`
+                    ? `${tab.label} (${t('alertUnseenAria')})`
                     : tab.label
                 }
                 aria-current={active ? 'page' : undefined}
